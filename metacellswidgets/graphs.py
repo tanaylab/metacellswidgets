@@ -188,6 +188,8 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         )
         x_gene = GenePicker(genes, self.x_gene)
         y_gene = GenePicker(genes, self.y_gene)
+        x_gene.correlate_with(y_gene)
+        y_gene.correlate_with(x_gene)
         log_base = LogBasePicker(self.log_base, mg.function_default(mg.gene_gene_graph, "log_base"))
         colors = PropertyPicker(self.source, Slot.COLORS, axis, self.colors, default=self.default_colors)
         sizes = PropertyPicker(self.source, Slot.SIZES, axis, self.sizes, default=self.default_sizes)

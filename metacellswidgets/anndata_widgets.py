@@ -86,6 +86,22 @@ class AnnDataWidgets(SourceWidgets):
             ]
         return self._gene_choices[markers_only]
 
+    def has_correlated_genes(self, gene: str) -> bool:  # pylint: disable=unused-argument
+        """
+        Whether the genes correlated with the ``gene`` can be listed. Never, since a metacells ``AnnData`` doesn't hold
+        the correlations between its genes.
+        """
+        return False
+
+    def correlated_gene_choices(  # pylint: disable=unused-argument
+        self, gene: str, *, is_anti_correlated: bool = False, kept: str | None = None
+    ) -> List[Tuple[str, str]]:
+        """
+        The genes correlated with the ``gene``. None, since a metacells ``AnnData`` doesn't hold the correlations
+        between its genes.
+        """
+        return []
+
     def type_names(self) -> List[str]:
         """
         The names of the types (the distinct values of the ``type_property`` of the ``obs``, without missing ones),

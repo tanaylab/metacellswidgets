@@ -189,6 +189,15 @@
 </a>
 </li>
 
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.editors.ChoicePicker.set_choices">
+<code class="docutils literal notranslate">
+<span class="pre">ChoicePicker.set_choices()
+</span>
+</code>
+</a>
+</li>
+
 </ul>
 
 </li>
@@ -269,6 +278,24 @@
 </a>
 </li>
 
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.editors.GeneChoices.has_correlated_genes">
+<code class="docutils literal notranslate">
+<span class="pre">GeneChoices.has_correlated_genes()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.editors.GeneChoices.correlated_gene_choices">
+<code class="docutils literal notranslate">
+<span class="pre">GeneChoices.correlated_gene_choices()
+</span>
+</code>
+</a>
+</li>
+
 </ul>
 
 </li>
@@ -280,6 +307,19 @@
 </span>
 </code>
 </a>
+<ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.editors.GenePicker.correlate_with">
+<code class="docutils literal notranslate">
+<span class="pre">GenePicker.correlate_with()
+</span>
+</code>
+</a>
+</li>
+
+</ul>
+
 </li>
 
 <li class="toctree-l3">
@@ -1263,6 +1303,122 @@ the
 </dl>
 
 
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.editors.ChoicePicker.set_choices">
+
+<span class="sig-name descname">
+<span class="pre">set_choices
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">choices
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">current
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/editors.html#ChoicePicker.set_choices">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.editors.ChoicePicker.set_choices" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Offer the 
+<code class="docutils literal notranslate">
+<span class="pre">choices
+</span>
+</code> instead, showing the 
+<code class="docutils literal notranslate">
+<span class="pre">current
+</span>
+</code> value (
+<code class="docutils literal notranslate">
+<span class="pre">DEFAULT
+</span>
+</code> for the default). The same dropdown
+shows them, so nothing is replaced in the frontend.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>choices
+</strong> (
+<em>Sequence
+</em>
+<em>[
+</em>
+<em>Tuple
+</em>
+<em>[
+</em>
+<em>str
+</em>
+<em>, 
+</em>
+<em>Any
+</em>
+<em>]
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>current
+</strong> (
+<em>Any
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>None
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
 </dd>
 </dl>
 
@@ -2118,6 +2274,242 @@ below the button, or in a row of its own).
 </dl>
 
 
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.editors.GeneChoices.has_correlated_genes">
+
+<span class="sig-name descname">
+<span class="pre">has_correlated_genes
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">gene
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/editors.html#GeneChoices.has_correlated_genes">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.editors.GeneChoices.has_correlated_genes" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the genes correlated with the 
+<code class="docutils literal notranslate">
+<span class="pre">gene
+</span>
+</code> can be listed: the data has the correlations between the marker
+genes, and the 
+<code class="docutils literal notranslate">
+<span class="pre">gene
+</span>
+</code> is a marker.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>gene
+</strong> (
+<em>str
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.editors.GeneChoices.correlated_gene_choices">
+
+<span class="sig-name descname">
+<span class="pre">correlated_gene_choices
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">gene
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="keyword-only-separator o">
+<abbr title="Keyword-only parameters separator (PEP 3102)">
+<span class="pre">*
+</span>
+</abbr>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">is_anti_correlated
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">False
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">kept
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">None
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/editors.html#GeneChoices.correlated_gene_choices">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.editors.GeneChoices.correlated_gene_choices" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The (label, name) of the genes most correlated with the 
+<code class="docutils literal notranslate">
+<span class="pre">gene
+</span>
+</code> (or, if 
+<code class="docutils literal notranslate">
+<span class="pre">is_anti_correlated
+</span>
+</code>, most
+anti-correlated with it), in descending absolute correlation. The label is the name, the correlation and the
+flags, e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">Foo
+</span> 
+<span class="pre">0.789
+</span> 
+<span class="pre">(M
+</span> 
+<span class="pre">R
+</span> 
+<span class="pre">S)
+</span>
+</code>. The 
+<code class="docutils literal notranslate">
+<span class="pre">kept
+</span>
+</code> gene (if any) is included even if it isn’t one of them, in its
+place by its absolute correlation.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>gene
+</strong> (
+<em>str
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>is_anti_correlated
+</strong> (
+<em>bool
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>kept
+</strong> (
+<em>str
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>
+<em>List
+</em>[
+<em>Tuple
+</em>[str, str]]
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
 </dd>
 </dl>
 
@@ -2187,7 +2579,16 @@ below the button, or in a row of its own).
 </span>
 </code> gene (if any). A dropdown
 restricts the choices to the marker genes, or offers all the genes. It defaults to the marker genes if the source has
-any. The picked gene is always one of the choices, so the dropdown never drops it.
+any. Once it 
+<a class="reference internal" href="#metacellswidgets.editors.GenePicker.correlate_with" title="metacellswidgets.editors.GenePicker.correlate_with">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">correlate_with()
+</span>
+</code>
+</a> another picker, the dropdown also offers the genes most correlated or most
+anti-correlated with the other picker’s gene, while that gene has them. While the other picker shows the genes
+correlated with this picker’s gene, which is then a marker, the dropdown doesn’t offer all the genes. The picked
+gene is always one of the choices, so the dropdown never drops it.
 </p>
 
 <dl class="field-list simple">
@@ -2229,6 +2630,79 @@ any. The picked gene is always one of the choices, so the dropdown never drops i
 </dd>
 
 </dl>
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.editors.GenePicker.correlate_with">
+
+<span class="sig-name descname">
+<span class="pre">correlate_with
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/editors.html#GenePicker.correlate_with">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.editors.GenePicker.correlate_with" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Offer the genes correlated (and anti-correlated) with the gene the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> picker picks, while it picks a gene
+which has them. If that gene stops having them, the dropdown falls back to its default.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.editors.GenePicker" title="metacellswidgets.editors.GenePicker">
+<em>GenePicker
+</em>
+</a>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>None
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
 
 </dd>
 </dl>

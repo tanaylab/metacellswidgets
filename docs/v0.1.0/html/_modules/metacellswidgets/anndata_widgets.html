@@ -167,6 +167,28 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_gene_choices</span><span class="p">[</span><span class="n">markers_only</span><span class="p">]</span></div>
 
 
+<div class="viewcode-block" id="AnnDataWidgets.has_correlated_genes">
+<a class="viewcode-back" href="../../anndata_widgets.html#metacellswidgets.anndata_widgets.AnnDataWidgets.has_correlated_genes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_correlated_genes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">gene</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Whether the genes correlated with the ``gene`` can be listed. Never, since a metacells ``AnnData`` doesn't hold</span>
+<span class="sd">        the correlations between its genes.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="AnnDataWidgets.correlated_gene_choices">
+<a class="viewcode-back" href="../../anndata_widgets.html#metacellswidgets.anndata_widgets.AnnDataWidgets.correlated_gene_choices">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">correlated_gene_choices</span><span class="p">(</span>  <span class="c1"># pylint: disable=unused-argument</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">gene</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_anti_correlated</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">kept</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The genes correlated with the ``gene``. None, since a metacells ``AnnData`` doesn't hold the correlations</span>
+<span class="sd">        between its genes.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[]</span></div>
+
+
 <div class="viewcode-block" id="AnnDataWidgets.type_names">
 <a class="viewcode-back" href="../../anndata_widgets.html#metacellswidgets.anndata_widgets.AnnDataWidgets.type_names">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">type_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>

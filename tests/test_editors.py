@@ -12,6 +12,7 @@ import metacellswidgets as mw
 from metacellswidgets.common import Arguments
 from metacellswidgets.editors import ArgumentsEditor
 from metacellswidgets.editors import AxisPicker
+from metacellswidgets.editors import ChoicePicker
 from metacellswidgets.editors import Disclosure
 from metacellswidgets.editors import GenePicker
 from metacellswidgets.editors import ListEditor
@@ -211,7 +212,7 @@ def test_property_picker_axis_default() -> None:
 
 class _Genes:
     """
-    A source of three genes, two of them markers.
+    A source of three genes, two of them markers, with the correlations between the markers.
     """
 
     def gene_choices(self, *, markers_only: bool = False) -> List[Tuple[str, str]]:
@@ -221,6 +222,24 @@ class _Genes:
         choices = [("A (M)", "A"), ("B", "B"), ("C (M T)", "C")]
         return [choice for choice in choices if not markers_only or "M" in choice[0]]
 
+    def has_correlated_genes(self, gene: str) -> bool:
+        """
+        Whether the gene is a marker.
+        """
+        return gene in ("A", "C")
+
+    def correlated_gene_choices(
+        self, gene: str, *, is_anti_correlated: bool = False, kept: str | None = None
+    ) -> List[Tuple[str, str]]:
+        """
+        The other marker, correlated with the gene, or none if anti-correlated, and the kept gene at the end.
+        """
+        other = "C" if gene == "A" else "A"
+        choices = [] if is_anti_correlated else [(f"{other} 0.500 (M)", other)]
+        if kept is not None and all(name != kept for _label, name in choices):
+            choices.append((f"{kept} 0.000", kept))
+        return choices
+
 
 def test_gene_picker() -> None:
     """
@@ -228,11 +247,11 @@ def test_gene_picker() -> None:
     """
     picker = GenePicker(_Genes())
     assert picker.value is None
-    assert picker._markers_only.shown()
-    assert picker._markers_only._dropdown.label == "Markers only (default)"
+    assert picker._filter.shown() == "markers"
+    assert picker._filter._dropdown.label == "Markers only (default)"
     assert list(picker._combobox.options) == ["A (M)", "C (M T)"]
 
-    picker._markers_only._dropdown.index = 1
+    picker._filter._dropdown.index = 1
     assert list(picker._combobox.options) == ["A (M)", "B", "C (M T)"]
 
     picker._combobox.value = "C (M T)"
@@ -257,14 +276,14 @@ def test_gene_picker_markers_only() -> None:
     Restricting to markers keeps the picked gene, marker or not, and drops the other genes which aren't markers.
     """
     picker = GenePicker(_Genes(), "C")
-    picker._markers_only._dropdown.index = 1
-    picker._markers_only._dropdown.index = 0
+    picker._filter._dropdown.index = 1
+    picker._filter._dropdown.index = 0
     assert list(picker._combobox.options) == ["A (M)", "C (M T)"]
     assert picker.value == "C"
 
     picker = GenePicker(_Genes(), "B")
-    picker._markers_only._dropdown.index = 1
-    picker._markers_only._dropdown.index = 0
+    picker._filter._dropdown.index = 1
+    picker._filter._dropdown.index = 0
     assert picker.value == "B"
     assert picker._combobox.value == "B"
 
@@ -285,10 +304,94 @@ def test_gene_picker_without_markers() -> None:
             """
             return [] if markers_only else [("A", "A"), ("B", "B")]
 
+        def has_correlated_genes(self, gene: str) -> bool:  # pylint: disable=unused-argument
+            """
+            Never, since no gene is a marker.
+            """
+            return False
+
+        def correlated_gene_choices(  # pylint: disable=unused-argument
+            self, gene: str, *, is_anti_correlated: bool = False, kept: str | None = None
+        ) -> List[Tuple[str, str]]:
+            """
+            None, since no gene is a marker.
+            """
+            return []
+
     picker = GenePicker(NoMarkers())
-    assert not picker._markers_only.shown()
-    assert picker._markers_only._dropdown.label == "All genes (default)"
+    assert picker._filter.shown() == "all"
+    assert picker._filter._dropdown.label == "All genes (default)"
     assert list(picker._combobox.options) == ["A", "B"]
+
+
+def test_gene_picker_correlate_with() -> None:
+    """
+    A picker which correlates with another offers the genes correlated with the other gene while it is a marker, in
+    their order, keeping the picked gene. Meanwhile, the other picker doesn't offer all the genes, falling back to its
+    default if it showed them. When the other gene isn't a marker, the correlated choices go, and the picker falls back
+    to its default choices. An unconnected picker never offers them.
+    """
+    other = GenePicker(_Genes(), "A")
+    picker = GenePicker(_Genes(), "B")
+    assert list(picker._filter._dropdown.options) == ["Markers only (default)", "All genes"]
+    width = picker._combobox.layout.width
+    dropdown = picker._filter._dropdown
+
+    picker.correlate_with(other)
+    other.correlate_with(picker)
+    assert picker._filter._dropdown is dropdown
+    assert list(picker._filter._dropdown.options) == [
+        "Markers only (default)",
+        "All genes",
+        "Correlated",
+        "Anti correlated",
+    ]
+    assert list(other._filter._dropdown.options) == ["Markers only (default)", "All genes"]
+    assert picker._combobox.layout.width != width
+
+    other._filter._dropdown.index = 1
+    picker._filter._dropdown.index = 2
+    assert list(picker._combobox.options) == ["C 0.500 (M)", "B 0.000"]
+    assert picker.value == "B"
+    assert picker._combobox.value == "B 0.000"
+    assert list(other._filter._dropdown.options) == ["Markers only (default)"]
+    assert other._filter.shown() == "markers"
+    assert list(other._combobox.options) == ["A (M)", "C (M T)"]
+
+    other._combobox.value = "C (M T)"
+    assert list(picker._combobox.options) == ["A 0.500 (M)", "B 0.000"]
+
+    picker._filter._dropdown.index = 3
+    assert list(picker._combobox.options) == ["B 0.000"]
+
+    other._combobox.value = ""
+    assert list(picker._filter._dropdown.options) == ["Markers only (default)", "All genes"]
+    assert picker._filter.shown() == "markers"
+    assert list(picker._combobox.options) == ["A (M)", "B", "C (M T)"]
+    assert picker.value == "B"
+    assert picker._combobox.value == "B"
+    assert list(other._filter._dropdown.options) == ["Markers only (default)", "All genes"]
+
+
+def test_choice_picker_set_choices() -> None:
+    """
+    New choices are shown by the same dropdown, with the given value, which notifies its observers only if it changed.
+    """
+    picker = ChoicePicker((("One", 1), ("Two", 2)), 2, 1)
+    values: List[Any] = []
+    picker.observe(lambda change: values.append(change["new"]), names="value")
+    dropdown = picker._dropdown
+
+    picker.set_choices((("One", 1), ("Two", 2), ("Three", 3)), 2)
+    assert picker._dropdown is dropdown
+    assert picker._dropdown.options == ("One (default)", "Two", "Three")
+    assert picker._dropdown.label == "Two"
+    assert not values
+
+    picker.set_choices((("One", 1), ("Three", 3)), DEFAULT)
+    assert picker._dropdown.label == "One (default)"
+    assert values == [DEFAULT]
+    assert picker._dropdown.layout.border == "1px dotted black"
 
 
 def test_name_picker() -> None:

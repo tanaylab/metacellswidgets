@@ -184,6 +184,24 @@
 </li>
 
 <li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.daf_widgets.DafWidgets.has_correlated_genes">
+<code class="docutils literal notranslate">
+<span class="pre">DafWidgets.has_correlated_genes()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.daf_widgets.DafWidgets.correlated_gene_choices">
+<code class="docutils literal notranslate">
+<span class="pre">DafWidgets.correlated_gene_choices()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.daf_widgets.DafWidgets.boolean_vectors">
 <code class="docutils literal notranslate">
 <span class="pre">DafWidgets.boolean_vectors()
@@ -589,6 +607,253 @@ doesn’t have is never shown.
 <em>bool
 </em>)
 </p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>
+<em>List
+</em>[
+<em>Tuple
+</em>[str, str]]
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.daf_widgets.DafWidgets.has_correlated_genes">
+
+<span class="sig-name descname">
+<span class="pre">has_correlated_genes
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">gene
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/daf_widgets.html#DafWidgets.has_correlated_genes">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.daf_widgets.DafWidgets.has_correlated_genes" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the data set has the correlations between its marker genes (
+<code class="docutils literal notranslate">
+<span class="pre">correlation_between_markers
+</span>
+</code>), and the
+
+<code class="docutils literal notranslate">
+<span class="pre">gene
+</span>
+</code> is a marker.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>gene
+</strong> (
+<em>str
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.daf_widgets.DafWidgets.correlated_gene_choices">
+
+<span class="sig-name descname">
+<span class="pre">correlated_gene_choices
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">gene
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="keyword-only-separator o">
+<abbr title="Keyword-only parameters separator (PEP 3102)">
+<span class="pre">*
+</span>
+</abbr>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">is_anti_correlated
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">False
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">kept
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">None
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/daf_widgets.html#DafWidgets.correlated_gene_choices">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.daf_widgets.DafWidgets.correlated_gene_choices" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The (label, name) of the 
+<code class="xref py py-obj docutils literal notranslate">
+<span class="pre">MOST_CORRELATED_GENES_COUNT_FOR_GRAPHS
+</span>
+</code> genes
+most correlated with the 
+<code class="docutils literal notranslate">
+<span class="pre">gene
+</span>
+</code> (or, if 
+<code class="docutils literal notranslate">
+<span class="pre">is_anti_correlated
+</span>
+</code>, most anti-correlated with it), in descending
+absolute correlation. The label is the name, the correlation and the flags (as in 
+<a class="reference internal" href="#metacellswidgets.daf_widgets.DafWidgets.gene_choices" title="metacellswidgets.daf_widgets.DafWidgets.gene_choices">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">gene_choices()
+</span>
+</code>
+</a>), e.g.
+
+<code class="docutils literal notranslate">
+<span class="pre">Foo
+</span> 
+<span class="pre">0.789
+</span> 
+<span class="pre">(M
+</span> 
+<span class="pre">R
+</span> 
+<span class="pre">S)
+</span>
+</code>. The 
+<code class="docutils literal notranslate">
+<span class="pre">kept
+</span>
+</code> gene (if any) is included even if it isn’t one of them, in its place by its
+absolute correlation.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>gene
+</strong> (
+<em>str
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>is_anti_correlated
+</strong> (
+<em>bool
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>kept
+</strong> (
+<em>str
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+</ul>
 
 </dd>
 

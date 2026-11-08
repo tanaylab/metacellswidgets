@@ -191,6 +191,37 @@ def test_gene_choices() -> None:
     assert source.type_names() == ["R", "s", "T"]
 
 
+def test_correlated_gene_choices() -> None:
+    """
+    The genes correlated with a marker are offered only if the data set has the correlations, in descending absolute
+    correlation, labeled by their correlation and flags. A kept gene is placed by its absolute correlation.
+    """
+    assert not mw.DafWidgets(_full_daf()).has_correlated_genes("A")
+
+    daf = dp.memory_daf(name="correlated")
+    daf.add_axis("gene", ["A", "B", "C", "D", "E"])
+    daf.set_vector("gene", "is_marker", np.array([True, True, True, True, False]))
+    correlations = np.eye(5, dtype="float32")
+    for index, correlation in ((1, 0.9), (2, -0.7), (3, 0.2)):
+        correlations[0, index] = correlations[index, 0] = correlation
+    daf.set_matrix("gene", "gene", "correlation_between_markers", np.asfortranarray(correlations))
+    source = mw.DafWidgets(daf)
+
+    assert source.has_correlated_genes("A")
+    assert not source.has_correlated_genes("E")
+    assert source.correlated_gene_choices("A") == [("B 0.900 (M)", "B"), ("D 0.200 (M)", "D")]
+    assert source.correlated_gene_choices("A", is_anti_correlated=True) == [("C -0.700 (M)", "C")]
+    assert source.correlated_gene_choices("A", is_anti_correlated=True, kept="B") == [
+        ("B 0.900 (M)", "B"),
+        ("C -0.700 (M)", "C"),
+    ]
+    assert source.correlated_gene_choices("A", kept="E") == [
+        ("B 0.900 (M)", "B"),
+        ("D 0.200 (M)", "D"),
+        ("E 0.000", "E"),
+    ]
+
+
 def test_editors() -> None:
     """
     The properties with arguments have editors, starting with the current property; the others have none.

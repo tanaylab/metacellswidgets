@@ -63,6 +63,20 @@ _GENE_FLAGS = (
 )
 
 
+def _gene_choice(
+    names: np.ndarray, flags: Sequence[Tuple[str, np.ndarray]], index: int, correlation: float | None = None
+) -> Tuple[str, str]:
+    # The (label, name) of the gene at the ``index``: its name, its ``correlation`` (if any), and its flags (if any).
+    name = str(names[index])
+    parts = [name]
+    if correlation is not None:
+        parts.append(f"{correlation:.3f}")
+    letters = [flag for flag, mask in flags if mask[index]]
+    if letters:
+        parts.append(f"({' '.join(letters)})")
+    return (" ".join(parts), name)
+
+
 class DafWidgets(SourceWidgets):
     """
     Interactive graphs of a single ``Daf`` data set of metacells.
@@ -97,14 +111,49 @@ class DafWidgets(SourceWidgets):
             is_included = ~self._gene_mask("is_excluded")
             if markers_only:
                 is_included &= self._gene_mask("is_marker")
-            flags = [(flag, self._gene_mask(name)) for flag, name in _GENE_FLAGS if self.daf.has_vector("gene", name)]
-            choices: List[Tuple[str, str]] = []
-            for index in np.flatnonzero(is_included):
-                name = str(names[index])
-                letters = [flag for flag, mask in flags if mask[index]]
-                choices.append((f"{name} ({' '.join(letters)})" if letters else name, name))
+            flags = self._gene_flags()
+            choices = [_gene_choice(names, flags, int(index)) for index in np.flatnonzero(is_included)]
             self._gene_choices[markers_only] = sorted(choices, key=lambda choice: _name_order(choice[1]))
         return self._gene_choices[markers_only]
+
+    def has_correlated_genes(self, gene: str) -> bool:
+        """
+        Whether the data set has the correlations between its marker genes (``correlation_between_markers``), and the
+        ``gene`` is a marker.
+        """
+        return self.daf.has_matrix("gene", "gene", "correlation_between_markers") and any(
+            name == gene for _label, name in self.gene_choices(markers_only=True)
+        )
+
+    def correlated_gene_choices(
+        self, gene: str, *, is_anti_correlated: bool = False, kept: str | None = None
+    ) -> List[Tuple[str, str]]:
+        """
+        The (label, name) of the :py:obj:`~metacellsgraphspy.data_sources.MOST_CORRELATED_GENES_COUNT_FOR_GRAPHS` genes
+        most correlated with the ``gene`` (or, if ``is_anti_correlated``, most anti-correlated with it), in descending
+        absolute correlation. The label is the name, the correlation and the flags (as in :py:meth:`gene_choices`), e.g.
+        ``Foo 0.789 (M R S)``. The ``kept`` gene (if any) is included even if it isn't one of them, in its place by its
+        absolute correlation.
+        """
+        names = self.daf.axis_np_vector("gene")
+        correlation_per_gene = mg.get_gene_markers_correlation_vector(self.daf, gene=gene)
+        # The ``metacellsgraphspy`` indices are 1-based.
+        indices = [
+            int(index) - 1
+            for index in mg.get_most_correlated_gene_indices(
+                self.daf,
+                gene=gene,
+                genes_count=mg.MOST_CORRELATED_GENES_COUNT_FOR_GRAPHS,
+                is_anti_correlated=is_anti_correlated,
+            )
+        ]
+        if kept is not None:
+            kept_index = self.daf.axis_dict("gene")[kept]
+            if kept_index not in indices:
+                indices.append(kept_index)
+                indices.sort(key=lambda index: -abs(correlation_per_gene[index]))
+        flags = self._gene_flags()
+        return [_gene_choice(names, flags, index, correlation_per_gene[index]) for index in indices]
 
     def boolean_vectors(self, axis: str) -> List[str]:
         """
@@ -128,6 +177,10 @@ class DafWidgets(SourceWidgets):
         The names of the blocks, in the order of the block axis.
         """
         return [str(name) for name in self.daf.axis_np_vector("block")]
+
+    def _gene_flags(self) -> List[Tuple[str, np.ndarray]]:
+        # The flags of the genes which the data set has, each with its Boolean gene property.
+        return [(flag, self._gene_mask(name)) for flag, name in _GENE_FLAGS if self.daf.has_vector("gene", name)]
 
     def _gene_mask(self, name: str) -> np.ndarray:
         # The Boolean gene property with the ``name``, or all false if the data set doesn't have it.

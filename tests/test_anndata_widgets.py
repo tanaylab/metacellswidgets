@@ -114,11 +114,13 @@ def test_gene_flags(tmp_path: Path) -> None:
 def test_gene_choices(tmp_path: Path) -> None:
     """
     Excluded genes are never offered, markers are those of the marker column, and the genes are sorted by name, ignoring
-    case. So are the types.
+    case. So are the types. No genes are offered by their correlation.
     """
     source = _source(tmp_path)
     assert source.gene_choices() == [("A", "A"), ("B", "B")]
     assert source.gene_choices(markers_only=True) == [("A", "A")]
+    assert not source.has_correlated_genes("A")
+    assert not source.correlated_gene_choices("A")
 
     source = _source(tmp_path)
     source.adata.var_names = ["C", "b", "A"]

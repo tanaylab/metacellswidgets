@@ -76,6 +76,22 @@ class GeneChoices(Protocol):  # pylint: disable=too-few-public-methods
         The (label, name) of each gene which may be picked, or only of the marker genes, sorted by name, ignoring case.
         """
 
+    def has_correlated_genes(self, gene: str) -> bool:
+        """
+        Whether the genes correlated with the ``gene`` can be listed: the data has the correlations between the marker
+        genes, and the ``gene`` is a marker.
+        """
+
+    def correlated_gene_choices(
+        self, gene: str, *, is_anti_correlated: bool = False, kept: str | None = None
+    ) -> List[Tuple[str, str]]:
+        """
+        The (label, name) of the genes most correlated with the ``gene`` (or, if ``is_anti_correlated``, most
+        anti-correlated with it), in descending absolute correlation. The label is the name, the correlation and the
+        flags, e.g. ``Foo 0.789 (M R S)``. The ``kept`` gene (if any) is included even if it isn't one of them, in its
+        place by its absolute correlation.
+        """
+
 
 class ArgumentsEditor(HBox):  # pylint: disable=too-many-ancestors,abstract-method
     """
@@ -122,42 +138,117 @@ class Picker(HBox):  # pylint: disable=too-many-ancestors,abstract-method
     value = traitlets.Any(None, allow_none=True)
 
 
-class GenePicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method
+class GenePicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
     """
     Pick a gene of a ``source``, by typing (part of) its label, starting with the ``current`` gene (if any). A dropdown
     restricts the choices to the marker genes, or offers all the genes. It defaults to the marker genes if the source has
-    any. The picked gene is always one of the choices, so the dropdown never drops it.
+    any. Once it :py:meth:`correlate_with` another picker, the dropdown also offers the genes most correlated or most
+    anti-correlated with the other picker's gene, while that gene has them. While the other picker shows the genes
+    correlated with this picker's gene, which is then a marker, the dropdown doesn't offer all the genes. The picked
+    gene is always one of the choices, so the dropdown never drops it.
     """
+
+    # Whether the dropdown shows the genes correlated (or anti-correlated) with the other gene.
+    _is_showing_correlated = traitlets.Bool(False)
 
     def __init__(self, source: GeneChoices, current: str | None = None) -> None:
         super().__init__()
         self._source = source
         self._name_per_label: Dict[str, str] = {}
+        self._other_gene: str | None = None
+        self._is_correlating = False
+        self._is_other_showing_correlated = False
         # As wide as all the genes need, so it keeps its width whichever of them it offers.
-        self._combobox = Combobox(
-            placeholder="Gene",
-            ensure_option=True,
-            layout=_combobox_layout([label for label, _name in source.gene_choices()]),
-        )
+        self._labels = [label for label, _name in source.gene_choices()]
+        self._combobox = Combobox(placeholder="Gene", ensure_option=True, layout=_combobox_layout(self._labels))
         _mark_default(self._combobox, False)
-        has_markers = bool(source.gene_choices(markers_only=True))
-        self._markers_only = ChoicePicker(_MARKERS_ONLY, DEFAULT, has_markers)
-        self.children = [self._combobox, self._markers_only]
+        markers = source.gene_choices(markers_only=True)
+        self._default_filter = "markers" if markers else "all"
+        self._offered_filters = self._filter_choices()
+        self._filter = ChoicePicker(self._offered_filters, DEFAULT, self._default_filter)
+        self._filter.observe(self._on_filter_change, names="value")
+        self.children = [self._combobox, self._filter]
         self.value = current
         self._reset_choices()
         label = None if current is None else self._label_of(current)
         self._combobox.value = "" if label is None else label
         self.value = None if label is None else current
         self._combobox.observe(self._on_combobox_change, names="value")
-        self._markers_only.observe(self._on_markers_only_change, names="value")
+
+    def correlate_with(self, other: "GenePicker") -> None:
+        """
+        Offer the genes correlated (and anti-correlated) with the gene the ``other`` picker picks, while it picks a gene
+        which has them. If that gene stops having them, the dropdown falls back to its default.
+        """
+        markers = self._source.gene_choices(markers_only=True)
+        if markers and self._source.has_correlated_genes(markers[0][1]):
+            # As wide as a correlation needs too, so it keeps its width whichever of the genes it offers.
+            self._combobox.layout.width = _combobox_layout(self._labels, _CORRELATION_WIDTH).width
+        other.observe(self._on_other_change, names="value")
+        other.observe(self._on_other_filter_change, names="_is_showing_correlated")
+        self._is_other_showing_correlated = other._is_showing_correlated
+        self._set_other_gene(other.value)
+
+    def _filter_choices(self) -> Tuple[Tuple[str, str], ...]:
+        # The choices of the dropdown: all the genes only while the other picker doesn't show its correlated genes, and
+        # the correlated genes while the other gene has them.
+        choices = _GENE_FILTERS
+        if self._is_other_showing_correlated:
+            choices = tuple(choice for choice in choices if choice[1] != "all")
+        if self._is_correlating:
+            choices += _CORRELATED_GENE_FILTERS
+        return choices
+
+    def _update_filter(self) -> None:
+        # Offer the choices which fit the other picker. If the shown choice is no longer offered, fall back to the
+        # default, which shows its genes.
+        choices = self._filter_choices()
+        if choices == self._offered_filters:
+            return
+        self._offered_filters = choices
+        is_offered = any(value == self._filter.shown() for _label, value in choices)
+        self._filter.set_choices(choices, self._filter.value if is_offered else DEFAULT)
+
+    def _on_other_change(self, change: Dict) -> None:
+        _on_main_thread(functools.partial(self._set_other_gene, change["new"]))
+
+    def _set_other_gene(self, gene: str | None) -> None:
+        # Follow the gene the other picker picks: offer the correlated choices while it has them, and show the genes
+        # correlated with it if those are shown.
+        self._other_gene = gene
+        was_showing_correlated = self._is_showing_correlated
+        self._is_correlating = gene is not None and self._source.has_correlated_genes(gene)
+        self._update_filter()
+        if was_showing_correlated and self._is_showing_correlated:
+            self._reset_filter()
+
+    def _on_other_filter_change(self, change: Dict) -> None:
+        _on_main_thread(functools.partial(self._set_is_other_showing_correlated, change["new"]))
+
+    def _set_is_other_showing_correlated(self, is_other_showing_correlated: bool) -> None:
+        # Follow whether the other picker shows the genes correlated with this picker's gene.
+        self._is_other_showing_correlated = is_other_showing_correlated
+        self._update_filter()
+
+    def _is_correlated_shown(self) -> bool:
+        # Whether the dropdown shows the genes correlated (or anti-correlated) with the other gene.
+        return self._filter.shown() in ("correlated", "anti_correlated")
 
     def _reset_choices(self) -> None:
-        # Fill the choices of the combobox, according to the markers only dropdown, keeping the picked gene among them.
-        choices = self._source.gene_choices(markers_only=self._markers_only.shown())
+        # Fill the choices of the combobox, according to the dropdown, keeping the picked gene among them.
         picked = self.value
-        if picked is not None and all(name != picked for _label, name in choices):
-            names = {name for _label, name in choices}
-            choices = [choice for choice in self._source.gene_choices() if choice[1] in names or choice[1] == picked]
+        if self._is_correlated_shown():
+            assert self._other_gene is not None
+            choices = self._source.correlated_gene_choices(
+                self._other_gene, is_anti_correlated=self._filter.shown() == "anti_correlated", kept=picked
+            )
+        else:
+            choices = self._source.gene_choices(markers_only=self._filter.shown() == "markers")
+            if picked is not None and all(name != picked for _label, name in choices):
+                names = {name for _label, name in choices}
+                choices = [
+                    choice for choice in self._source.gene_choices() if choice[1] in names or choice[1] == picked
+                ]
         self._name_per_label = dict(choices)
         self._combobox.options = [label for label, _name in choices]
 
@@ -171,16 +262,17 @@ class GenePicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method
     def _on_combobox_change(self, change: Dict) -> None:
         self.value = self._name_per_label.get(change["new"])
 
-    def _on_markers_only_change(self, _change: Dict) -> None:
-        _on_main_thread(self._reset_markers_only)
+    def _on_filter_change(self, _change: Dict) -> None:
+        _on_main_thread(self._reset_filter)
 
-    def _reset_markers_only(self) -> None:
-        # Show the choices according to the markers only dropdown, keeping the gene if it is one of them.
+    def _reset_filter(self) -> None:
+        # Show the choices according to the dropdown, keeping the gene if it is one of them.
         current = self.value
         self._reset_choices()
         label = None if current is None else self._label_of(current)
         self._combobox.value = "" if label is None else label
         self.value = None if label is None else current
+        self._is_showing_correlated = self._is_correlated_shown()
 
 
 # The log bases a picker offers, with their labels: none (a linear scale), 2 and 10.
@@ -194,7 +286,17 @@ _LOG_BASES: Tuple[Tuple[str, LogBase | None], ...] = (
 _SHOW_LEGEND: Tuple[Tuple[str, bool], ...] = (("Show legend", True), ("Hide legend", False))
 
 # The choices of the genes a gene picker offers, with their labels: the marker genes only, or all the genes.
-_MARKERS_ONLY: Tuple[Tuple[str, bool], ...] = (("Markers only", True), ("All genes", False))
+_GENE_FILTERS: Tuple[Tuple[str, str], ...] = (("Markers only", "markers"), ("All genes", "all"))
+
+# The choices of the genes a gene picker also offers while the other gene has correlated genes, with their labels: the
+# most correlated or the most anti-correlated with it.
+_CORRELATED_GENE_FILTERS: Tuple[Tuple[str, str], ...] = (
+    ("Correlated", "correlated"),
+    ("Anti correlated", "anti_correlated"),
+)
+
+# How much wider (in ``ch``) a gene label is when it shows a correlation (e.g. `` -0.789``).
+_CORRELATION_WIDTH = 7
 
 # The border of a field which shows its default, and of a field which shows another value.
 _DEFAULT_BORDER = "1px dotted black"
@@ -218,10 +320,12 @@ def _dropdown_layout() -> Layout:
     return Layout(width="max-content")
 
 
-def _combobox_layout(labels: Sequence[str]) -> Layout:
-    # The layout of a combobox of the ``labels``: as wide as the longest of them, and the spare width its suggestions
-    # need. A combobox doesn't size itself to its options, unlike a dropdown.
-    return Layout(width=f"{max((len(label) for label in labels), default=0) + _COMBOBOX_SPARE_WIDTH}ch")
+def _combobox_layout(labels: Sequence[str], extra_width: int = 0) -> Layout:
+    # The layout of a combobox of the ``labels``: as wide as the longest of them (plus the ``extra_width`` they may
+    # grow by), and the spare width its suggestions need. A combobox doesn't size itself to its options, unlike a
+    # dropdown.
+    width = max((len(label) for label in labels), default=0) + extra_width + _COMBOBOX_SPARE_WIDTH
+    return Layout(width=f"{width}ch")
 
 
 class ChoicePicker(HBox):  # pylint: disable=too-many-ancestors,abstract-method
@@ -239,9 +343,11 @@ class ChoicePicker(HBox):  # pylint: disable=too-many-ancestors,abstract-method
         super().__init__()
         self._values = [value for _label, value in choices]
         self._default = default
-        labels = [f"{label} (default)" if value == default else label for label, value in choices]
+        self._is_updating = False
         self.value = current
-        self._dropdown = Dropdown(options=labels, index=self._values.index(self.shown()), layout=_dropdown_layout())
+        self._dropdown = Dropdown(
+            options=self._labels(choices), index=self._values.index(self.shown()), layout=_dropdown_layout()
+        )
         self.children = [self._dropdown]
         self._update_border()
         self._dropdown.observe(self._on_dropdown_change, names="index")
@@ -252,8 +358,30 @@ class ChoicePicker(HBox):  # pylint: disable=too-many-ancestors,abstract-method
         """
         return self._default if isinstance(self.value, DefaultValue) else self.value
 
+    def set_choices(self, choices: Sequence[Tuple[str, Any]], current: Any) -> None:
+        """
+        Offer the ``choices`` instead, showing the ``current`` value (``DEFAULT`` for the default). The same dropdown
+        shows them, so nothing is replaced in the frontend.
+        """
+        self._values = [value for _label, value in choices]
+        shown = self._default if isinstance(current, DefaultValue) else current
+        self._is_updating = True
+        try:
+            self._dropdown.options = self._labels(choices)
+            self._dropdown.index = self._values.index(shown)
+        finally:
+            self._is_updating = False
+        self.value = current
+        self._update_border()
+
+    def _labels(self, choices: Sequence[Tuple[str, Any]]) -> List[str]:
+        # The labels of the dropdown's entries, the default's saying so.
+        return [f"{label} (default)" if value == self._default else label for label, value in choices]
+
     def _on_dropdown_change(self, change: Dict) -> None:
         # The border changes before the value, whose observers may take a while.
+        if self._is_updating:
+            return
         value = self._values[change["new"]]
         _mark_default(self._dropdown, value == self._default)
         self.value = DEFAULT if value == self._default else value
