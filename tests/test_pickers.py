@@ -1,11 +1,12 @@
 """
-Test the pickers of axes and properties.
+Test the pickers of axes, properties and optional fractions.
 """
 
 from dafpy.julia_import import DEFAULT
 
 import metacellswidgets as mw
 from metacellswidgets.editors import AxisPicker
+from metacellswidgets.editors import OptionalFractionPicker
 from metacellswidgets.editors import PropertyPicker
 from metacellswidgets.properties import Slot
 
@@ -177,3 +178,37 @@ def test_property_picker_default() -> None:
     nothing = PropertyPicker(source, Slot.COLORS, "metacell", None, default=mw.Type())
     assert nothing.value is None
     assert nothing._dropdown.value is None
+
+
+def test_optional_fraction_picker() -> None:
+    """
+    Given ``DEFAULT``, a fraction picker shows the default, with a dotted border. Another fraction is the value, with a
+    solid border, and a change back to the default makes it ``DEFAULT`` again. Unchecking the checkbox makes the value
+    ``None`` and shows "auto", and checking it again gives back the fraction. Given ``None``, the checkbox starts
+    unchecked.
+    """
+    picker = OptionalFractionPicker("Max", DEFAULT, 0.02)
+    assert picker.value is DEFAULT
+    assert picker._checkbox.value
+    assert picker._fraction.value == 0.02
+    assert picker._fraction.layout.border == "1px dotted black"
+
+    picker._fraction.value = 0.5
+    assert picker.value == 0.5
+    assert picker._fraction.layout.border == "1px solid black"
+
+    picker._fraction.value = 0.02
+    assert picker.value is DEFAULT
+
+    picker._checkbox.value = False
+    assert picker.value is None
+    assert picker._field.children == (picker._auto,)
+
+    picker._checkbox.value = True
+    assert picker.value is DEFAULT
+    assert picker._field.children == (picker._fraction,)
+
+    nothing = OptionalFractionPicker("Max", None, 0.02)
+    assert nothing.value is None
+    assert not nothing._checkbox.value
+    assert nothing._field.children == (nothing._auto,)

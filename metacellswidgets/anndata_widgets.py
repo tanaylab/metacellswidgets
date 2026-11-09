@@ -5,6 +5,10 @@ Each ``obs`` entry is a metacell, and ``X`` holds the expression level of each g
 geometric mean, used as it is stored). This kind offers only a few properties, of the metacells and of the genes.
 """
 
+# Each graph calls the AnnData counterpart of the function the other kinds call, with the same arguments, so the calls
+# look alike.
+# pylint: disable=duplicate-code
+
 from typing import Callable
 from typing import Dict
 from typing import List
@@ -217,7 +221,14 @@ def _has_gene_gene(_cls: type, _source: AnnDataWidgets) -> bool:
 @implements(GeneGene.base_graph, AnnDataWidgets)
 def _gene_gene_base_graph(self: GeneGene, source: AnnDataWidgets) -> PointsGraph:
     assert self.x_gene is not None and self.y_gene is not None
-    return mg.ad_gene_gene_graph(source.adata, x_gene=self.x_gene, y_gene=self.y_gene, log_base=self.log_base)
+    return mg.ad_gene_gene_graph(
+        source.adata,
+        x_gene=self.x_gene,
+        y_gene=self.y_gene,
+        log_base=self.log_base,
+        same_scale=self.same_scale,
+        maximum_fraction=self.maximum_fraction,
+    )
 
 
 @implements(GenesHeatmap.exists, AnnDataWidgets)

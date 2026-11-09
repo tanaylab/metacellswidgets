@@ -102,10 +102,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">PointsGraph</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">AxisPicker</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChoicePicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneChoices</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenePicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListEditor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogBasePicker</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptionalFractionPicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">PropertyPicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShownProperties</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.entries</span><span class="w"> </span><span class="kn">import</span> <span class="n">EntryFilter</span>
@@ -131,6 +133,9 @@
     <span class="s2">"GenesHeatmap"</span><span class="p">,</span>
 <span class="p">]</span>
 
+<span class="c1"># The choices of the scales of the axes of a gene-gene graph, with their labels.</span>
+<span class="n">_SAME_SCALE</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"Same scale"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Independent scales"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+
 
 <span class="c1"># Fail if one of the ``hovers`` shows the same data as another one, or as one of the properties the ``side`` already</span>
 <span class="c1"># shows (regardless of their look arguments).</span>
@@ -153,7 +158,10 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The expression of ``x_gene`` against ``y_gene``, a point per entry of the ``axis`` (left out, the default of</span>
 <span class="sd">    ``gene_gene_graph`` of ``metacellsgraphspy``, which is the metacells), on log scale. Both axes use the ``log_base``</span>
-<span class="sd">    (left out, the default of ``gene_gene_graph``, which is 2), or are linear if it is ``None``. The points are colored</span>
+<span class="sd">    (left out, the default of ``gene_gene_graph``, which is 10), or are linear if it is ``None``. If ``same_scale``</span>
+<span class="sd">    (left out, the default of ``gene_gene_graph``, which is ``True``), one unit has the same length on both axes. Both</span>
+<span class="sd">    axes go from 0 to the ``maximum_fraction`` (left out, the default of ``gene_gene_graph``, which is 0.02), or cover</span>
+<span class="sd">    the data if it is ``None``. The points are colored</span>
 <span class="sd">    by the ``colors`` property (left out, see :py:meth:`default_colors`), and sized by the ``sizes`` property (left</span>
 <span class="sd">    out, see :py:meth:`default_sizes`); either is ``None`` for none. The ``hovers`` properties add lines to the hover</span>
 <span class="sd">    of each point (left out, there are none).</span>
@@ -174,6 +182,8 @@
         <span class="n">x_gene</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">y_gene</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">log_base</span><span class="p">:</span> <span class="n">LogBase</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">same_scale</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">maximum_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">colors</span><span class="p">:</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">sizes</span><span class="p">:</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">hovers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Property</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -187,6 +197,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">x_gene</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">x_gene</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">y_gene</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">y_gene</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">log_base</span> <span class="o">=</span> <span class="n">log_base</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">same_scale</span> <span class="o">=</span> <span class="n">same_scale</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">maximum_fraction</span> <span class="o">=</span> <span class="n">maximum_fraction</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">colors</span> <span class="o">=</span> <span class="n">colors</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sizes</span> <span class="o">=</span> <span class="n">sizes</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hovers</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">hovers</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">hovers</span><span class="p">)</span>
@@ -280,6 +292,10 @@
         <span class="n">x_gene</span><span class="o">.</span><span class="n">correlate_with</span><span class="p">(</span><span class="n">y_gene</span><span class="p">)</span>
         <span class="n">y_gene</span><span class="o">.</span><span class="n">correlate_with</span><span class="p">(</span><span class="n">x_gene</span><span class="p">)</span>
         <span class="n">log_base</span> <span class="o">=</span> <span class="n">LogBasePicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">log_base</span><span class="p">,</span> <span class="n">mg</span><span class="o">.</span><span class="n">function_default</span><span class="p">(</span><span class="n">mg</span><span class="o">.</span><span class="n">gene_gene_graph</span><span class="p">,</span> <span class="s2">"log_base"</span><span class="p">))</span>
+        <span class="n">same_scale</span> <span class="o">=</span> <span class="n">ChoicePicker</span><span class="p">(</span><span class="n">_SAME_SCALE</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">same_scale</span><span class="p">,</span> <span class="n">mg</span><span class="o">.</span><span class="n">function_default</span><span class="p">(</span><span class="n">mg</span><span class="o">.</span><span class="n">gene_gene_graph</span><span class="p">,</span> <span class="s2">"same_scale"</span><span class="p">))</span>
+        <span class="n">maximum_fraction</span> <span class="o">=</span> <span class="n">OptionalFractionPicker</span><span class="p">(</span>
+            <span class="s2">"Max"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">maximum_fraction</span><span class="p">,</span> <span class="n">mg</span><span class="o">.</span><span class="n">function_default</span><span class="p">(</span><span class="n">mg</span><span class="o">.</span><span class="n">gene_gene_graph</span><span class="p">,</span> <span class="s2">"maximum_fraction"</span><span class="p">)</span>
+        <span class="p">)</span>
         <span class="n">colors</span> <span class="o">=</span> <span class="n">PropertyPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">Slot</span><span class="o">.</span><span class="n">COLORS</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">colors</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">default_colors</span><span class="p">)</span>
         <span class="n">sizes</span> <span class="o">=</span> <span class="n">PropertyPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">Slot</span><span class="o">.</span><span class="n">SIZES</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sizes</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">default_sizes</span><span class="p">)</span>
         <span class="n">points_shown</span> <span class="o">=</span> <span class="n">ShownProperties</span><span class="p">()</span>
@@ -289,10 +305,33 @@
             <span class="n">title</span><span class="o">=</span><span class="s2">"Hovers"</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">points_shown</span><span class="o">.</span><span class="n">watch</span><span class="p">([</span><span class="n">colors</span><span class="p">,</span> <span class="n">sizes</span><span class="p">],</span> <span class="n">hovers</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">x_gene</span><span class="o">=</span><span class="n">x_gene</span><span class="p">,</span> <span class="n">y_gene</span><span class="o">=</span><span class="n">y_gene</span><span class="p">,</span> <span class="n">log_base</span><span class="o">=</span><span class="n">log_base</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">sizes</span><span class="p">,</span> <span class="n">hovers</span><span class="o">=</span><span class="n">hovers</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
+            <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span>
+            <span class="n">x_gene</span><span class="o">=</span><span class="n">x_gene</span><span class="p">,</span>
+            <span class="n">y_gene</span><span class="o">=</span><span class="n">y_gene</span><span class="p">,</span>
+            <span class="n">log_base</span><span class="o">=</span><span class="n">log_base</span><span class="p">,</span>
+            <span class="n">same_scale</span><span class="o">=</span><span class="n">same_scale</span><span class="p">,</span>
+            <span class="n">maximum_fraction</span><span class="o">=</span><span class="n">maximum_fraction</span><span class="p">,</span>
+            <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span>
+            <span class="n">sizes</span><span class="o">=</span><span class="n">sizes</span><span class="p">,</span>
+            <span class="n">hovers</span><span class="o">=</span><span class="n">hovers</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="k">return</span> <span class="n">VBox</span><span class="p">(</span>
             <span class="p">[</span>
-                <span class="n">HBox</span><span class="p">([</span><span class="n">Label</span><span class="p">(</span><span class="s2">"Axis"</span><span class="p">),</span> <span class="n">axis</span><span class="p">,</span> <span class="n">Label</span><span class="p">(</span><span class="s2">"X"</span><span class="p">),</span> <span class="n">x_gene</span><span class="p">,</span> <span class="n">Label</span><span class="p">(</span><span class="s2">"Y"</span><span class="p">),</span> <span class="n">y_gene</span><span class="p">,</span> <span class="n">Label</span><span class="p">(</span><span class="s2">"Log"</span><span class="p">),</span> <span class="n">log_base</span><span class="p">]),</span>
+                <span class="n">HBox</span><span class="p">(</span>
+                    <span class="p">[</span>
+                        <span class="n">Label</span><span class="p">(</span><span class="s2">"Axis"</span><span class="p">),</span>
+                        <span class="n">axis</span><span class="p">,</span>
+                        <span class="n">Label</span><span class="p">(</span><span class="s2">"X"</span><span class="p">),</span>
+                        <span class="n">x_gene</span><span class="p">,</span>
+                        <span class="n">Label</span><span class="p">(</span><span class="s2">"Y"</span><span class="p">),</span>
+                        <span class="n">y_gene</span><span class="p">,</span>
+                        <span class="n">Label</span><span class="p">(</span><span class="s2">"Log"</span><span class="p">),</span>
+                        <span class="n">log_base</span><span class="p">,</span>
+                        <span class="n">same_scale</span><span class="p">,</span>
+                        <span class="n">maximum_fraction</span><span class="p">,</span>
+                    <span class="p">]</span>
+                <span class="p">),</span>
                 <span class="n">HBox</span><span class="p">([</span><span class="n">Label</span><span class="p">(</span><span class="s2">"Colors"</span><span class="p">),</span> <span class="n">colors</span><span class="p">]),</span>
                 <span class="n">HBox</span><span class="p">([</span><span class="n">Label</span><span class="p">(</span><span class="s2">"Sizes"</span><span class="p">),</span> <span class="n">sizes</span><span class="p">]),</span>
                 <span class="n">hovers</span><span class="p">,</span>

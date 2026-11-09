@@ -4,7 +4,7 @@ Test that every editor follows the rules of showing values and their defaults.
 Every value field (a dropdown, a combo box, a number or a text) has a dotted border while it shows its default, and a
 solid one otherwise. Its label is a widget of its own, so the field has no ``description``. A Boolean is a dropdown, so
 there is no checkbox, other than the one of each number of a ``Size`` or a ``TicksAngles`` tweak, whose default isn't a
-number. There are no "Reset to default" buttons, since changing a value back to its default is how to return to it. A
+number, and the one of an optional fraction, which may be ``None``. There are no "Reset to default" buttons, since changing a value back to its default is how to return to it. A
 dropdown is as wide as its options, a combobox as its labels need (in ``ch``), and a text or number field has a fixed
 width, so none takes the default width.
 """
@@ -14,6 +14,7 @@ from typing import Iterator
 from typing import List
 
 import somegraphspy as sg
+from ipywidgets import BoundedFloatText  # type: ignore
 from ipywidgets import BoundedIntText  # type: ignore
 from ipywidgets import Button  # type: ignore
 from ipywidgets import Checkbox  # type: ignore
@@ -25,6 +26,7 @@ from ipywidgets import Widget  # type: ignore
 
 import metacellswidgets as mw
 from metacellswidgets.editors import ClassPicker
+from metacellswidgets.editors import OptionalFractionPicker
 from metacellswidgets.editors import PropertyPicker
 from metacellswidgets.properties import Slot
 from metacellswidgets.tweaks import _SizeEditor
@@ -41,19 +43,21 @@ def _check(widget: Widget, *, is_in_optional_numbers: bool = False) -> None:
     """
     Check the rules in the ``widget`` and in all the widgets inside it.
     """
-    is_in_optional_numbers = is_in_optional_numbers or isinstance(widget, (_SizeEditor, _TicksAnglesEditor))
+    is_in_optional_numbers = is_in_optional_numbers or isinstance(
+        widget, (_SizeEditor, _TicksAnglesEditor, OptionalFractionPicker)
+    )
     if isinstance(widget, Button):
         assert widget.description != "Reset to default"
     if isinstance(widget, Checkbox):
-        assert is_in_optional_numbers, f"a checkbox outside a Size or TicksAngles tweak: {widget}"
-    if isinstance(widget, (Dropdown, Text, IntText, BoundedIntText)):
+        assert is_in_optional_numbers, f"a checkbox outside an optional number: {widget}"
+    if isinstance(widget, (Dropdown, Text, IntText, BoundedIntText, BoundedFloatText)):
         assert widget.layout.border in _BORDERS, f"a value field without the default's border: {widget}"
         assert not widget.description, f"a value field with its own label: {widget.description}"
     if isinstance(widget, Dropdown):
         assert widget.layout.width == "max-content", f"a dropdown not as wide as its options: {widget}"
     elif isinstance(widget, Combobox):
         assert widget.layout.width.endswith("ch"), f"a combobox not as wide as its options: {widget}"
-    elif isinstance(widget, (Text, IntText, BoundedIntText)):
+    elif isinstance(widget, (Text, IntText, BoundedIntText, BoundedFloatText)):
         assert widget.layout.width, f"a text or number field of the default width: {widget}"
     for child in getattr(widget, "children", ()):
         _check(child, is_in_optional_numbers=is_in_optional_numbers)
@@ -81,7 +85,11 @@ def test_forms_editors(tmp_path: Path) -> None:
     The editors of the forms, and of their tweaks, follow the rules.
     """
     for source in _sources(tmp_path):
-        for form in (source.gene_gene(x_gene="A", y_gene="B"), source.genes_heatmap()):
+        for form in (
+            source.gene_gene(x_gene="A", y_gene="B"),
+            source.gene_gene(x_gene="A", y_gene="B", maximum_fraction=None),
+            source.genes_heatmap(),
+        ):
             _check(form.editor())
             _check(form._tweaks_editor())
 

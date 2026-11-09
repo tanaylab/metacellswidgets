@@ -29,10 +29,12 @@ from somegraphspy import LogBase
 from somegraphspy import PointsGraph
 
 from .editors import AxisPicker
+from .editors import ChoicePicker
 from .editors import GeneChoices
 from .editors import GenePicker
 from .editors import ListEditor
 from .editors import LogBasePicker
+from .editors import OptionalFractionPicker
 from .editors import PropertyPicker
 from .editors import ShownProperties
 from .entries import EntryFilter
@@ -58,6 +60,9 @@ __all__: List[str] = [
     "GenesHeatmap",
 ]
 
+# The choices of the scales of the axes of a gene-gene graph, with their labels.
+_SAME_SCALE: Tuple[Tuple[str, bool], ...] = (("Same scale", True), ("Independent scales", False))
+
 
 # Fail if one of the ``hovers`` shows the same data as another one, or as one of the properties the ``side`` already
 # shows (regardless of their look arguments).
@@ -78,7 +83,10 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
     """
     The expression of ``x_gene`` against ``y_gene``, a point per entry of the ``axis`` (left out, the default of
     ``gene_gene_graph`` of ``metacellsgraphspy``, which is the metacells), on log scale. Both axes use the ``log_base``
-    (left out, the default of ``gene_gene_graph``, which is 2), or are linear if it is ``None``. The points are colored
+    (left out, the default of ``gene_gene_graph``, which is 10), or are linear if it is ``None``. If ``same_scale``
+    (left out, the default of ``gene_gene_graph``, which is ``True``), one unit has the same length on both axes. Both
+    axes go from 0 to the ``maximum_fraction`` (left out, the default of ``gene_gene_graph``, which is 0.02), or cover
+    the data if it is ``None``. The points are colored
     by the ``colors`` property (left out, see :py:meth:`default_colors`), and sized by the ``sizes`` property (left
     out, see :py:meth:`default_sizes`); either is ``None`` for none. The ``hovers`` properties add lines to the hover
     of each point (left out, there are none).
@@ -99,6 +107,8 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         x_gene: str,
         y_gene: str,
         log_base: LogBase | None | DefaultValue = DEFAULT,
+        same_scale: bool | DefaultValue = DEFAULT,
+        maximum_fraction: float | None | DefaultValue = DEFAULT,
         colors: Property | None | DefaultValue = DEFAULT,
         sizes: Property | None | DefaultValue = DEFAULT,
         hovers: Sequence[Property] | None = None,
@@ -112,6 +122,8 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         self.x_gene: str | None = x_gene
         self.y_gene: str | None = y_gene
         self.log_base = log_base
+        self.same_scale = same_scale
+        self.maximum_fraction = maximum_fraction
         self.colors = colors
         self.sizes = sizes
         self.hovers = None if hovers is None else list(hovers)
@@ -191,6 +203,10 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         x_gene.correlate_with(y_gene)
         y_gene.correlate_with(x_gene)
         log_base = LogBasePicker(self.log_base, mg.function_default(mg.gene_gene_graph, "log_base"))
+        same_scale = ChoicePicker(_SAME_SCALE, self.same_scale, mg.function_default(mg.gene_gene_graph, "same_scale"))
+        maximum_fraction = OptionalFractionPicker(
+            "Max", self.maximum_fraction, mg.function_default(mg.gene_gene_graph, "maximum_fraction")
+        )
         colors = PropertyPicker(self.source, Slot.COLORS, axis, self.colors, default=self.default_colors)
         sizes = PropertyPicker(self.source, Slot.SIZES, axis, self.sizes, default=self.default_sizes)
         points_shown = ShownProperties()
@@ -200,10 +216,33 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
             title="Hovers",
         )
         points_shown.watch([colors, sizes], hovers, axis)
-        self.bind(axis=axis, x_gene=x_gene, y_gene=y_gene, log_base=log_base, colors=colors, sizes=sizes, hovers=hovers)
+        self.bind(
+            axis=axis,
+            x_gene=x_gene,
+            y_gene=y_gene,
+            log_base=log_base,
+            same_scale=same_scale,
+            maximum_fraction=maximum_fraction,
+            colors=colors,
+            sizes=sizes,
+            hovers=hovers,
+        )
         return VBox(
             [
-                HBox([Label("Axis"), axis, Label("X"), x_gene, Label("Y"), y_gene, Label("Log"), log_base]),
+                HBox(
+                    [
+                        Label("Axis"),
+                        axis,
+                        Label("X"),
+                        x_gene,
+                        Label("Y"),
+                        y_gene,
+                        Label("Log"),
+                        log_base,
+                        same_scale,
+                        maximum_fraction,
+                    ]
+                ),
                 HBox([Label("Colors"), colors]),
                 HBox([Label("Sizes"), sizes]),
                 hovers,

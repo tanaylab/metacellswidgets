@@ -399,6 +399,15 @@
 </li>
 
 <li class="toctree-l3">
+<a class="reference internal" href="#metacellswidgets.editors.OptionalFractionPicker">
+<code class="docutils literal notranslate">
+<span class="pre">OptionalFractionPicker
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l3">
 <a class="reference internal" href="#metacellswidgets.editors.Picker">
 <code class="docutils literal notranslate">
 <span class="pre">Picker
@@ -3679,6 +3688,151 @@ current property. Returning a property which doesn’t exist for the new axis em
 </span>
 </code>]
 </p>
+
+</dd>
+</dl>
+
+
+<dl class="py class">
+
+<dt class="sig sig-object py" id="metacellswidgets.editors.OptionalFractionPicker">
+
+<span class="property">
+<span class="k">
+<span class="pre">class
+</span>
+</span>
+<span class="w"> 
+</span>
+</span>
+<span class="sig-prename descclassname">
+<span class="pre">metacellswidgets.editors.
+</span>
+</span>
+<span class="sig-name descname">
+<span class="pre">OptionalFractionPicker
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="o">
+<span class="pre">*
+</span>
+</span>
+<span class="n">
+<span class="pre">args
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="o">
+<span class="pre">**
+</span>
+</span>
+<span class="n">
+<span class="pre">kwargs
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/editors.html#OptionalFractionPicker">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.editors.OptionalFractionPicker" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Pick a fraction (between 0 and 1), or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>, starting with the 
+<code class="docutils literal notranslate">
+<span class="pre">current
+</span>
+</code> one. The fraction is given while the
+checkbox is checked. Then the field is the fraction, and a fraction equal to the 
+<code class="docutils literal notranslate">
+<span class="pre">default
+</span>
+</code> sets 
+<code class="docutils literal notranslate">
+<span class="pre">DEFAULT
+</span>
+</code>. While
+the checkbox isn’t checked, the 
+<code class="docutils literal notranslate">
+<span class="pre">value
+</span>
+</code> is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>, and the field is a disabled text which says “auto”. The
+
+<code class="docutils literal notranslate">
+<span class="pre">description
+</span>
+</code> labels the field, and its tooltip gives the default. The field’s border is dotted while it shows
+the default, and solid otherwise.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>description
+</strong> (
+<em>str
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>current
+</strong> (
+<em>float
+</em>
+<em> | 
+</em>
+<em>None
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>default
+</strong> (
+<em>float
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+</dl>
 
 </dd>
 </dl>

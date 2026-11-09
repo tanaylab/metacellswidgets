@@ -518,6 +518,34 @@ which each kind implements in its own module (see
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">same_scale
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">maximum_fraction
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">colors
 </span>
 </span>
@@ -643,7 +671,34 @@ which each kind implements in its own module (see
 <code class="docutils literal notranslate">
 <span class="pre">gene_gene_graph
 </span>
-</code>, which is 2), or are linear if it is 
+</code>, which is 10), or are linear if it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>. If 
+<code class="docutils literal notranslate">
+<span class="pre">same_scale
+</span>
+</code>
+(left out, the default of 
+<code class="docutils literal notranslate">
+<span class="pre">gene_gene_graph
+</span>
+</code>, which is 
+<code class="docutils literal notranslate">
+<span class="pre">True
+</span>
+</code>), one unit has the same length on both axes. Both
+axes go from 0 to the 
+<code class="docutils literal notranslate">
+<span class="pre">maximum_fraction
+</span>
+</code> (left out, the default of 
+<code class="docutils literal notranslate">
+<span class="pre">gene_gene_graph
+</span>
+</code>, which is 0.02), or cover
+the data if it is 
 <code class="docutils literal notranslate">
 <span class="pre">None
 </span>
@@ -760,6 +815,36 @@ given.
 <em>LogBase
 </em>
 </a>
+<em> | 
+</em>
+<em>None
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>same_scale
+</strong> (
+<em>bool
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>maximum_fraction
+</strong> (
+<em>float
+</em>
 <em> | 
 </em>
 <em>None

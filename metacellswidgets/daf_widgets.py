@@ -361,7 +361,13 @@ def _has_gene_gene(_cls: type, source: DafWidgets) -> bool:
 def _gene_gene_base_graph(self: GeneGene, source: DafWidgets) -> PointsGraph:
     assert self.x_gene is not None and self.y_gene is not None
     return mg.gene_gene_graph(
-        source.daf, axis=self.axis, x_gene=self.x_gene, y_gene=self.y_gene, log_base=self.log_base
+        source.daf,
+        axis=self.axis,
+        x_gene=self.x_gene,
+        y_gene=self.y_gene,
+        log_base=self.log_base,
+        same_scale=self.same_scale,
+        maximum_fraction=self.maximum_fraction,
     )
 
 

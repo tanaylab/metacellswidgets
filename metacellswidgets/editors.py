@@ -26,11 +26,15 @@ from typing import TypeVar
 import traitlets  # type: ignore
 from dafpy.julia_import import DEFAULT
 from dafpy.julia_import import DefaultValue
+from ipywidgets import HTML  # type: ignore
+from ipywidgets import BoundedFloatText  # type: ignore
 from ipywidgets import Button  # type: ignore
+from ipywidgets import Checkbox  # type: ignore
 from ipywidgets import Combobox  # type: ignore
 from ipywidgets import Dropdown  # type: ignore
 from ipywidgets import HBox  # type: ignore
 from ipywidgets import Layout  # type: ignore
+from ipywidgets import Text  # type: ignore
 from ipywidgets import ToggleButton  # type: ignore
 from ipywidgets import VBox  # type: ignore
 from ipywidgets import Widget  # type: ignore
@@ -55,6 +59,7 @@ __all__: List[str] = [
     "LogBasePicker",
     "NamePicker",
     "OnAxisChange",
+    "OptionalFractionPicker",
     "Picker",
     "PickerEditor",
     "PickerRow",
@@ -398,6 +403,51 @@ class LogBasePicker(ChoicePicker):  # pylint: disable=too-many-ancestors,abstrac
 
     def __init__(self, current: LogBase | None | DefaultValue, default: LogBase | None) -> None:
         super().__init__(_LOG_BASES, current, default)
+
+
+class OptionalFractionPicker(HBox):  # pylint: disable=too-many-ancestors,abstract-method
+    """
+    Pick a fraction (between 0 and 1), or ``None``, starting with the ``current`` one. The fraction is given while the
+    checkbox is checked. Then the field is the fraction, and a fraction equal to the ``default`` sets ``DEFAULT``. While
+    the checkbox isn't checked, the ``value`` is ``None``, and the field is a disabled text which says "auto". The
+    ``description`` labels the field, and its tooltip gives the default. The field's border is dotted while it shows
+    the default, and solid otherwise.
+    """
+
+    value = traitlets.Any(DEFAULT, allow_none=True)
+
+    def __init__(self, description: str, current: float | None | DefaultValue, default: float) -> None:
+        super().__init__()
+        self._default = default
+        self.value = current
+        shown = default if isinstance(current, DefaultValue) else current
+        self._checkbox = Checkbox(value=shown is not None, indent=False, layout=Layout(width="auto"))
+        self._fraction = BoundedFloatText(
+            value=default if shown is None else shown, min=0, max=1, layout=Layout(width="6em")
+        )
+        self._auto = Text(placeholder="auto", disabled=True, layout=Layout(width="6em"))
+        _mark_default(self._auto, False)
+        self._field = HBox()
+        # The frontend shows no tooltip of a ``Label``, only an HTML ``title``, so the label has it.
+        label = HTML(f'<span title="default: {default}">{description}</span>')  # NOT F-STRING
+        self.children = [self._checkbox, label, self._field]
+        self._show_field()
+        self._checkbox.observe(self._on_change, names="value")
+        self._fraction.observe(self._on_change, names="value")
+
+    def _on_change(self, _change: Dict) -> None:
+        # The border changes before the value, whose observers may take a while.
+        self._show_field()
+        if not self._checkbox.value:
+            self.value = None
+        else:
+            fraction = float(self._fraction.value)
+            self.value = DEFAULT if fraction == self._default else fraction
+
+    def _show_field(self) -> None:
+        # Show the fraction while it is given, and the "auto" text otherwise.
+        self._field.children = [self._fraction if self._checkbox.value else self._auto]
+        _mark_default(self._fraction, float(self._fraction.value) == self._default)
 
 
 class NamePicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method

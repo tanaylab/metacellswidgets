@@ -355,7 +355,7 @@ Block = category_property("Block", property="block", data_source=mg.fill_block, 
 
 class GeneExpression(Property):
     """
-    The expression level (linear fraction) of the ``gene`` in each entry, shown on a log scale (base 2 by default). It
+    The expression level (linear fraction) of the ``gene`` in each entry, shown on a log scale (base 10 by default). It
     takes the look arguments ``show_legend`` and ``log_base``.
     """
 

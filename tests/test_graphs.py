@@ -4,6 +4,7 @@ Test the graphs.
 
 from pathlib import Path
 
+import metacellsgraphspy as mg
 import numpy as np
 import pytest
 from dafpy.julia_import import DEFAULT
@@ -32,6 +33,8 @@ def test_gene_gene_arguments() -> None:
         "x_gene": "A",
         "y_gene": "B",
         "log_base": DEFAULT,
+        "same_scale": DEFAULT,
+        "maximum_fraction": DEFAULT,
         "colors": mw.Type(),
         "sizes": DEFAULT,
         "hovers": None,
@@ -86,6 +89,24 @@ def test_gene_gene_log_base(tmp_path: Path) -> None:
         assert graph.configuration.y_axis.scale.log_base == mw.LogBase.Log10Base
         graph = source.gene_gene(x_gene="A", y_gene="B", log_base=None).graph()
         assert graph.configuration.x_axis.scale.log_base is None
+
+
+def test_gene_gene_scale(tmp_path: Path) -> None:
+    """
+    By default both axes have the same scale, from 0 to the maximum fraction, for both kinds of data sources. Each may
+    be changed on its own, and a ``None`` maximum fraction makes the axes cover the data.
+    """
+    for source in (mw.DafWidgets(_full_daf()), _source(tmp_path)):
+        graph = source.gene_gene(x_gene="A", y_gene="B").graph()
+        assert graph.configuration.same_scale
+        assert graph.configuration.x_axis.scale.minimum == 0
+        assert graph.configuration.y_axis.scale.maximum == mg.MAXIMUM_GENE_FRACTION_FOR_GRAPHS
+        graph = source.gene_gene(x_gene="A", y_gene="B", same_scale=False, maximum_fraction=0.5).graph()
+        assert not graph.configuration.same_scale
+        assert graph.configuration.x_axis.scale.maximum == 0.5
+        graph = source.gene_gene(x_gene="A", y_gene="B", maximum_fraction=None).graph()
+        assert graph.configuration.same_scale
+        assert graph.configuration.y_axis.scale.maximum is None
 
 
 def test_written_arguments() -> None:

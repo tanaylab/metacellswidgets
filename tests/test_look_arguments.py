@@ -70,7 +70,7 @@ def test_look_defaults() -> None:
     assert mw.Type.look_default("show_legend") is True
     assert mw.IsLateral.look_default("show_legend") is False
     assert mw.TotalUMIs.look_default("log_base") == mw.LogBase.Log10Base
-    assert mw.GeneExpression.look_default("log_base") == mw.LogBase.Log2Base
+    assert mw.GeneExpression.look_default("log_base") == mw.LogBase.Log10Base
 
 
 def test_picker_look_widgets() -> None:
