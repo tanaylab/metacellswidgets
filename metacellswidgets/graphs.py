@@ -229,20 +229,8 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         )
         return VBox(
             [
-                HBox(
-                    [
-                        Label("Axis"),
-                        axis,
-                        Label("X"),
-                        x_gene,
-                        Label("Y"),
-                        y_gene,
-                        Label("Log"),
-                        log_base,
-                        same_scale,
-                        maximum_fraction,
-                    ]
-                ),
+                HBox([Label("Axis"), axis, Label("X"), x_gene, Label("Y"), y_gene]),
+                HBox([Label("Log"), log_base, same_scale, maximum_fraction]),
                 HBox([Label("Colors"), colors]),
                 HBox([Label("Sizes"), sizes]),
                 hovers,

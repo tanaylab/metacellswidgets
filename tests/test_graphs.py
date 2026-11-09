@@ -187,8 +187,8 @@ def test_gene_gene_hovers_are_new() -> None:
 
     form = source.gene_gene(x_gene="A", y_gene="B", colors=None, hovers=[mw.Type()])
     editor = form.editor()
-    colors = editor.children[1].children[1]
-    hovers = editor.children[3]
+    colors = editor.children[2].children[1]
+    hovers = editor.children[4]
     hover_rows = hovers.children[0].children[1].children
     blank_row = hover_rows[-1].children[3]
     assert mw.Type not in [choice for _label, choice in blank_row.children[0].options]
@@ -234,8 +234,8 @@ def test_gene_gene_defaults(tmp_path: Path) -> None:
     assert list(graph.data.points.colors.vector) == ["T1", "T2", "T1"]
     assert graph.data.points.sizes.vector is not None
     editor = form.editor()
-    assert editor.children[1].children[1].children[0].value is mw.Type
-    assert editor.children[2].children[1].children[0].value is mw.NCells
+    assert editor.children[2].children[1].children[0].value is mw.Type
+    assert editor.children[3].children[1].children[0].value is mw.NCells
     assert (form.colors, form.sizes) == (DEFAULT, DEFAULT)
 
     form = mw.DafWidgets(_sparse_daf()).gene_gene(x_gene="A", y_gene="B")
