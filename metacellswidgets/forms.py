@@ -861,7 +861,8 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._has_width_failed = False
         # Dragging a bar sets the figure's height (or width) by a ``Size`` tweak. Each bar has a small margin beyond it.
         self._height_bar = _DragBar(dimension="height", layout=Layout(width="100%", height="6px", margin="0 0 4px 0"))
-        self._width_bar = _DragBar(dimension="width", layout=Layout(width="6px", margin="0 4px 0 0"))
+        # The width bar never shrinks, else it would vanish when an explicit width is wider than the cell.
+        self._width_bar = _DragBar(dimension="width", layout=Layout(width="6px", flex="0 0 auto", margin="0 4px 0 0"))
         for drag_bar in (self._height_bar, self._width_bar):
             drag_bar.observe(self._on_drag, names="dragged")
         # A figure widget's ``layout`` is the figure's, so it is hidden through a box around it. The box is a row of a

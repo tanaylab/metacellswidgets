@@ -91,6 +91,7 @@ def test_drag_bars() -> None:
     assert (session._width_bar.start, session._height_bar.start) == (500, 600)
     assert session._figure_column.layout.width == "500px"
     assert session._width_bar.layout.height == "600px"
+    assert session._width_bar.layout.flex == "0 0 auto"
 
 
 def test_redraw_keeps_the_full_width() -> None:
