@@ -48,6 +48,23 @@ def test_figure_follows_its_width() -> None:
     assert not session._poll_width()
 
 
+def test_same_scale_fitter() -> None:
+    """
+    The figure's box holds a same scale fitter, before and after the figure is made. The fitter's browser code is
+    SomeGraphs' same scale script, applied to the figure it finds in the box (by its class).
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    assert "mw-figure-box" in session._figure_box._dom_classes
+    assert session._same_scale_fitter in session._figure_column.children
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    assert session._figure is not None
+    assert session._same_scale_fitter in session._figure_column.children
+    assert "function someGraphsFitSameScale(graph)" in session._same_scale_fitter._esm
+    assert 'el.closest(".mw-figure-box")' in session._same_scale_fitter._esm
+
+
 def test_drag_bars() -> None:
     """
     Dragging a bar sets that dimension of the last ``Size`` tweak, adding one if there is none, and leaves the other

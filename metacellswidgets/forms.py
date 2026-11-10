@@ -50,6 +50,7 @@ from ipywidgets import VBox  # type: ignore
 from ipywidgets import Widget  # type: ignore
 from plotly.graph_objects import Figure  # type: ignore
 from plotly.graph_objects import FigureWidget  # type: ignore
+from somegraphspy import SAME_SCALE_SCRIPT
 from somegraphspy import Graph
 from somegraphspy import HtmlText
 from somegraphspy import PngImage
@@ -430,6 +431,14 @@ class _WidthWatcher(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,
     _esm = Path(__file__).parent / "width_watcher.js"
 
     width = traitlets.Int(0).tag(sync=True)
+
+
+class _SameScaleFitter(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
+    # An invisible element in the figure's box, which keeps the plot area of a same scale graph at the size the scale
+    # allows, with the side panel right after it, whatever the width the figure is drawn at (as SomeGraphs' HTML pages
+    # do). It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``.
+
+    _esm = SAME_SCALE_SCRIPT + (Path(__file__).parent / "same_scale_fitter.js").read_text(encoding="utf8")
 
 
 # The smallest size (in pixels) a drag bar may set the figure's width or height to.
@@ -858,10 +867,15 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # A figure widget's ``layout`` is the figure's, so it is hidden through a box around it. The box is a row of a
         # column (the figure, with its width watcher above it and its height bar below it) and the width bar. A column
         # stretches the figure (and its width watcher) to its full width. The bars fit the figure (see
-        # ``_update_drag_bars``). The height bar is in the column from the start, so it is routed to the subshell with
-        # the editor when this is shown (see ``_route_to_subshell``); the figure is put above it when it is made.
-        self._figure_column = VBox([self._width_watcher, self._height_bar], layout=Layout(flex="1 1 auto"))
+        # ``_update_drag_bars``). The height bar and the same scale fitter are in the column from the start, so they are
+        # routed to the subshell with the editor when this is shown (see ``_route_to_subshell``); the figure is put
+        # between them when it is made.
+        self._same_scale_fitter = _SameScaleFitter()
+        self._figure_column = VBox(
+            [self._width_watcher, self._same_scale_fitter, self._height_bar], layout=Layout(flex="1 1 auto")
+        )
         self._figure_box = HBox([self._figure_column, self._width_bar], layout=Layout(display="none"))
+        self._figure_box.add_class("mw-figure-box")
         toolbar: List[Widget] = [self._cancel, self._revert_button, self._done]
         self._menu: GraphMenu | None = None
         visible = None if tree is None else tree.visible(source)
@@ -1110,7 +1124,12 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # figure widget is made when there is first a figure to show.
         if figure is not None and self._figure is None:
             self._figure = FigureWidget()
-            self._figure_column.children = [self._width_watcher, self._figure, self._height_bar]
+            self._figure_column.children = [
+                self._width_watcher,
+                self._same_scale_fitter,
+                self._figure,
+                self._height_bar,
+            ]
         if self._figure is not None:
             _replace_figure(self._figure, Figure() if figure is None else figure)
         self._figure_box.layout.display = "none" if figure is None else None
