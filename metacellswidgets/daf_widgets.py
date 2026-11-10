@@ -17,6 +17,7 @@ from somegraphspy import VectorDataSinks
 
 from .common import _name_order
 from .common import implements
+from .editors import FixedSizeEditor
 from .editors import GenePicker
 from .editors import NamePicker
 from .editors import PickerEditor
@@ -33,6 +34,7 @@ from .graphs import GenesHeatmap
 from .properties import UMAP
 from .properties import Block
 from .properties import BooleanMask
+from .properties import FixedSize
 from .properties import GeneExpression
 from .properties import GlobalFlowOrder
 from .properties import IsLateral
@@ -226,6 +228,7 @@ _OTHER_PROPERTIES: Sequence[Tuple[type[Property], Tuple[str, ...]]] = (
     (BooleanMask, ("metacell", "block")),
     (GlobalFlowOrder, ("metacell", "block")),
     (UMAP, ("metacell", "block")),
+    (FixedSize, ("metacell", "block")),
 )
 
 
@@ -273,6 +276,11 @@ def _fill_gene_expression(self: GeneExpression, source: DafWidgets, sinks: Vecto
 @implements(GeneExpression.editor, DafWidgets)
 def _gene_expression_editor(_cls: type, source: DafWidgets, _axis: str, current: GeneExpression | None) -> PickerEditor:
     return PickerEditor(GenePicker(source, None if current is None else current.gene), GeneExpression)
+
+
+@implements(FixedSize.editor, DafWidgets)
+def _fixed_size_editor(_cls: type, _source: DafWidgets, _axis: str, current: FixedSize | None) -> FixedSizeEditor:
+    return FixedSizeEditor(current)
 
 
 @implements(MeanCellsPerMetacell.exists, DafWidgets)

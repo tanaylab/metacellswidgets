@@ -35,9 +35,12 @@ def _offerings() -> List[Tuple[Type[mw.SourceWidgets], str, Type[mw.GraphForm]]]
 
 def _is_implemented(owner: type, method: str, kind: Type[mw.SourceWidgets]) -> bool:
     """
-    Whether the ``kind`` has an implementation of its own of the dispatched ``method`` of the ``owner`` class.
+    Whether the ``kind`` has an implementation of its own of the dispatched ``method`` of the ``owner`` class. A method
+    the class defines itself, rather than dispatches, implements it for every kind.
     """
-    dispatcher = owner.__dict__[method].dispatcher
+    dispatcher = getattr(owner.__dict__[method], "dispatcher", None)
+    if dispatcher is None:
+        return True
     return dispatcher.dispatch(kind) is not dispatcher.dispatch(object)
 
 

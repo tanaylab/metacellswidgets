@@ -33,6 +33,7 @@ from ipywidgets import Checkbox  # type: ignore
 from ipywidgets import Combobox  # type: ignore
 from ipywidgets import Dropdown  # type: ignore
 from ipywidgets import HBox  # type: ignore
+from ipywidgets import IntText  # type: ignore
 from ipywidgets import Layout  # type: ignore
 from ipywidgets import Text  # type: ignore
 from ipywidgets import ToggleButton  # type: ignore
@@ -42,6 +43,7 @@ from somegraphspy import LogBase
 
 from .common import Arguments
 from .kernel import _on_main_thread
+from .properties import FixedSize
 from .properties import Property
 from .properties import Slot
 from .sources import SourceWidgets
@@ -53,6 +55,7 @@ __all__: List[str] = [
     "ClassPicker",
     "ComboPicker",
     "Disclosure",
+    "FixedSizeEditor",
     "GeneChoices",
     "GenePicker",
     "ListEditor",
@@ -451,6 +454,32 @@ class OptionalFractionPicker(HBox):  # pylint: disable=too-many-ancestors,abstra
         # Show the fraction while it is given, and the "auto" text otherwise.
         self._field.children = [self._fraction if self._checkbox.value else self._auto]
         _mark_default(self._fraction, float(self._fraction.value) == self._default)
+
+
+class FixedSizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
+    """
+    Edit a :py:class:`~metacellswidgets.properties.FixedSize`, starting from the ``current`` one (if any): its size in
+    pixels. A size below one is incomplete. The label's tooltip gives the default size.
+    """
+
+    def __init__(self, current: FixedSize | None) -> None:
+        super().__init__()
+        self._default_size = FixedSize().size
+        self._size = IntText(value=self._default_size if current is None else current.size, layout=Layout(width="6em"))
+        # The frontend shows no tooltip of a ``Label`` or of an ``IntText``, only an HTML ``title``, so the label has it.
+        self.children = [HTML(f'<span title="default: {self._default_size}">Size</span>'), self._size]  # NOT F-STRING
+        self._update_value()
+        self._size.observe(self._on_change, names="value")
+
+    def _on_change(self, _change: Dict) -> None:
+        self._update_value()
+
+    def _update_value(self) -> None:
+        # The border changes before the value, whose observers may take a while.
+        size = int(self._size.value)
+        _mark_default(self._size, size == self._default_size)
+        self.value = FixedSize(size) if size > 0 else None
+        self.is_blank = False
 
 
 class NamePicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method

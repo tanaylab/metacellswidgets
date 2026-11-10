@@ -100,6 +100,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dafpy.julia_import</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultValue</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogBase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">SizesConfiguration</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorDataSinks</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arguments</span>
@@ -112,6 +113,7 @@
     <span class="s2">"Block"</span><span class="p">,</span>
     <span class="s2">"BooleanMask"</span><span class="p">,</span>
     <span class="s2">"Eltype"</span><span class="p">,</span>
+    <span class="s2">"FixedSize"</span><span class="p">,</span>
     <span class="s2">"GeneExpression"</span><span class="p">,</span>
     <span class="s2">"GlobalFlowOrder"</span><span class="p">,</span>
     <span class="s2">"IsLateral"</span><span class="p">,</span>
@@ -155,7 +157,10 @@
     <span class="n">ARRANGEMENT</span> <span class="o">=</span> <span class="s2">"arrangement"</span>
 
     <span class="c1">#: Positions in an embedding, such as a UMAP, which mean something only relative to each other.</span>
-    <span class="n">COORDINATE</span> <span class="o">=</span> <span class="s2">"coordinate"</span></div>
+    <span class="n">COORDINATE</span> <span class="o">=</span> <span class="s2">"coordinate"</span>
+
+    <span class="c1">#: A size in pixels, the same for every entry, which isn't data.</span>
+    <span class="n">FIXED_SIZE</span> <span class="o">=</span> <span class="s2">"fixed_size"</span></div>
 
 
 
@@ -204,7 +209,7 @@
 <span class="c1"># The kinds of values each slot can show.</span>
 <span class="n">_SLOT_ELTYPES</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Slot</span><span class="p">,</span> <span class="n">FrozenSet</span><span class="p">[</span><span class="n">Eltype</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">COORDINATES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">COORDINATE</span><span class="p">]),</span>
-    <span class="n">Slot</span><span class="o">.</span><span class="n">SIZES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">]),</span>
+    <span class="n">Slot</span><span class="o">.</span><span class="n">SIZES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">FIXED_SIZE</span><span class="p">]),</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">COLORS</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">CATEGORICAL</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">BOOLEAN</span><span class="p">]),</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">GROUPS</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">CATEGORICAL</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">ARRANGEMENT</span><span class="p">]),</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">BOOLEAN</span><span class="p">]),</span>
@@ -494,6 +499,43 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">show_legend</span> <span class="o">=</span> <span class="n">show_legend</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">log_base</span> <span class="o">=</span> <span class="n">log_base</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">percent</span> <span class="o">=</span> <span class="n">percent</span></div>
+
+
+
+<span class="c1"># The size (in pixels) of points which aren't sized by data, from which a fixed size starts. SomeGraphs draws them in the</span>
+<span class="c1"># middle of their range of sizes.</span>
+<span class="n">_DEFAULT_POINT_SIZE</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">SizesConfiguration</span><span class="p">()</span><span class="o">.</span><span class="n">smallest</span> <span class="o">+</span> <span class="n">SizesConfiguration</span><span class="p">()</span><span class="o">.</span><span class="n">span</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="FixedSize">
+<a class="viewcode-back" href="../../properties.html#metacellswidgets.properties.FixedSize">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FixedSize</span><span class="p">(</span><span class="n">Property</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The same ``size`` (in pixels) for every entry, instead of sizing each by data. It is offered only for sizes, and</span>
+<span class="sd">    every data source has it. Left out, the ``size`` is the size of points which aren't sized by data.</span>
+<span class="sd">    """</span>
+
+    <span class="n">eltype</span> <span class="o">=</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">FIXED_SIZE</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="n">Shape</span><span class="o">.</span><span class="n">VECTOR</span>
+    <span class="n">data_source</span> <span class="o">=</span> <span class="nb">staticmethod</span><span class="p">(</span><span class="n">mg</span><span class="o">.</span><span class="n">put_fixed_size_configuration</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_DEFAULT_POINT_SIZE</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="n">size</span>
+
+<div class="viewcode-block" id="FixedSize.exists">
+<a class="viewcode-back" href="../../properties.html#metacellswidgets.properties.FixedSize.exists">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">exists</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="s2">"SourceWidgets"</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="FixedSize.fill">
+<a class="viewcode-back" href="../../properties.html#metacellswidgets.properties.FixedSize.fill">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fill</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="s2">"SourceWidgets"</span><span class="p">,</span> <span class="n">sinks</span><span class="p">:</span> <span class="n">VectorDataSinks</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+        <span class="n">mg</span><span class="o">.</span><span class="n">put_fixed_size_configuration</span><span class="p">(</span><span class="n">sinks</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">)</span></div>
+</div>
 
 
 

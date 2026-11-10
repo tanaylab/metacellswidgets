@@ -15,6 +15,7 @@ from somegraphspy import PointsGraph
 from somegraphspy import SvgImage
 
 import metacellswidgets as mw
+from metacellswidgets.editors import FixedSizeEditor
 from metacellswidgets.forms import _written_arguments
 
 from .test_anndata_widgets import _source
@@ -108,6 +109,27 @@ def test_gene_gene_scale(tmp_path: Path) -> None:
         graph = source.gene_gene(x_gene="A", y_gene="B", maximum_fraction=None).graph()
         assert graph.configuration.same_scale
         assert graph.configuration.y_axis.scale.maximum is None
+
+
+def test_gene_gene_fixed_size(tmp_path: Path) -> None:
+    """
+    A fixed size shows every point with the same size, for both kinds of data sources. Its editor starts at the size of
+    points which aren't sized by data, and a size below one is incomplete.
+    """
+    for source in (mw.DafWidgets(_full_daf()), _source(tmp_path)):
+        form = source.gene_gene(x_gene="A", y_gene="B", sizes=mw.FixedSize(8))
+        graph = form.graph()
+        assert graph.configuration.points.sizes.fixed == 8
+        assert graph.data.points.sizes.vector is None
+        assert "sizes=FixedSize(size=8)" in repr(form)
+
+    assert mw.FixedSize().size == 12
+    editor = FixedSizeEditor(None)
+    assert editor.value == mw.FixedSize()
+    editor._size.value = 12
+    assert editor.value == mw.FixedSize(12)
+    editor._size.value = 0
+    assert editor.value is None
 
 
 def test_gene_gene_percent(tmp_path: Path) -> None:

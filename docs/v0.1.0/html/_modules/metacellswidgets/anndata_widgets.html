@@ -97,6 +97,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">_name_order</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">implements</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedSizeEditor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenePicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamePicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">PickerEditor</span>
@@ -108,6 +109,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.graphs</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneGene</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.graphs</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenesHeatmap</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">UMAP</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedSize</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneExpression</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">IsLateral</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">IsMarker</span>
@@ -229,7 +231,7 @@
 
 <span class="c1"># The other properties of the metacells, which need more than a column (e.g., the type colors) or take arguments. Each</span>
 <span class="c1"># is implemented below on its own.</span>
-<span class="n">_OTHER_PROPERTIES</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">Property</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">Type</span><span class="p">,</span> <span class="n">GeneExpression</span><span class="p">,</span> <span class="n">UMAP</span><span class="p">)</span>
+<span class="n">_OTHER_PROPERTIES</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">Property</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">Type</span><span class="p">,</span> <span class="n">GeneExpression</span><span class="p">,</span> <span class="n">UMAP</span><span class="p">,</span> <span class="n">FixedSize</span><span class="p">)</span>
 
 
 <span class="c1"># The implementation of ``exists`` for a table line, which checks for the line's ``column`` on the line's</span>
@@ -287,6 +289,11 @@
     <span class="n">_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">AnnDataWidgets</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">GeneExpression</span> <span class="o">|</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PickerEditor</span><span class="p">:</span>
     <span class="k">return</span> <span class="n">PickerEditor</span><span class="p">(</span><span class="n">GenePicker</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">gene</span><span class="p">),</span> <span class="n">GeneExpression</span><span class="p">)</span>
+
+
+<span class="nd">@implements</span><span class="p">(</span><span class="n">FixedSize</span><span class="o">.</span><span class="n">editor</span><span class="p">,</span> <span class="n">AnnDataWidgets</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fixed_size_editor</span><span class="p">(</span><span class="n">_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">_source</span><span class="p">:</span> <span class="n">AnnDataWidgets</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">FixedSize</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FixedSizeEditor</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">FixedSizeEditor</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
 
 
 <span class="nd">@implements</span><span class="p">(</span><span class="n">UMAP</span><span class="o">.</span><span class="n">exists</span><span class="p">,</span> <span class="n">AnnDataWidgets</span><span class="p">)</span>

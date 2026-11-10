@@ -36,7 +36,7 @@ def test_properties(tmp_path: Path) -> None:
     """
     source = _source(tmp_path)
     assert source.properties(axis="metacell", slot=Slot.COLORS) == [mw.GeneExpression, mw.Type]
-    assert source.properties(axis="metacell", slot=Slot.SIZES) == [mw.GeneExpression]
+    assert source.properties(axis="metacell", slot=Slot.SIZES) == [mw.FixedSize, mw.GeneExpression]
     assert not source.properties(axis="block", slot=Slot.COLORS)
 
 
@@ -67,7 +67,7 @@ def test_total_umis(tmp_path: Path) -> None:
     """
     source = _source(tmp_path)
     source.adata.obs["total_umis"] = [100.0, 200.0, 300.0]
-    assert source.properties(axis="metacell", slot=Slot.SIZES) == [mw.GeneExpression, mw.TotalUMIs]
+    assert source.properties(axis="metacell", slot=Slot.SIZES) == [mw.FixedSize, mw.GeneExpression, mw.TotalUMIs]
     graph = sg.points_graph()
     sinks: Any = graph.points_sizes_vector_fields()
     mw.TotalUMIs().fill(source, sinks, "metacell")

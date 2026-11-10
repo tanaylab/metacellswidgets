@@ -102,6 +102,7 @@ def test_property_derives_directly() -> None:
         (Eltype.CATEGORICAL, {Slot.COLORS, Slot.GROUPS, Slot.HOVERS}),
         (Eltype.BOOLEAN, {Slot.COLORS, Slot.MASK, Slot.HOVERS}),
         (Eltype.ARRANGEMENT, {Slot.GROUPS, Slot.HOVERS}),
+        (Eltype.FIXED_SIZE, {Slot.SIZES}),
     ],
 )
 def test_slots_of_eltype(eltype: Eltype, slots: set) -> None:

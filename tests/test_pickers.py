@@ -34,6 +34,7 @@ def test_property_picker_choices() -> None:
     picker = PropertyPicker(mw.DafWidgets(_full_daf()), Slot.SIZES, "metacell")
     assert [label for label, _choice in picker._dropdown.options] == [
         "",
+        "FixedSize",
         "GeneExpression",
         "MeanTotalUMIsPerCell",
         "NCells",

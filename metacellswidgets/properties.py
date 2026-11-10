@@ -27,6 +27,7 @@ from dafpy.julia_import import DEFAULT
 from dafpy.julia_import import DefaultValue
 from ipywidgets import Widget  # type: ignore
 from somegraphspy import LogBase
+from somegraphspy import SizesConfiguration
 from somegraphspy import VectorDataSinks
 
 from .common import Arguments
@@ -39,6 +40,7 @@ __all__: List[str] = [
     "Block",
     "BooleanMask",
     "Eltype",
+    "FixedSize",
     "GeneExpression",
     "GlobalFlowOrder",
     "IsLateral",
@@ -82,6 +84,9 @@ class Eltype(Enum):
     #: Positions in an embedding, such as a UMAP, which mean something only relative to each other.
     COORDINATE = "coordinate"
 
+    #: A size in pixels, the same for every entry, which isn't data.
+    FIXED_SIZE = "fixed_size"
+
 
 class Shape(Enum):
     """
@@ -122,7 +127,7 @@ class Slot(Enum):
 # The kinds of values each slot can show.
 _SLOT_ELTYPES: Mapping[Slot, FrozenSet[Eltype]] = {
     Slot.COORDINATES: frozenset([Eltype.NUMBER, Eltype.COORDINATE]),
-    Slot.SIZES: frozenset([Eltype.NUMBER]),
+    Slot.SIZES: frozenset([Eltype.NUMBER, Eltype.FIXED_SIZE]),
     Slot.COLORS: frozenset([Eltype.NUMBER, Eltype.CATEGORICAL, Eltype.BOOLEAN]),
     Slot.GROUPS: frozenset([Eltype.CATEGORICAL, Eltype.ARRANGEMENT]),
     Slot.MASK: frozenset([Eltype.BOOLEAN]),
@@ -377,6 +382,34 @@ class GeneExpression(Property):
         self.show_legend = show_legend
         self.log_base = log_base
         self.percent = percent
+
+
+# The size (in pixels) of points which aren't sized by data, from which a fixed size starts. SomeGraphs draws them in the
+# middle of their range of sizes.
+_DEFAULT_POINT_SIZE = int(SizesConfiguration().smallest + SizesConfiguration().span / 2)
+
+
+class FixedSize(Property):
+    """
+    The same ``size`` (in pixels) for every entry, instead of sizing each by data. It is offered only for sizes, and
+    every data source has it. Left out, the ``size`` is the size of points which aren't sized by data.
+    """
+
+    eltype = Eltype.FIXED_SIZE
+    shape = Shape.VECTOR
+    data_source = staticmethod(mg.put_fixed_size_configuration)
+
+    def __init__(self, size: int = _DEFAULT_POINT_SIZE) -> None:
+        self.size = size
+
+    @classmethod
+    def exists(cls, source: "SourceWidgets", axis: str) -> bool:  # pylint: disable=unused-argument
+        return True
+
+    def fill(
+        self, source: "SourceWidgets", sinks: VectorDataSinks, axis: str
+    ) -> None:  # pylint: disable=unused-argument
+        mg.put_fixed_size_configuration(sinks, size=self.size)
 
 
 TotalUMIs = size_property(

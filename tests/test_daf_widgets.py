@@ -84,6 +84,7 @@ def test_registered_properties() -> None:
         mw.BooleanMask,
         mw.GlobalFlowOrder,
         mw.UMAP,
+        mw.FixedSize,
     }
     assert mw.NMetacells in mw.DafWidgets.registered_properties("block")
     assert mw.Block not in mw.DafWidgets.registered_properties("block")
@@ -104,6 +105,7 @@ def test_properties_of_full_daf() -> None:
         mw.Type,
     ]
     assert source.properties(axis="metacell", slot=Slot.SIZES) == [
+        mw.FixedSize,
         mw.GeneExpression,
         mw.MeanTotalUMIsPerCell,
         mw.NCells,
@@ -119,6 +121,7 @@ def test_properties_of_full_daf() -> None:
         mw.UMAP,
     ]
     assert source.properties(axis="block", slot=Slot.SIZES) == [
+        mw.FixedSize,
         mw.GeneExpression,
         mw.MeanCellsPerMetacell,
         mw.MeanTotalUMIsPerCell,

@@ -24,6 +24,7 @@ from somegraphspy import VectorDataSinks
 
 from .common import _name_order
 from .common import implements
+from .editors import FixedSizeEditor
 from .editors import GenePicker
 from .editors import NamePicker
 from .editors import PickerEditor
@@ -35,6 +36,7 @@ from .forms import graph_menu
 from .graphs import GeneGene
 from .graphs import GenesHeatmap
 from .properties import UMAP
+from .properties import FixedSize
 from .properties import GeneExpression
 from .properties import IsLateral
 from .properties import IsMarker
@@ -138,7 +140,7 @@ _BOOLEAN_PROPERTIES: Sequence[_BucketLine] = (
 
 # The other properties of the metacells, which need more than a column (e.g., the type colors) or take arguments. Each
 # is implemented below on its own.
-_OTHER_PROPERTIES: Sequence[type[Property]] = (Type, GeneExpression, UMAP)
+_OTHER_PROPERTIES: Sequence[type[Property]] = (Type, GeneExpression, UMAP, FixedSize)
 
 
 # The implementation of ``exists`` for a table line, which checks for the line's ``column`` on the line's
@@ -196,6 +198,11 @@ def _gene_expression_editor(
     _cls: type, source: AnnDataWidgets, _axis: str, current: GeneExpression | None
 ) -> PickerEditor:
     return PickerEditor(GenePicker(source, None if current is None else current.gene), GeneExpression)
+
+
+@implements(FixedSize.editor, AnnDataWidgets)
+def _fixed_size_editor(_cls: type, _source: AnnDataWidgets, _axis: str, current: FixedSize | None) -> FixedSizeEditor:
+    return FixedSizeEditor(current)
 
 
 @implements(UMAP.exists, AnnDataWidgets)
