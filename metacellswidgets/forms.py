@@ -16,6 +16,7 @@ once for all the requests pending, when the editor polls the form.
 
 import copy
 import functools
+import gzip
 import inspect
 import sys
 import threading
@@ -441,6 +442,51 @@ class _SameScaleFitter(anywidget.AnyWidget):  # pylint: disable=too-many-ancesto
     _esm = SAME_SCALE_SCRIPT + (Path(__file__).parent / "same_scale_fitter.js").read_text(encoding="utf8")
 
 
+# The browser code shared by the plotly loader and the editor's figure widgets.
+_PLOTLY_WIDGET_SHARED = (Path(__file__).parent / "plotly_widget_shared.js").read_text(encoding="utf8")
+
+
+class _PlotlyLoader(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
+    # An invisible widget, never displayed, which loads plotly's widget code (about 5 MB) in the browser once, for every
+    # ``_EditorFigureWidget``. A plain ``FigureWidget`` sends this code each time one is made. The ``bundle`` is the code,
+    # gzipped (about 1.5 MB), which ipywidgets sends as binary data.
+
+    _esm = _PLOTLY_WIDGET_SHARED + (Path(__file__).parent / "plotly_loader.js").read_text(encoding="utf8")
+
+    bundle = traitlets.Bytes(b"").tag(sync=True)
+
+
+_PLOTLY_LOADER: _PlotlyLoader | None = None
+
+
+def _plotly_loader() -> _PlotlyLoader:
+    # The plotly loader of this kernel, made (so its bundle is sent to the browser) the first time it is needed.
+    global _PLOTLY_LOADER  # pylint: disable=global-statement
+    if _PLOTLY_LOADER is None:
+        _PLOTLY_LOADER = _PlotlyLoader(bundle=gzip.compress(str(FigureWidget._esm).encode("utf8")))
+    return _PLOTLY_LOADER
+
+
+class _EditorFigureWidget(FigureWidget):  # pylint: disable=too-many-ancestors
+    # Plotly's figure widget, whose browser code comes from the plotly loader, so making one sends only a few lines. It
+    # reports when its changes are shown: the editor increments ``draw_request`` after each change of the figure, and
+    # the browser sets ``drawn_request`` to it once plotly is done drawing. The browser gets the request after the
+    # change, since it gets the kernel's messages in order.
+
+    _esm = _PLOTLY_WIDGET_SHARED + (Path(__file__).parent / "editor_figure.js").read_text(encoding="utf8")
+
+    draw_request = traitlets.Int(0).tag(sync=True)
+    drawn_request = traitlets.Int(0).tag(sync=True)
+
+    def request_draw(self) -> None:  # pylint: disable=missing-function-docstring
+        # Called after each change of the figure, so it counts as not drawn until the browser shows the change.
+        self.draw_request += 1
+
+    def is_drawn(self) -> bool:  # pylint: disable=missing-function-docstring
+        # Whether the browser has shown the last requested change.
+        return self.drawn_request >= self.draw_request
+
+
 # The smallest size (in pixels) a drag bar may set the figure's width or height to.
 _SMALLEST_DRAGGED_SIZE = 100
 
@@ -837,8 +883,9 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._revert_button = Button(icon="undo", tooltip="Revert", layout=_SMALL_BUTTON_LAYOUT)
         self._revert_button.style.text_color = _REVERT_COLOR
         self._revert_button.on_click(self._on_revert)
-        # Its icon is a spinner while work which may take a while is in progress (see ``_showing_spinner``), and while
-        # the figure waits for its width. It is a spinner at once if there is a form, whose editors the first poll makes.
+        # Its icon is a spinner while work which may take a while is in progress (see ``_showing_spinner``), while the
+        # figure waits for its width, and while the browser hasn't shown the figure's last change. It is a spinner at once
+        # if there is a form, whose editors the first poll makes.
         self._cancel = Button(tooltip="Cancel", layout=_SMALL_BUTTON_LAYOUT)
         self._show_cancel_icon(is_busy=form is not None)
         self._busy = 0
@@ -850,8 +897,9 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._body = VBox()
         self._is_form_due = form is not None
         # Made when there is first a graph to show, after the editor is shown (see ``_draw``), since the browser takes a
-        # while to load the code of a figure widget, and shows nothing of the editor until it does.
-        self._figure: FigureWidget | None = None
+        # while to load the code of the first figure widget (see ``_plotly_loader``), and shows nothing of the editor
+        # until it does.
+        self._figure: _EditorFigureWidget | None = None
         self._width_watcher = _WidthWatcher()
         self._width_watcher.observe(self._on_width_change, names="width")
         # Whether a new width was reported, so the figure should measure its box again.
@@ -931,7 +979,10 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
 
         with _routing_new_widgets(_owned_subshell_id()), _reporting_callback_errors(self._errors):
             jobs.serve(is_done, on_poll)
+        # Closing a box doesn't close the widgets in it, and the figure widget is the one which holds much data.
         self._editor.close()
+        if self._figure is not None:
+            self._figure.close()
         if is_cancelled:
             return None
         assert self._form is not None
@@ -955,6 +1006,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             self._is_resize_due = False
             self._figure.layout.autosize = False
             self._figure.layout.autosize = True
+            self._figure.request_draw()
             self._update_drag_bars()
         is_waiting = (
             self._figure_box.layout.display != "none" and self._width_watcher.width == 0 and not self._has_width_failed
@@ -1111,9 +1163,12 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             self._update_spinner()
 
     def _update_spinner(self) -> None:
-        # Show the spinner (as the icon of "Cancel") while some work is in progress, or while the figure waits for its
-        # width.
-        self._show_cancel_icon(is_busy=self._busy > 0 or self._is_waiting_for_width)
+        # Show the spinner (as the icon of "Cancel") while some work is in progress, while the figure waits for its width,
+        # or while the browser hasn't shown the shown figure's last change.
+        is_drawing = (
+            self._figure is not None and self._figure_box.layout.display != "none" and not self._figure.is_drawn()
+        )
+        self._show_cancel_icon(is_busy=self._busy > 0 or self._is_waiting_for_width or is_drawing)
 
     def _show_cancel_icon(self, *, is_busy: bool) -> None:
         # Show the spinner (in the default color) as the icon of "Cancel" if the editor ``is_busy``, and else its own icon.
@@ -1124,7 +1179,8 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # Show the ``figure`` (or hide the figure, if there is none), and report its selections to the edited form. The
         # figure widget is made when there is first a figure to show.
         if figure is not None and self._figure is None:
-            self._figure = FigureWidget()
+            _plotly_loader()
+            self._figure = _EditorFigureWidget()
             self._figure_column.children = [
                 self._width_watcher,
                 self._same_scale_fitter,
@@ -1133,6 +1189,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             ]
         if self._figure is not None:
             _replace_figure(self._figure, Figure() if figure is None else figure)
+            self._figure.request_draw()
         self._figure_box.layout.display = "none" if figure is None else None
         self._watch_selection()
 

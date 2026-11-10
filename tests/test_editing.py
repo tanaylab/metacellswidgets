@@ -2,6 +2,7 @@
 Test editing a form, without a kernel: its widgets change its arguments, and the graph is redrawn once per poll.
 """
 
+import gzip
 import time
 from typing import Any
 from typing import List
@@ -10,6 +11,7 @@ from plotly.graph_objects import FigureWidget  # type: ignore
 
 import metacellswidgets as mw
 from metacellswidgets.forms import _EditSession
+from metacellswidgets.forms import _plotly_loader
 from metacellswidgets.forms import _replace_figure
 
 from .test_daf_widgets import _full_daf
@@ -63,6 +65,37 @@ def test_same_scale_fitter() -> None:
     assert session._same_scale_fitter in session._figure_column.children
     assert "function someGraphsFitSameScale(graph)" in session._same_scale_fitter._esm
     assert 'el.closest(".mw-figure-box")' in session._same_scale_fitter._esm
+
+
+def test_spinner_follows_the_draws() -> None:
+    """
+    The figure widget gets plotly's code from one plotly loader per kernel, which holds it gzipped. The spinner shows
+    until the browser reports it has shown the figure's last change: the first draw, then each redraw.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    session._width_watcher.width = 1000
+    session._poll_width()
+    assert session._figure is not None
+    assert _plotly_loader() is _plotly_loader()
+    assert gzip.decompress(_plotly_loader().bundle).decode("utf8") == str(FigureWidget._esm)
+    assert len(session._figure._esm) < 10_000
+
+    session._update_spinner()
+    assert session._cancel.icon == "spinner spin"
+    session._figure.drawn_request = session._figure.draw_request
+    session._update_spinner()
+    assert session._cancel.icon == "times"
+
+    form.request_redraw()
+    form._poll_redraw(session._redraw)
+    session._update_spinner()
+    assert session._cancel.icon == "spinner spin"
+    session._figure.drawn_request = session._figure.draw_request
+    session._update_spinner()
+    assert session._cancel.icon == "times"
 
 
 def test_drag_bars() -> None:

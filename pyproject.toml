@@ -64,12 +64,16 @@ exclude = ["htmlcov"]
 # package, so it lives beside the code rather than at the top of the repository, and is installed
 # along with it. The same holds for `julia/MetacellsWidgetsPy`, the Julia package which caches the code our calls
 # compile. `width_watcher.js`, `same_scale_fitter.js` and `drag_bar.js` are the browser code of the editor's width
-# watcher, same scale fitter and drag bars, and `edit_button.js` of the "Edit" button of a shown graph.
+# watcher, same scale fitter and drag bars, `plotly_loader.js`, `editor_figure.js` and `plotly_widget_shared.js` of its
+# plotly loader and figure widget, and `edit_button.js` of the "Edit" button of a shown graph.
 [tool.setuptools.package-data]
 metacellswidgets = [
     "drag_bar.js",
     "edit_button.js",
+    "editor_figure.js",
     "juliapkg.json",
+    "plotly_loader.js",
+    "plotly_widget_shared.js",
     "py.typed",
     "same_scale_fitter.js",
     "width_watcher.js",
