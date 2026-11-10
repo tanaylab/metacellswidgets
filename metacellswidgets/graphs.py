@@ -28,6 +28,7 @@ from somegraphspy import HeatmapGraph
 from somegraphspy import LogBase
 from somegraphspy import PointsGraph
 
+from .editors import _PERCENT
 from .editors import AxisPicker
 from .editors import ChoicePicker
 from .editors import GeneChoices
@@ -83,7 +84,9 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
     """
     The expression of ``x_gene`` against ``y_gene``, a point per entry of the ``axis`` (left out, the default of
     ``gene_gene_graph`` of ``metacellsgraphspy``, which is the metacells), on log scale. Both axes use the ``log_base``
-    (left out, the default of ``gene_gene_graph``, which is 10), or are linear if it is ``None``. If ``same_scale``
+    (left out, the default of ``gene_gene_graph``, which is 10), or are linear if it is ``None``. They show the
+    fractions as percents if ``percent`` (left out, the default of ``gene_gene_graph``, which is ``True``). If
+    ``same_scale``
     (left out, the default of ``gene_gene_graph``, which is ``True``), one unit has the same length on both axes. Both
     axes go from 0 to the ``maximum_fraction`` (left out, the default of ``gene_gene_graph``, which is 0.02), or cover
     the data if it is ``None``. The points are colored
@@ -107,6 +110,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         x_gene: str,
         y_gene: str,
         log_base: LogBase | None | DefaultValue = DEFAULT,
+        percent: bool | DefaultValue = DEFAULT,
         same_scale: bool | DefaultValue = DEFAULT,
         maximum_fraction: float | None | DefaultValue = DEFAULT,
         colors: Property | None | DefaultValue = DEFAULT,
@@ -122,6 +126,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         self.x_gene: str | None = x_gene
         self.y_gene: str | None = y_gene
         self.log_base = log_base
+        self.percent = percent
         self.same_scale = same_scale
         self.maximum_fraction = maximum_fraction
         self.colors = colors
@@ -203,6 +208,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         x_gene.correlate_with(y_gene)
         y_gene.correlate_with(x_gene)
         log_base = LogBasePicker(self.log_base, mg.function_default(mg.gene_gene_graph, "log_base"))
+        percent = ChoicePicker(_PERCENT, self.percent, mg.function_default(mg.gene_gene_graph, "percent"))
         same_scale = ChoicePicker(_SAME_SCALE, self.same_scale, mg.function_default(mg.gene_gene_graph, "same_scale"))
         maximum_fraction = OptionalFractionPicker(
             "Max", self.maximum_fraction, mg.function_default(mg.gene_gene_graph, "maximum_fraction")
@@ -221,6 +227,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
             x_gene=x_gene,
             y_gene=y_gene,
             log_base=log_base,
+            percent=percent,
             same_scale=same_scale,
             maximum_fraction=maximum_fraction,
             colors=colors,
@@ -230,7 +237,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         return VBox(
             [
                 HBox([Label("Axis"), axis, Label("X"), x_gene, Label("Y"), y_gene]),
-                HBox([Label("Log"), log_base, same_scale, maximum_fraction]),
+                HBox([Label("Log"), log_base, percent, same_scale, maximum_fraction]),
                 HBox([Label("Colors"), colors]),
                 HBox([Label("Sizes"), sizes]),
                 hovers,

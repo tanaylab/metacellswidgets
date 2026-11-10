@@ -1577,7 +1577,7 @@ a property, and how to fill a graph from it, is implemented separately for each 
 <code class="docutils literal notranslate">
 <span class="pre">show_legend
 </span>
-</code>, and for a property shown on a log
+</code>, for a property shown on a log
 scale, 
 <code class="docutils literal notranslate">
 <span class="pre">log_base
@@ -1586,7 +1586,12 @@ scale,
 <code class="docutils literal notranslate">
 <span class="pre">None
 </span>
-</code> for a linear scale). They mirror the keywords of the property’s data source in 
+</code> for a linear scale), and for a fraction, 
+<code class="docutils literal notranslate">
+<span class="pre">percent
+</span>
+</code>. They mirror the keywords of the
+property’s data source in 
 <code class="docutils literal notranslate">
 <span class="pre">metacellsgraphspy
 </span>
@@ -1594,8 +1599,8 @@ scale,
 <code class="docutils literal notranslate">
 <span class="pre">DEFAULT
 </span>
-</code>
-leaves the data source’s default. They are the property’s look arguments.
+</code> leaves the data source’s default. They are the
+property’s look arguments.
 </p>
 
 <dl class="py class">
@@ -4403,6 +4408,20 @@ kind of data source implements this for the properties it supports; for any othe
 <span class="pre">Ellipsis
 </span>
 </span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">percent
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
 </em>
 <span class="sig-paren">)
 </span>
@@ -4421,14 +4440,18 @@ kind of data source implements this for the properties it supports; for any othe
 <code class="docutils literal notranslate">
 <span class="pre">gene
 </span>
-</code> in each entry, shown on a log scale (base 10 by default). It
-takes the look arguments 
+</code> in each entry, shown on a log scale (base 10 by default), as
+a percent (by default). It takes the look arguments 
 <code class="docutils literal notranslate">
 <span class="pre">show_legend
 </span>
-</code> and 
+</code>, 
 <code class="docutils literal notranslate">
 <span class="pre">log_base
+</span>
+</code> and 
+<code class="docutils literal notranslate">
+<span class="pre">percent
 </span>
 </code>.
 </p>
@@ -4476,6 +4499,19 @@ takes the look arguments
 <em> | 
 </em>
 <em>None
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>percent
+</strong> (
+<em>bool
 </em>
 <em> | 
 </em>
@@ -4666,6 +4702,20 @@ takes the look arguments
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">percent
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">title
 </span>
 </span>
@@ -4756,8 +4806,20 @@ takes the look arguments
 <code class="docutils literal notranslate">
 <span class="pre">entries
 </span>
-</code>. See
-the Julia
+</code>. The
+default 
+<code class="docutils literal notranslate">
+<span class="pre">title
+</span>
+</code> and 
+<code class="docutils literal notranslate">
+<span class="pre">hover_format
+</span>
+</code> follow 
+<code class="docutils literal notranslate">
+<span class="pre">percent
+</span>
+</code>. See the Julia
 
 <a class="reference external" href="https://tanaylab.github.io/MetacellsGraphs.jl/v0.1.0/data_sources.html#MetacellsGraphs.DataSources.fill_gene_expression!">documentation
 </a>
@@ -4996,6 +5058,19 @@ for details.
 <strong>gene_fraction_regularization
 </strong> (
 <em>float
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>percent
+</strong> (
+<em>bool
 </em>
 <em> | 
 </em>

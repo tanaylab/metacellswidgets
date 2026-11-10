@@ -5,9 +5,10 @@ A property is a class. Its instance holds the values of its arguments, e.g. ``Ge
 says what kind of values it produces (its ``eltype``), and that decides which slots it suits. Whether a data source has
 a property, and how to fill a graph from it, is implemented separately for each kind of data source.
 
-Some arguments change only how a property is shown, not its data: ``show_legend``, and for a property shown on a log
-scale, ``log_base`` (``None`` for a linear scale). They mirror the keywords of the property's data source in ``metacellsgraphspy``, and ``DEFAULT``
-leaves the data source's default. They are the property's look arguments.
+Some arguments change only how a property is shown, not its data: ``show_legend``, for a property shown on a log
+scale, ``log_base`` (``None`` for a linear scale), and for a fraction, ``percent``. They mirror the keywords of the
+property's data source in ``metacellsgraphspy``, and ``DEFAULT`` leaves the data source's default. They are the
+property's look arguments.
 """
 
 from enum import Enum
@@ -355,14 +356,14 @@ Block = category_property("Block", property="block", data_source=mg.fill_block, 
 
 class GeneExpression(Property):
     """
-    The expression level (linear fraction) of the ``gene`` in each entry, shown on a log scale (base 10 by default). It
-    takes the look arguments ``show_legend`` and ``log_base``.
+    The expression level (linear fraction) of the ``gene`` in each entry, shown on a log scale (base 10 by default), as
+    a percent (by default). It takes the look arguments ``show_legend``, ``log_base`` and ``percent``.
     """
 
     eltype = Eltype.NUMBER
     shape = Shape.VECTOR
     data_source = staticmethod(mg.fill_gene_expression)
-    _look_arguments = frozenset(["show_legend", "log_base"])
+    _look_arguments = frozenset(["show_legend", "log_base", "percent"])
 
     def __init__(
         self,
@@ -370,10 +371,12 @@ class GeneExpression(Property):
         *,
         show_legend: bool | DefaultValue = DEFAULT,
         log_base: LogBase | None | DefaultValue = DEFAULT,
+        percent: bool | DefaultValue = DEFAULT,
     ) -> None:
         self.gene = gene
         self.show_legend = show_legend
         self.log_base = log_base
+        self.percent = percent
 
 
 TotalUMIs = size_property(

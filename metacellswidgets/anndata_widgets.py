@@ -226,6 +226,7 @@ def _gene_gene_base_graph(self: GeneGene, source: AnnDataWidgets) -> PointsGraph
         x_gene=self.x_gene,
         y_gene=self.y_gene,
         log_base=self.log_base,
+        percent=self.percent,
         same_scale=self.same_scale,
         maximum_fraction=self.maximum_fraction,
     )

@@ -40,12 +40,12 @@ def _graph(form: mw.GeneGene) -> PointsGraph:
 def test_scales() -> None:
     """
     A data value converts to the coordinate it is plotted at, and back, on a log scale of either base (with its
-    regularization), and on a percent scale.
+    regularization), with or without percents, and on a linear percent scale.
     """
     scale = _graph(_form()).configuration.x_axis.scale
-    assert _plotted(scale, 0.25) == pytest.approx(math.log10(0.25 + scale.log_regularization))
+    assert _plotted(scale, 0.25) == pytest.approx(math.log10((0.25 + scale.log_regularization) * 100))
     assert _data_value(scale, _plotted(scale, 0.25)) == pytest.approx(0.25)
-    scale = _graph(_form(log_base=mw.LogBase.Log2Base)).configuration.x_axis.scale
+    scale = _graph(_form(log_base=mw.LogBase.Log2Base, percent=False)).configuration.x_axis.scale
     assert _plotted(scale, 0.25) == pytest.approx(math.log2(0.25 + scale.log_regularization))
     assert _data_value(scale, _plotted(scale, 0.25)) == pytest.approx(0.25)
     percent = ScaleConfiguration(percent=True)

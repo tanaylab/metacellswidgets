@@ -33,6 +33,7 @@ def test_gene_gene_arguments() -> None:
         "x_gene": "A",
         "y_gene": "B",
         "log_base": DEFAULT,
+        "percent": DEFAULT,
         "same_scale": DEFAULT,
         "maximum_fraction": DEFAULT,
         "colors": mw.Type(),
@@ -107,6 +108,19 @@ def test_gene_gene_scale(tmp_path: Path) -> None:
         graph = source.gene_gene(x_gene="A", y_gene="B", maximum_fraction=None).graph()
         assert graph.configuration.same_scale
         assert graph.configuration.y_axis.scale.maximum is None
+
+
+def test_gene_gene_percent(tmp_path: Path) -> None:
+    """
+    By default both axes show the fractions as percents, for both kinds of data sources; ``False`` shows fractions.
+    """
+    for source in (mw.DafWidgets(_full_daf()), _source(tmp_path)):
+        graph = source.gene_gene(x_gene="A", y_gene="B").graph()
+        assert graph.configuration.x_axis.scale.percent
+        assert graph.configuration.y_axis.title == "B percent"
+        graph = source.gene_gene(x_gene="A", y_gene="B", percent=False).graph()
+        assert not graph.configuration.x_axis.scale.percent
+        assert graph.configuration.y_axis.title == "B fraction"
 
 
 def test_written_arguments() -> None:

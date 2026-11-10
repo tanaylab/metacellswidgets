@@ -71,6 +71,19 @@ def test_look_defaults() -> None:
     assert mw.IsLateral.look_default("show_legend") is False
     assert mw.TotalUMIs.look_default("log_base") == mw.LogBase.Log10Base
     assert mw.GeneExpression.look_default("log_base") == mw.LogBase.Log10Base
+    assert mw.GeneExpression.look_default("percent") is True
+
+
+def test_picker_percent_widget() -> None:
+    """
+    A property shown as a fraction also has a percent look argument, after its legend and its log base.
+    """
+    picker = PropertyPicker(mw.DafWidgets(_full_daf()), Slot.COLORS, "metacell", mw.GeneExpression("A"))
+    _show_legend, _log_base, percent = picker._look_box.children
+    assert percent.value is DEFAULT
+    assert percent._dropdown.options == ("Percent (default)", "Fraction")
+    percent._dropdown.index = 1
+    assert picker.value == mw.GeneExpression("A", percent=False)
 
 
 def test_picker_look_widgets() -> None:

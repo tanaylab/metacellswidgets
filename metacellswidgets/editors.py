@@ -290,6 +290,9 @@ _LOG_BASES: Tuple[Tuple[str, LogBase | None], ...] = (
 # The choices of showing a legend, with their labels.
 _SHOW_LEGEND: Tuple[Tuple[str, bool], ...] = (("Show legend", True), ("Hide legend", False))
 
+# The choices of showing fractions as percents, with their labels.
+_PERCENT: Tuple[Tuple[str, bool], ...] = (("Percent", True), ("Fraction", False))
+
 # The choices of the genes a gene picker offers, with their labels: the marker genes only, or all the genes.
 _GENE_FILTERS: Tuple[Tuple[str, str], ...] = (("Markers only", "markers"), ("All genes", "all"))
 
@@ -791,7 +794,8 @@ class PropertyPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstrac
     :py:class:`ClassPicker`), until that editor no longer shows it.
 
     In a colors or a sizes slot, the picker also edits the look arguments of the picked property: whether to show its
-    legend, and for a property shown on a log scale, its log base (see :py:class:`ChoicePicker`). While a look argument
+    legend, for a property shown on a log scale, its log base, and for a fraction, whether it is shown as a percent (see
+    :py:class:`ChoicePicker`). While a look argument
     is ``DEFAULT``, its widget
     shows the default of the property's data source (see :py:meth:`Property.look_default`). Changing a widget sets the
     argument.
@@ -836,6 +840,10 @@ class PropertyPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstrac
                 log_base = LogBasePicker(self._look.get("log_base", DEFAULT), choice.look_default("log_base"))
                 log_base.observe(functools.partial(self._on_look_change, "log_base"), names="value")
                 widgets.append(log_base)
+            if "percent" in look_arguments:
+                percent = ChoicePicker(_PERCENT, self._look.get("percent", DEFAULT), choice.look_default("percent"))
+                percent.observe(functools.partial(self._on_look_change, "percent"), names="value")
+                widgets.append(percent)
         self._look_box.children = widgets
 
     def _on_look_change(self, name: str, change: Dict) -> None:
