@@ -88,7 +88,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
     fractions as percents if ``percent`` (left out, the default of ``gene_gene_graph``, which is ``True``). If
     ``same_scale``
     (left out, the default of ``gene_gene_graph``, which is ``True``), one unit has the same length on both axes. Both
-    axes go from 0 to the ``maximum_fraction`` (left out, the default of ``gene_gene_graph``, which is 0.02), or cover
+    axes go from 0 to the ``maximum_fraction`` (left out, the default of ``gene_gene_graph``, which is 0.01), or cover
     the data if it is ``None``. The points are colored
     by the ``colors`` property (left out, see :py:meth:`default_colors`), and sized by the ``sizes`` property (left
     out, see :py:meth:`default_sizes`); either is ``None`` for none. The ``hovers`` properties add lines to the hover
