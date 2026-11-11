@@ -98,6 +98,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">typing</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
@@ -138,6 +139,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListEditor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">_dropdown_layout</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.kernel</span><span class="w"> </span><span class="kn">import</span> <span class="n">_MainThreadJobs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.kernel</span><span class="w"> </span><span class="kn">import</span> <span class="n">_noticing_cell_runs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.kernel</span><span class="w"> </span><span class="kn">import</span> <span class="n">_on_main_thread</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.kernel</span><span class="w"> </span><span class="kn">import</span> <span class="n">_owned_subshell_id</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.kernel</span><span class="w"> </span><span class="kn">import</span> <span class="n">_reporting_callback_errors</span>
@@ -148,6 +150,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_cell_with_edit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_cell_rewrite</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_claim_cell_rewrite</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_current_cell_id</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_current_cell_source</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_current_cell_token</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rewrite</span><span class="w"> </span><span class="kn">import</span> <span class="n">_rewritten_cell</span>
@@ -165,6 +168,7 @@
     <span class="s2">"Cancelled"</span><span class="p">,</span>
     <span class="s2">"GraphForm"</span><span class="p">,</span>
     <span class="s2">"GraphMenu"</span><span class="p">,</span>
+    <span class="s2">"Paused"</span><span class="p">,</span>
     <span class="s2">"graph_menu"</span><span class="p">,</span>
 <span class="p">]</span>
 
@@ -444,7 +448,7 @@
 
 <div class="viewcode-block" id="GraphForm.edit">
 <a class="viewcode-back" href="../../forms.html#metacellswidgets.forms.GraphForm.edit">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"GraphForm"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"GraphForm | Paused"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Show an editor of the arguments and the graph, and block the cell until "Done" is clicked ("Done" is disabled</span>
 <span class="sd">        while the arguments are incomplete). Then rewrite the code of the cell so that it creates the form with the</span>
@@ -452,6 +456,11 @@
 <span class="sd">        ``source.gene_gene(...).svg``). Returns the edited form, which is a form of another graph if the graph was</span>
 <span class="sd">        switched in the editor. Clicking "Cancel" instead leaves the cell as it is, and returns the form with its</span>
 <span class="sd">        arguments as they were.</span>
+
+<span class="sd">        Running another cell while the editor is shown pauses it: the cell is rewritten to edit the form as it was</span>
+<span class="sd">        (keeping this call), so re-running the cell continues editing. This returns the form, or a :py:class:`Paused`</span>
+<span class="sd">        if its arguments are incomplete (so there is no graph to show). Running the cell itself again shows the editor</span>
+<span class="sd">        again, as it was.</span>
 
 <span class="sd">        This shows nothing after the editor closes. Follow it by a format to show the graph (e.g. ``.edit().fig``). It</span>
 <span class="sd">        requires the form to be created in the same cell, at its top level, by a method of a kind of data source (e.g.</span>
@@ -475,10 +484,13 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">tweaks</span><span class="o">=</span><span class="n">tweaks</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">tweaks</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_edit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">edit_site</span><span class="p">:</span> <span class="n">_CallSite</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"GraphForm | None"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_edit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">edit_site</span><span class="p">:</span> <span class="n">_CallSite</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"GraphForm | Paused | None"</span><span class="p">:</span>
         <span class="c1"># Show the editor until "Done" is clicked, then rewrite the cell. Returns the form the editor ended with. If</span>
         <span class="c1"># "Cancel" is clicked instead, leave the cell as it is, restore the arguments (the editor changes them in place),</span>
-        <span class="c1"># and return ``None``. Either way, record the run for the "Edit" button of the graph shown after it.</span>
+        <span class="c1"># and return ``None``. Either way, record the run for the "Edit" button of the graph shown after it. If another</span>
+        <span class="c1"># cell is run, rewrite the cell to continue editing, and return the form (so its graph is shown), or a ``Paused``</span>
+        <span class="c1"># if its arguments are incomplete. If the cell itself is run again, return a ``Paused``, so nothing more is</span>
+        <span class="c1"># computed for this run, whose output the notebook no longer shows.</span>
         <span class="k">global</span> <span class="n">_EDITED_CELL</span>  <span class="c1"># pylint: disable=global-statement</span>
         <span class="n">call_site</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_site</span>
         <span class="n">_check_cell_rewrite</span><span class="p">(</span><span class="n">call_site</span><span class="p">,</span> <span class="n">edit_site</span><span class="p">)</span>
@@ -489,13 +501,16 @@
             <span class="p">)</span>
         <span class="n">_claim_cell_rewrite</span><span class="p">()</span>
         <span class="n">original_arguments</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arguments</span><span class="p">())</span>
-        <span class="n">form</span> <span class="o">=</span> <span class="n">_EditSession</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="p">,</span> <span class="n">_kind_tree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">))</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+        <span class="n">form</span><span class="p">,</span> <span class="n">ending</span> <span class="o">=</span> <span class="n">_EditSession</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="p">,</span> <span class="n">_kind_tree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">))</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
         <span class="n">source</span> <span class="o">=</span> <span class="n">_current_cell_source</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">RERUN</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">Paused</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">CANCELLED</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">original_arguments</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
             <span class="n">_EDITED_CELL</span> <span class="o">=</span> <span class="n">_EditedCell</span><span class="p">(</span><span class="n">cell_token</span><span class="o">=</span><span class="n">_current_cell_token</span><span class="p">(),</span> <span class="n">form</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">edit_text</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">assert</span> <span class="n">form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">shell</span> <span class="o">=</span> <span class="n">get_ipython</span><span class="p">()</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">rewritten</span><span class="p">(</span><span class="n">is_edit_kept</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -509,6 +524,13 @@
                 <span class="n">is_edit_kept</span><span class="o">=</span><span class="n">is_edit_kept</span><span class="p">,</span>
             <span class="p">)</span>
 
+        <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">PAUSED</span><span class="p">:</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">rewritten</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">shell</span><span class="o">.</span><span class="n">set_next_input</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">form</span><span class="o">.</span><span class="n">is_complete</span><span class="p">():</span>
+                <span class="k">return</span> <span class="n">Paused</span><span class="p">()</span>
+            <span class="n">_EDITED_CELL</span> <span class="o">=</span> <span class="n">_EditedCell</span><span class="p">(</span><span class="n">cell_token</span><span class="o">=</span><span class="n">_current_cell_token</span><span class="p">(),</span> <span class="n">form</span><span class="o">=</span><span class="n">form</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">edit_text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">form</span>
         <span class="n">text</span> <span class="o">=</span> <span class="n">rewritten</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
         <span class="n">_EDITED_CELL</span> <span class="o">=</span> <span class="n">_EditedCell</span><span class="p">(</span><span class="n">cell_token</span><span class="o">=</span><span class="n">_current_cell_token</span><span class="p">(),</span> <span class="n">form</span><span class="o">=</span><span class="n">form</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">edit_text</span><span class="o">=</span><span class="n">rewritten</span><span class="p">(</span><span class="kc">True</span><span class="p">))</span>
         <span class="n">shell</span><span class="o">.</span><span class="n">set_next_input</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -877,20 +899,21 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__get__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_GraphMenu"</span><span class="p">:</span> <span class="o">...</span>
 
     <span class="nd">@overload</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__get__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">GraphForm</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__get__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Callable[[], GraphForm | Paused]"</span><span class="p">:</span> <span class="o">...</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__get__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_GraphMenu | Callable[[], GraphForm]"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__get__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_GraphMenu | Callable[[], GraphForm | Paused]"</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span>
         <span class="n">tree</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tree</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">menu</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">GraphForm</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">menu</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">GraphForm</span> <span class="o">|</span> <span class="n">Paused</span><span class="p">:</span>
 <span class="w">            </span><span class="sd">"""</span>
 <span class="sd">            Show a menu of the graphs, with an editor of the chosen graph's arguments and the graph, and block the cell</span>
 <span class="sd">            until "Done" is clicked ("Done" is disabled until a graph is chosen and its arguments are complete). Then</span>
 <span class="sd">            rewrite this call in the code of the cell so that it creates the chosen graph's form with the edited</span>
 <span class="sd">            arguments (e.g. ``source.menu().svg`` becomes ``source.gene_gene(...).svg``). Returns the form. Clicking</span>
-<span class="sd">            "Cancel" instead leaves the cell as it is, and raises :py:class:`Cancelled`.</span>
+<span class="sd">            "Cancel" instead leaves the cell as it is, and raises :py:class:`Cancelled`. Running another cell while the</span>
+<span class="sd">            menu is shown pauses it (see :py:class:`Paused`), and running this cell again shows it again, as it was.</span>
 
 <span class="sd">            This shows nothing after the menu closes. Follow it by a format to show the graph (e.g. ``.menu().fig``). It</span>
 <span class="sd">            must be called at the top level of the cell.</span>
@@ -926,18 +949,46 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_show_menu</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">tree</span><span class="p">:</span> <span class="n">Branch</span><span class="p">,</span> <span class="n">call_site</span><span class="p">:</span> <span class="n">_CallSite</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GraphForm</span><span class="p">:</span>
+<div class="viewcode-block" id="Paused">
+<a class="viewcode-back" href="../../forms.html#metacellswidgets.forms.Paused">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Paused</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Returned by :py:meth:`GraphForm.edit` or a kind's ``menu`` method when another cell is run while the editor is</span>
+<span class="sd">    shown, and its arguments are incomplete (or no graph was chosen), so there is no graph to show. The editor ends, and</span>
+<span class="sd">    its cell is rewritten to edit the form as it was (keeping the edit call, or the menu call if no graph was chosen), so</span>
+<span class="sd">    re-running the cell continues editing. Then the other cell runs. Any public attribute of this is itself, so the rest</span>
+<span class="sd">    of the expression (e.g. ``.fig``) shows nothing, and a notebook shows only its message. It isn't an exception, since</span>
+<span class="sd">    a failed cell would stop the other cell from running.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Paused"</span><span class="p">:</span>
+        <span class="c1"># IPython looks for private methods (e.g. ``_repr_html_``) to show an object, which this doesn't have.</span>
+        <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"Editing was paused by running another cell. Re-run this cell to continue."</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_show_menu</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">tree</span><span class="p">:</span> <span class="n">Branch</span><span class="p">,</span> <span class="n">call_site</span><span class="p">:</span> <span class="n">_CallSite</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GraphForm</span> <span class="o">|</span> <span class="n">Paused</span><span class="p">:</span>
     <span class="c1"># Show the menu of the graphs of the ``tree`` until "Done" is clicked, then rewrite the menu call (at the</span>
     <span class="c1"># ``call_site``) into the chosen form's, and record the run for the "Edit" button of the graph shown after it. If</span>
-    <span class="c1"># "Cancel" is clicked instead, leave the cell as it is, and raise ``Cancelled``.</span>
+    <span class="c1"># "Cancel" is clicked instead, leave the cell as it is, and raise ``Cancelled``. If another cell is run, rewrite the</span>
+    <span class="c1"># menu call into the chosen form's edit call (or leave it, if no graph was chosen), and return the form, or a</span>
+    <span class="c1"># ``Paused`` if there is no graph to show. If the cell itself is run again, return a ``Paused`` (see</span>
+    <span class="c1"># ``GraphForm._edit``).</span>
     <span class="k">global</span> <span class="n">_EDITED_CELL</span>  <span class="c1"># pylint: disable=global-statement</span>
     <span class="n">_check_cell_rewrite</span><span class="p">(</span><span class="n">call_site</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">call_site</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"a menu must be shown at the top level of a cell (e.g. source.menu())"</span><span class="p">)</span>
     <span class="n">_claim_cell_rewrite</span><span class="p">()</span>
-    <span class="n">form</span> <span class="o">=</span> <span class="n">_EditSession</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tree</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">form</span><span class="p">,</span> <span class="n">ending</span> <span class="o">=</span> <span class="n">_EditSession</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tree</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">CANCELLED</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">Cancelled</span><span class="p">(</span><span class="s2">"The menu was cancelled."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">RERUN</span> <span class="ow">or</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Paused</span><span class="p">()</span>
     <span class="n">shell</span> <span class="o">=</span> <span class="n">get_ipython</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">rewritten</span><span class="p">(</span><span class="n">is_edit_added</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -950,6 +1001,13 @@
             <span class="n">is_edit_added</span><span class="o">=</span><span class="n">is_edit_added</span><span class="p">,</span>
         <span class="p">)</span>
 
+    <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">PAUSED</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">rewritten</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">shell</span><span class="o">.</span><span class="n">set_next_input</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">form</span><span class="o">.</span><span class="n">is_complete</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">Paused</span><span class="p">()</span>
+        <span class="n">_EDITED_CELL</span> <span class="o">=</span> <span class="n">_EditedCell</span><span class="p">(</span><span class="n">cell_token</span><span class="o">=</span><span class="n">_current_cell_token</span><span class="p">(),</span> <span class="n">form</span><span class="o">=</span><span class="n">form</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">edit_text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">form</span>
     <span class="n">text</span> <span class="o">=</span> <span class="n">rewritten</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">_EDITED_CELL</span> <span class="o">=</span> <span class="n">_EditedCell</span><span class="p">(</span><span class="n">cell_token</span><span class="o">=</span><span class="n">_current_cell_token</span><span class="p">(),</span> <span class="n">form</span><span class="o">=</span><span class="n">form</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">edit_text</span><span class="o">=</span><span class="n">rewritten</span><span class="p">(</span><span class="kc">True</span><span class="p">))</span>
     <span class="n">shell</span><span class="o">.</span><span class="n">set_next_input</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1029,6 +1087,29 @@
     <span class="k">return</span> <span class="n">form</span>
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">_EditEnding</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+    <span class="c1"># How an editing session ended: by "Done", by "Cancel", by running another cell, or by running its own cell again.</span>
+    <span class="n">DONE</span> <span class="o">=</span> <span class="s2">"done"</span>
+    <span class="n">CANCELLED</span> <span class="o">=</span> <span class="s2">"cancelled"</span>
+    <span class="n">PAUSED</span> <span class="o">=</span> <span class="s2">"paused"</span>
+    <span class="n">RERUN</span> <span class="o">=</span> <span class="s2">"rerun"</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_KeptEditState</span><span class="p">:</span>
+    <span class="c1"># The state of an editing session which ended because its cell was run again (whose ``source`` code was this), so</span>
+    <span class="c1"># the session of that run continues from it: the type of the form it was editing (if any), and its pool, which holds</span>
+    <span class="c1"># the intended arguments of that form too, and the points a pooled selection was made on.</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">form_type</span><span class="p">:</span> <span class="n">Type</span><span class="p">[</span><span class="n">GraphForm</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">pool</span><span class="p">:</span> <span class="n">_Pool</span>
+    <span class="n">selection_points</span><span class="p">:</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span>
+
+
+<span class="c1"># The kept state of the editing sessions which ended because their cell was run again, by the cell's id.</span>
+<span class="n">_KEPT_EDIT_STATES</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">_KeptEditState</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditSession</span><span class="p">:</span>  <span class="c1"># pylint: disable=too-many-instance-attributes</span>
     <span class="c1"># The editor of a form (or, with no form, of a graph to choose), shown until "Done" is clicked, or "Cancel", which</span>
     <span class="c1"># discards the editing. Its top row has the small "Cancel", "Revert" and "Done" buttons. With a ``tree``, the menu</span>
@@ -1040,10 +1121,22 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">form</span><span class="p">:</span> <span class="n">GraphForm</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">tree</span><span class="p">:</span> <span class="n">Branch</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_source</span> <span class="o">=</span> <span class="n">source</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="o">=</span> <span class="n">form</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_original</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">form</span><span class="p">),</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">form</span><span class="o">.</span><span class="n">arguments</span><span class="p">()))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pool</span><span class="p">:</span> <span class="n">_Pool</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pooled_selection_points</span><span class="p">:</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># If the cell ran again while its previous editor was shown, continue from that editor's state (see</span>
+        <span class="c1"># ``_KeptEditState``), as long as the cell's code is the same. "Revert" still goes back to the ``form``.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cell_id</span> <span class="o">=</span> <span class="n">_current_cell_id</span><span class="p">()</span>
+        <span class="n">kept</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cell_id</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_KEPT_EDIT_STATES</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_cell_id</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kept</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">kept</span><span class="o">.</span><span class="n">source</span> <span class="o">==</span> <span class="n">_current_cell_source</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pool</span> <span class="o">=</span> <span class="n">kept</span><span class="o">.</span><span class="n">pool</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pooled_selection_points</span> <span class="o">=</span> <span class="n">kept</span><span class="o">.</span><span class="n">selection_points</span>
+            <span class="n">form</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">kept</span><span class="o">.</span><span class="n">form_type</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="k">else</span> <span class="n">_switched_form</span><span class="p">(</span><span class="n">kept</span><span class="o">.</span><span class="n">form_type</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">kept</span><span class="o">.</span><span class="n">pool</span><span class="p">,</span> <span class="n">kept</span><span class="o">.</span><span class="n">selection_points</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="o">=</span> <span class="n">form</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_reverting</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_done</span> <span class="o">=</span> <span class="n">Button</span><span class="p">(</span><span class="n">icon</span><span class="o">=</span><span class="s2">"check"</span><span class="p">,</span> <span class="n">tooltip</span><span class="o">=</span><span class="s2">"Done"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">_SMALL_BUTTON_LAYOUT</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_done</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">text_color</span> <span class="o">=</span> <span class="n">_DONE_COLOR</span>
@@ -1103,27 +1196,36 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_watch_selection</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_buttons</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GraphForm</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">GraphForm</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">_EditEnding</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Show the editor and block until "Done" or "Cancel" is clicked, while serving its jobs. Returns the edited form,</span>
-<span class="sd">        or ``None`` if "Cancel" was clicked.</span>
+<span class="sd">        Show the editor and block until "Done" or "Cancel" is clicked, or a cell is run, while serving its jobs. Returns</span>
+<span class="sd">        the form the editor ended with (``None`` if no graph was chosen), and how the editor ended. Running another cell</span>
+<span class="sd">        pauses the editor, and running its own cell again keeps its state for that run's editor (see</span>
+<span class="sd">        ``_KeptEditState``).</span>
 <span class="sd">        """</span>
         <span class="n">_route_to_subshell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_editor</span><span class="p">,</span> <span class="n">_owned_subshell_id</span><span class="p">())</span>
         <span class="n">display_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_editor</span><span class="p">)</span>
         <span class="n">jobs</span> <span class="o">=</span> <span class="n">_MainThreadJobs</span><span class="p">()</span>
         <span class="n">is_done</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span>
-        <span class="n">is_cancelled</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">ending</span><span class="p">:</span> <span class="n">_EditEnding</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">end</span><span class="p">(</span><span class="n">how</span><span class="p">:</span> <span class="n">_EditEnding</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># The first way the session ends is the one which counts.</span>
+            <span class="k">nonlocal</span> <span class="n">ending</span>
+            <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">ending</span> <span class="o">=</span> <span class="n">how</span>
+            <span class="n">is_done</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
+            <span class="n">jobs</span><span class="o">.</span><span class="n">wake</span><span class="p">()</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">on_done</span><span class="p">(</span><span class="n">_button</span><span class="p">:</span> <span class="n">Button</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_complete</span><span class="p">():</span>
-                <span class="n">is_done</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
-                <span class="n">jobs</span><span class="o">.</span><span class="n">wake</span><span class="p">()</span>
+                <span class="n">end</span><span class="p">(</span><span class="n">_EditEnding</span><span class="o">.</span><span class="n">DONE</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">on_cancel</span><span class="p">(</span><span class="n">_button</span><span class="p">:</span> <span class="n">Button</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">nonlocal</span> <span class="n">is_cancelled</span>
-            <span class="n">is_cancelled</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">is_done</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
-            <span class="n">jobs</span><span class="o">.</span><span class="n">wake</span><span class="p">()</span>
+            <span class="n">end</span><span class="p">(</span><span class="n">_EditEnding</span><span class="o">.</span><span class="n">CANCELLED</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">on_cell_run</span><span class="p">(</span><span class="n">cell_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">end</span><span class="p">(</span><span class="n">_EditEnding</span><span class="o">.</span><span class="n">RERUN</span> <span class="k">if</span> <span class="n">cell_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cell_id</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cell_id</span> <span class="k">else</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">PAUSED</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_done</span><span class="o">.</span><span class="n">on_click</span><span class="p">(</span><span class="n">on_done</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_cancel</span><span class="o">.</span><span class="n">on_click</span><span class="p">(</span><span class="n">on_cancel</span><span class="p">)</span>
@@ -1144,16 +1246,27 @@
                         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">:</span>
                             <span class="n">traceback</span><span class="o">.</span><span class="n">print_exc</span><span class="p">()</span>
 
-        <span class="k">with</span> <span class="n">_routing_new_widgets</span><span class="p">(</span><span class="n">_owned_subshell_id</span><span class="p">()),</span> <span class="n">_reporting_callback_errors</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">):</span>
+        <span class="k">with</span> <span class="p">(</span>
+            <span class="n">_routing_new_widgets</span><span class="p">(</span><span class="n">_owned_subshell_id</span><span class="p">()),</span>
+            <span class="n">_reporting_callback_errors</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">),</span>
+            <span class="n">_noticing_cell_runs</span><span class="p">(</span><span class="n">on_cell_run</span><span class="p">),</span>
+        <span class="p">):</span>
             <span class="n">jobs</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">is_done</span><span class="p">,</span> <span class="n">on_poll</span><span class="p">)</span>
         <span class="c1"># Closing a box doesn't close the widgets in it, and the figure widget is the one which holds much data.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_editor</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">is_cancelled</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span>
+        <span class="k">assert</span> <span class="n">ending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">RERUN</span><span class="p">:</span>
+            <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cell_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pool_form</span><span class="p">()</span>
+            <span class="n">_KEPT_EDIT_STATES</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_cell_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">_KeptEditState</span><span class="p">(</span>
+                <span class="n">source</span><span class="o">=</span><span class="n">_current_cell_source</span><span class="p">(),</span>
+                <span class="n">form_type</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_form</span><span class="p">),</span>
+                <span class="n">pool</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_pool</span><span class="p">,</span>
+                <span class="n">selection_points</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_pooled_selection_points</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span><span class="p">,</span> <span class="n">ending</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_form_widgets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">form</span><span class="p">:</span> <span class="n">GraphForm</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]:</span>
         <span class="c1"># The widgets editing the arguments of the ``form``, and its tweaks.</span>
@@ -1293,14 +1406,18 @@
             <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">:</span>
                 <span class="n">traceback</span><span class="o">.</span><span class="n">print_exc</span><span class="p">()</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_pool_form</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Pool the values of the current form (if any), and the points its selection (if any) was made on.</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span>
+        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_pooled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pool</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">current</span><span class="o">.</span><span class="n">_selection_arguments</span><span class="p">:</span>  <span class="c1"># pylint: disable=protected-access</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_pooled_selection_points</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">_selection_points</span>  <span class="c1"># pylint: disable=protected-access</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_switch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph_class</span><span class="p">:</span> <span class="n">Type</span><span class="p">[</span><span class="n">GraphForm</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># Edit a form of the ``graph_class`` (if any) instead of the current one, whose values are pooled.</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span>
-            <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">_pooled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pool</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">current</span><span class="o">.</span><span class="n">_selection_arguments</span><span class="p">:</span>  <span class="c1"># pylint: disable=protected-access</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_pooled_selection_points</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">_selection_points</span>  <span class="c1"># pylint: disable=protected-access</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pool_form</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">graph_class</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">else</span><span class="p">:</span>

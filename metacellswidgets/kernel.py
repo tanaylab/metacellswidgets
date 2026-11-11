@@ -1,7 +1,7 @@
 """
 Let an editor block its cell while its widgets keep working.
 
-A form's editor blocks the cell that edits it until the user clicks "Done". Four things make that work:
+A form's editor blocks the cell that edits it until the user clicks "Done". Five things make that work:
 
 * The editor's widgets are routed to a kernel subshell this module owns. The subshell's thread handles their messages
   while the cell blocks the main thread. ``ipykernel`` would otherwise send them to the main shell, where they would
@@ -17,6 +17,9 @@ A form's editor blocks the cell that edits it until the user clicks "Done". Four
 
 * ``ipywidgets`` shows an exception raised in a widget callback by IPython's ``showtraceback``. While the editor is
   shown, these exceptions go to its error area instead, next to its graph.
+
+* A request to run a cell waits behind the blocked cell. So the editor notices such a request as it arrives, and ends,
+  which lets the cell run.
 
 All of this uses internals of ``ipykernel`` 7, which is why the package requires ``ipykernel>=7.3,<8``.
 """
@@ -141,6 +144,43 @@ def _reporting_callback_errors(output: Any) -> Iterator[None]:
             del shell.showtraceback
         else:
             shell.showtraceback = previous
+
+
+@contextmanager
+def _noticing_cell_runs(on_cell_run: Callable[[str | None], None]) -> Iterator[None]:
+    # Call ``on_cell_run`` with the cell's id (see ``_current_cell_id``) for each request to run a cell which arrives in
+    # this context. Such a request waits behind a blocked cell, so this lets the blocked cell notice it. ``ipykernel``'s
+    # shell channel thread reads the header of every request as it arrives, by the kernel session's ``deserialize``,
+    # which this wraps; a request to run a cell is an ``execute_request`` to the main shell (with no subshell). The
+    # callback runs on that thread. On exit, the session's own ``deserialize`` (or a previous wrapper) is restored. Does
+    # nothing outside a kernel.
+    kernel = getattr(get_ipython(), "kernel", None)
+    if kernel is None:
+        yield
+        return
+    session = kernel.session
+    previous = session.__dict__.get("deserialize")
+    deserialize = session.deserialize
+
+    def noticing_deserialize(*args: Any, **kwargs: Any) -> Dict[str, Any]:
+        message = deserialize(*args, **kwargs)
+        header = message["header"]
+        if (
+            threading.current_thread() is kernel.shell_channel_thread
+            and header.get("msg_type") == "execute_request"
+            and header.get("subshell_id") is None
+        ):
+            on_cell_run((message.get("metadata") or {}).get("cellId"))
+        return message
+
+    session.deserialize = noticing_deserialize
+    try:
+        yield
+    finally:
+        if previous is None:
+            del session.deserialize
+        else:
+            session.deserialize = previous
 
 
 # pylint: disable=missing-function-docstring

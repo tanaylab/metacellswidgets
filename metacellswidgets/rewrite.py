@@ -60,6 +60,15 @@ def _current_cell_source() -> str:
     return get_ipython().history_manager.input_hist_raw[-1]
 
 
+def _current_cell_id() -> str | None:
+    # The notebook's id of the running cell, which JupyterLab gives in the metadata of the request to run it (``None``
+    # if it isn't given, e.g. outside a kernel).
+    kernel = getattr(get_ipython(), "kernel", None)
+    if kernel is None:
+        return None
+    return kernel.get_parent().get("metadata", {}).get("cellId")
+
+
 def _split_cell_magic(source: str) -> Tuple[str, str]:
     # The cell magic line of the code of a cell, with its line break (or "" if it has none), and the rest of the code.
     # The positions of the calls are in the rest.

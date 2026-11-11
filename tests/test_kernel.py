@@ -396,6 +396,72 @@ def test_cancelled_edit_reruns_the_cell(kernel: Tuple[Any, Any]) -> None:
     assert edit_button["replacement"] == cell
 
 
+def _execute_cell(client: Any, code: str, cell_id: str) -> str:
+    # Run the code as the notebook's cell with the ``cell_id``, which JupyterLab gives in the metadata of the request to
+    # run it. Returns the request's message id.
+    content = {
+        "code": code,
+        "silent": False,
+        "store_history": True,
+        "user_expressions": {},
+        "allow_stdin": False,
+        "stop_on_error": True,
+    }
+    message = client.session.msg("execute_request", content, metadata={"cellId": cell_id})
+    client.shell_channel.send(message)
+    return message["header"]["msg_id"]
+
+
+@pytest.mark.parametrize(
+    "y_gene_value, rewritten_y_gene, shown_type",
+    [("D", "'D'", "_EditableFigure"), ("", "None", "Paused")],
+)
+def test_running_another_cell_pauses_the_editor(
+    kernel: Tuple[Any, Any], y_gene_value: str, rewritten_y_gene: str, shown_type: str
+) -> None:
+    """
+    Running another cell while an editor is shown pauses the editor: its cell is rewritten to edit the form as it was,
+    keeping the edit call and the format (a missing gene is written as ``None``). Its value is the graph's figure if
+    the form is complete, or else a ``Paused``, so the cell doesn't fail. Then the other cell runs.
+    """
+    _, client = kernel
+    _execute(client, _DAF_SETUP)
+
+    cell = "mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene='B').edit().fig\n"
+    message_id = _execute_cell(client, cell, "paused-cell")
+    widgets = _opened_widgets(client, lambda state: _is_done_button(state) or _is_gene_picker(state), 3)
+    _x_gene, y_gene = [widget for widget in widgets if _is_gene_picker(widget)]
+    time.sleep(1)
+    _send_state(client, y_gene, {"value": y_gene_value})
+    other_id = _execute_cell(client, "print('other cell')\n", "other-cell")
+    assert _rewritten_text(client, message_id) == (
+        f"mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene={rewritten_y_gene}).edit().fig"
+    )
+    assert _outputs(client, other_id, timeout=120).strip() == "other cell"
+    assert _execute(client, "print(type(_).__name__)\n").strip() == shown_type
+
+
+def test_rerunning_the_cell_keeps_the_editor(kernel: Tuple[Any, Any]) -> None:
+    """
+    Running the editor's own cell again ends the editor, and the editor of the new run continues from its state (here,
+    the edited gene).
+    """
+    _, client = kernel
+    _execute(client, _DAF_SETUP)
+
+    cell = "mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene='B').edit().fig\n"
+    _execute_cell(client, cell, "rerun-cell")
+    widgets = _opened_widgets(client, lambda state: _is_done_button(state) or _is_gene_picker(state), 3)
+    _x_gene, y_gene = [widget for widget in widgets if _is_gene_picker(widget)]
+    time.sleep(1)
+    _send_state(client, y_gene, {"value": "D"})
+    rerun_id = _execute_cell(client, cell, "rerun-cell")
+    done = _opened_widgets(client, _is_done_button, 1)[0]
+    time.sleep(1)
+    _click(client, done)
+    assert _rewritten_text(client, rerun_id) == "mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene='D').fig"
+
+
 def test_cell_magic_is_kept_by_the_rewrite(kernel: Tuple[Any, Any]) -> None:
     """
     Editing a form in a cell run by the ``%%time`` magic rewrites the rest of the cell, and keeps the magic.

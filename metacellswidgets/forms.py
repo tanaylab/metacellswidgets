@@ -25,6 +25,7 @@ import traceback
 import typing
 from contextlib import contextmanager
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any
 from typing import Callable
@@ -65,6 +66,7 @@ from .editors import ArgumentsEditor
 from .editors import ListEditor
 from .editors import _dropdown_layout
 from .kernel import _MainThreadJobs
+from .kernel import _noticing_cell_runs
 from .kernel import _on_main_thread
 from .kernel import _owned_subshell_id
 from .kernel import _reporting_callback_errors
@@ -75,6 +77,7 @@ from .rewrite import _cell_site
 from .rewrite import _cell_with_edit
 from .rewrite import _check_cell_rewrite
 from .rewrite import _claim_cell_rewrite
+from .rewrite import _current_cell_id
 from .rewrite import _current_cell_source
 from .rewrite import _current_cell_token
 from .rewrite import _rewritten_cell
@@ -92,6 +95,7 @@ __all__: List[str] = [
     "Cancelled",
     "GraphForm",
     "GraphMenu",
+    "Paused",
     "graph_menu",
 ]
 
@@ -340,7 +344,7 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
             self._is_dirty = False
             redraw(self._shown_graph())
 
-    def edit(self) -> "GraphForm":
+    def edit(self) -> "GraphForm | Paused":
         """
         Show an editor of the arguments and the graph, and block the cell until "Done" is clicked ("Done" is disabled
         while the arguments are incomplete). Then rewrite the code of the cell so that it creates the form with the
@@ -348,6 +352,11 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         ``source.gene_gene(...).svg``). Returns the edited form, which is a form of another graph if the graph was
         switched in the editor. Clicking "Cancel" instead leaves the cell as it is, and returns the form with its
         arguments as they were.
+
+        Running another cell while the editor is shown pauses it: the cell is rewritten to edit the form as it was
+        (keeping this call), so re-running the cell continues editing. This returns the form, or a :py:class:`Paused`
+        if its arguments are incomplete (so there is no graph to show). Running the cell itself again shows the editor
+        again, as it was.
 
         This shows nothing after the editor closes. Follow it by a format to show the graph (e.g. ``.edit().fig``). It
         requires the form to be created in the same cell, at its top level, by a method of a kind of data source (e.g.
@@ -370,10 +379,13 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         self.bind(tweaks=tweaks)
         return tweaks
 
-    def _edit(self, edit_site: _CallSite | None) -> "GraphForm | None":
+    def _edit(self, edit_site: _CallSite | None) -> "GraphForm | Paused | None":
         # Show the editor until "Done" is clicked, then rewrite the cell. Returns the form the editor ended with. If
         # "Cancel" is clicked instead, leave the cell as it is, restore the arguments (the editor changes them in place),
-        # and return ``None``. Either way, record the run for the "Edit" button of the graph shown after it.
+        # and return ``None``. Either way, record the run for the "Edit" button of the graph shown after it. If another
+        # cell is run, rewrite the cell to continue editing, and return the form (so its graph is shown), or a ``Paused``
+        # if its arguments are incomplete. If the cell itself is run again, return a ``Paused``, so nothing more is
+        # computed for this run, whose output the notebook no longer shows.
         global _EDITED_CELL  # pylint: disable=global-statement
         call_site = self._call_site
         _check_cell_rewrite(call_site, edit_site)
@@ -384,13 +396,16 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
             )
         _claim_cell_rewrite()
         original_arguments = copy.deepcopy(self.arguments())
-        form = _EditSession(self.source, self, _kind_tree(self.source)).run()
+        form, ending = _EditSession(self.source, self, _kind_tree(self.source)).run()
         source = _current_cell_source()
-        if form is None:
+        if ending is _EditEnding.RERUN:
+            return Paused()
+        if ending is _EditEnding.CANCELLED:
             for name, value in original_arguments.items():
                 setattr(self, name, value)
             _EDITED_CELL = _EditedCell(cell_token=_current_cell_token(), form=self, text=source, edit_text=source)
             return None
+        assert form is not None
         shell = get_ipython()
 
         def rewritten(is_edit_kept: bool) -> str:
@@ -404,6 +419,13 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
                 is_edit_kept=is_edit_kept,
             )
 
+        if ending is _EditEnding.PAUSED:
+            text = rewritten(True)
+            shell.set_next_input(text, replace=True)
+            if not form.is_complete():
+                return Paused()
+            _EDITED_CELL = _EditedCell(cell_token=_current_cell_token(), form=form, text=text, edit_text=text)
+            return form
         text = rewritten(False)
         _EDITED_CELL = _EditedCell(cell_token=_current_cell_token(), form=form, text=text, edit_text=rewritten(True))
         shell.set_next_input(text, replace=True)
@@ -756,20 +778,21 @@ class _GraphMenu:
     def __get__(self, source: None, owner: type) -> "_GraphMenu": ...
 
     @overload
-    def __get__(self, source: SourceWidgets, owner: type) -> Callable[[], GraphForm]: ...
+    def __get__(self, source: SourceWidgets, owner: type) -> "Callable[[], GraphForm | Paused]": ...
 
-    def __get__(self, source: SourceWidgets | None, owner: type) -> "_GraphMenu | Callable[[], GraphForm]":
+    def __get__(self, source: SourceWidgets | None, owner: type) -> "_GraphMenu | Callable[[], GraphForm | Paused]":
         if source is None:
             return self
         tree = self.tree
 
-        def menu() -> GraphForm:
+        def menu() -> GraphForm | Paused:
             """
             Show a menu of the graphs, with an editor of the chosen graph's arguments and the graph, and block the cell
             until "Done" is clicked ("Done" is disabled until a graph is chosen and its arguments are complete). Then
             rewrite this call in the code of the cell so that it creates the chosen graph's form with the edited
             arguments (e.g. ``source.menu().svg`` becomes ``source.gene_gene(...).svg``). Returns the form. Clicking
-            "Cancel" instead leaves the cell as it is, and raises :py:class:`Cancelled`.
+            "Cancel" instead leaves the cell as it is, and raises :py:class:`Cancelled`. Running another cell while the
+            menu is shown pauses it (see :py:class:`Paused`), and running this cell again shows it again, as it was.
 
             This shows nothing after the menu closes. Follow it by a format to show the graph (e.g. ``.menu().fig``). It
             must be called at the top level of the cell.
@@ -799,18 +822,43 @@ class Cancelled(Exception):
         return [str(self)]
 
 
-def _show_menu(source: SourceWidgets, tree: Branch, call_site: _CallSite | None) -> GraphForm:
+class Paused:
+    """
+    Returned by :py:meth:`GraphForm.edit` or a kind's ``menu`` method when another cell is run while the editor is
+    shown, and its arguments are incomplete (or no graph was chosen), so there is no graph to show. The editor ends, and
+    its cell is rewritten to edit the form as it was (keeping the edit call, or the menu call if no graph was chosen), so
+    re-running the cell continues editing. Then the other cell runs. Any public attribute of this is itself, so the rest
+    of the expression (e.g. ``.fig``) shows nothing, and a notebook shows only its message. It isn't an exception, since
+    a failed cell would stop the other cell from running.
+    """
+
+    def __getattr__(self, name: str) -> "Paused":
+        # IPython looks for private methods (e.g. ``_repr_html_``) to show an object, which this doesn't have.
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return self
+
+    def __repr__(self) -> str:
+        return "Editing was paused by running another cell. Re-run this cell to continue."
+
+
+def _show_menu(source: SourceWidgets, tree: Branch, call_site: _CallSite | None) -> GraphForm | Paused:
     # Show the menu of the graphs of the ``tree`` until "Done" is clicked, then rewrite the menu call (at the
     # ``call_site``) into the chosen form's, and record the run for the "Edit" button of the graph shown after it. If
-    # "Cancel" is clicked instead, leave the cell as it is, and raise ``Cancelled``.
+    # "Cancel" is clicked instead, leave the cell as it is, and raise ``Cancelled``. If another cell is run, rewrite the
+    # menu call into the chosen form's edit call (or leave it, if no graph was chosen), and return the form, or a
+    # ``Paused`` if there is no graph to show. If the cell itself is run again, return a ``Paused`` (see
+    # ``GraphForm._edit``).
     global _EDITED_CELL  # pylint: disable=global-statement
     _check_cell_rewrite(call_site)
     if call_site is None:
         raise RuntimeError("a menu must be shown at the top level of a cell (e.g. source.menu())")
     _claim_cell_rewrite()
-    form = _EditSession(source, None, tree).run()
-    if form is None:
+    form, ending = _EditSession(source, None, tree).run()
+    if ending is _EditEnding.CANCELLED:
         raise Cancelled("The menu was cancelled.")
+    if ending is _EditEnding.RERUN or form is None:
+        return Paused()
     shell = get_ipython()
 
     def rewritten(is_edit_added: bool) -> str:
@@ -823,6 +871,13 @@ def _show_menu(source: SourceWidgets, tree: Branch, call_site: _CallSite | None)
             is_edit_added=is_edit_added,
         )
 
+    if ending is _EditEnding.PAUSED:
+        text = rewritten(True)
+        shell.set_next_input(text, replace=True)
+        if not form.is_complete():
+            return Paused()
+        _EDITED_CELL = _EditedCell(cell_token=_current_cell_token(), form=form, text=text, edit_text=text)
+        return form
     text = rewritten(False)
     _EDITED_CELL = _EditedCell(cell_token=_current_cell_token(), form=form, text=text, edit_text=rewritten(True))
     shell.set_next_input(text, replace=True)
@@ -902,6 +957,29 @@ def _switched_form(
     return form
 
 
+class _EditEnding(Enum):
+    # How an editing session ended: by "Done", by "Cancel", by running another cell, or by running its own cell again.
+    DONE = "done"
+    CANCELLED = "cancelled"
+    PAUSED = "paused"
+    RERUN = "rerun"
+
+
+@dataclass(frozen=True)
+class _KeptEditState:
+    # The state of an editing session which ended because its cell was run again (whose ``source`` code was this), so
+    # the session of that run continues from it: the type of the form it was editing (if any), and its pool, which holds
+    # the intended arguments of that form too, and the points a pooled selection was made on.
+    source: str
+    form_type: Type[GraphForm] | None
+    pool: _Pool
+    selection_points: Any | None
+
+
+# The kept state of the editing sessions which ended because their cell was run again, by the cell's id.
+_KEPT_EDIT_STATES: Dict[str, _KeptEditState] = {}
+
+
 class _EditSession:  # pylint: disable=too-many-instance-attributes
     # The editor of a form (or, with no form, of a graph to choose), shown until "Done" is clicked, or "Cancel", which
     # discards the editing. Its top row has the small "Cancel", "Revert" and "Done" buttons. With a ``tree``, the menu
@@ -913,10 +991,22 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
 
     def __init__(self, source: SourceWidgets, form: GraphForm | None, tree: Branch | None = None) -> None:
         self._source = source
-        self._form = form
         self._original = None if form is None else (type(form), copy.deepcopy(form.arguments()))
         self._pool: _Pool = {}
         self._pooled_selection_points: Any | None = None
+        # If the cell ran again while its previous editor was shown, continue from that editor's state (see
+        # ``_KeptEditState``), as long as the cell's code is the same. "Revert" still goes back to the ``form``.
+        self._cell_id = _current_cell_id()
+        kept = None if self._cell_id is None else _KEPT_EDIT_STATES.pop(self._cell_id, None)
+        if kept is not None and kept.source == _current_cell_source():
+            self._pool = kept.pool
+            self._pooled_selection_points = kept.selection_points
+            form = (
+                None
+                if kept.form_type is None
+                else _switched_form(kept.form_type, source, kept.pool, kept.selection_points)
+            )
+        self._form = form
         self._is_reverting = False
         self._done = Button(icon="check", tooltip="Done", layout=_SMALL_BUTTON_LAYOUT)
         self._done.style.text_color = _DONE_COLOR
@@ -976,27 +1066,36 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._watch_selection()
         self._update_buttons()
 
-    def run(self) -> GraphForm | None:
+    def run(self) -> Tuple[GraphForm | None, _EditEnding]:
         """
-        Show the editor and block until "Done" or "Cancel" is clicked, while serving its jobs. Returns the edited form,
-        or ``None`` if "Cancel" was clicked.
+        Show the editor and block until "Done" or "Cancel" is clicked, or a cell is run, while serving its jobs. Returns
+        the form the editor ended with (``None`` if no graph was chosen), and how the editor ended. Running another cell
+        pauses the editor, and running its own cell again keeps its state for that run's editor (see
+        ``_KeptEditState``).
         """
         _route_to_subshell(self._editor, _owned_subshell_id())
         display_in_cell(self._editor)
         jobs = _MainThreadJobs()
         is_done = threading.Event()
-        is_cancelled = False
+        ending: _EditEnding | None = None
+
+        def end(how: _EditEnding) -> None:
+            # The first way the session ends is the one which counts.
+            nonlocal ending
+            if ending is None:
+                ending = how
+            is_done.set()
+            jobs.wake()
 
         def on_done(_button: Button) -> None:
             if self._is_complete():
-                is_done.set()
-                jobs.wake()
+                end(_EditEnding.DONE)
 
         def on_cancel(_button: Button) -> None:
-            nonlocal is_cancelled
-            is_cancelled = True
-            is_done.set()
-            jobs.wake()
+            end(_EditEnding.CANCELLED)
+
+        def on_cell_run(cell_id: str | None) -> None:
+            end(_EditEnding.RERUN if cell_id is not None and cell_id == self._cell_id else _EditEnding.PAUSED)
 
         self._done.on_click(on_done)
         self._cancel.on_click(on_cancel)
@@ -1017,16 +1116,27 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
                         with self._errors:
                             traceback.print_exc()
 
-        with _routing_new_widgets(_owned_subshell_id()), _reporting_callback_errors(self._errors):
+        with (
+            _routing_new_widgets(_owned_subshell_id()),
+            _reporting_callback_errors(self._errors),
+            _noticing_cell_runs(on_cell_run),
+        ):
             jobs.serve(is_done, on_poll)
         # Closing a box doesn't close the widgets in it, and the figure widget is the one which holds much data.
         self._editor.close()
         if self._figure is not None:
             self._figure.close()
-        if is_cancelled:
-            return None
-        assert self._form is not None
-        return self._form
+        assert ending is not None
+        if ending is _EditEnding.RERUN:
+            assert self._cell_id is not None
+            self._pool_form()
+            _KEPT_EDIT_STATES[self._cell_id] = _KeptEditState(
+                source=_current_cell_source(),
+                form_type=None if self._form is None else type(self._form),
+                pool=self._pool,
+                selection_points=self._pooled_selection_points,
+            )
+        return self._form, ending
 
     def _form_widgets(self, form: GraphForm) -> List[Widget]:
         # The widgets editing the arguments of the ``form``, and its tweaks.
@@ -1166,14 +1276,18 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             with self._errors:
                 traceback.print_exc()
 
+    def _pool_form(self) -> None:
+        # Pool the values of the current form (if any), and the points its selection (if any) was made on.
+        current = self._form
+        if current is not None:
+            _pooled(self._pool, current)
+            if current._selection_arguments:  # pylint: disable=protected-access
+                self._pooled_selection_points = current._selection_points  # pylint: disable=protected-access
+
     def _switch(self, graph_class: Type[GraphForm] | None) -> None:
         # Edit a form of the ``graph_class`` (if any) instead of the current one, whose values are pooled.
         try:
-            current = self._form
-            if current is not None:
-                _pooled(self._pool, current)
-                if current._selection_arguments:  # pylint: disable=protected-access
-                    self._pooled_selection_points = current._selection_points  # pylint: disable=protected-access
+            self._pool_form()
             if graph_class is None:
                 self._form = None
             else:

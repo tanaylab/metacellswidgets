@@ -361,6 +361,15 @@
 </li>
 
 <li class="toctree-l3">
+<a class="reference internal" href="#metacellswidgets.forms.Paused">
+<code class="docutils literal notranslate">
+<span class="pre">Paused
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l3">
 <a class="reference internal" href="#metacellswidgets.forms.graph_menu">
 <code class="docutils literal notranslate">
 <span class="pre">graph_menu()
@@ -1903,6 +1912,18 @@ switched in the editor. Clicking “Cancel” instead leaves the cell as it is, 
 arguments as they were.
 </p>
 
+<p>Running another cell while the editor is shown pauses it: the cell is rewritten to edit the form as it was
+(keeping this call), so re-running the cell continues editing. This returns the form, or a 
+<a class="reference internal" href="#metacellswidgets.forms.Paused" title="metacellswidgets.forms.Paused">
+<code class="xref py py-class docutils literal notranslate">
+<span class="pre">Paused
+</span>
+</code>
+</a>
+if its arguments are incomplete (so there is no graph to show). Running the cell itself again shows the editor
+again, as it was.
+</p>
+
 <p>This shows nothing after the editor closes. Follow it by a format to show the graph (e.g. 
 <code class="docutils literal notranslate">
 <span class="pre">.edit().fig
@@ -1936,6 +1957,10 @@ edit the graph by hand.
 <p>
 <a class="reference internal" href="#metacellswidgets.forms.GraphForm" title="metacellswidgets.forms.GraphForm">
 <em>GraphForm
+</em>
+</a> | 
+<a class="reference internal" href="#metacellswidgets.forms.Paused" title="metacellswidgets.forms.Paused">
+<em>Paused
 </em>
 </a>
 </p>
@@ -2182,6 +2207,63 @@ with the path to the
 </dd>
 </dl>
 
+
+</dd>
+</dl>
+
+
+<dl class="py class">
+
+<dt class="sig sig-object py" id="metacellswidgets.forms.Paused">
+
+<span class="property">
+<span class="k">
+<span class="pre">class
+</span>
+</span>
+<span class="w"> 
+</span>
+</span>
+<span class="sig-prename descclassname">
+<span class="pre">metacellswidgets.forms.
+</span>
+</span>
+<span class="sig-name descname">
+<span class="pre">Paused
+</span>
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/forms.html#Paused">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.forms.Paused" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Returned by 
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.edit" title="metacellswidgets.forms.GraphForm.edit">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">GraphForm.edit()
+</span>
+</code>
+</a> or a kind’s 
+<code class="docutils literal notranslate">
+<span class="pre">menu
+</span>
+</code> method when another cell is run while the editor is
+shown, and its arguments are incomplete (or no graph was chosen), so there is no graph to show. The editor ends, and
+its cell is rewritten to edit the form as it was (keeping the edit call, or the menu call if no graph was chosen), so
+re-running the cell continues editing. Then the other cell runs. Any public attribute of this is itself, so the rest
+of the expression (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">.fig
+</span>
+</code>) shows nothing, and a notebook shows only its message. It isn’t an exception, since
+a failed cell would stop the other cell from running.
+</p>
 
 </dd>
 </dl>
