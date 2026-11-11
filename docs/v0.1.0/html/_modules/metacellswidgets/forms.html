@@ -116,6 +116,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">plotly</span>  <span class="c1"># type: ignore</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">traitlets</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_ipython</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.core.formatters</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_display_data</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span> <span class="k">as</span> <span class="n">display_in_cell</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Button</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dropdown</span>  <span class="c1"># type: ignore</span>
@@ -687,17 +688,23 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_show_with_edit_button</span><span class="p">(</span>
-    <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">show</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shown</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="c1"># Show a graph by ``show``, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is</span>
+    <span class="c1"># Show the ``shown`` graph, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is</span>
     <span class="c1"># expected to have, and the code which edits the graph). If ``is_same_scale_fitted``, the graph is a Plotly figure,</span>
-    <span class="c1"># whose plot area a same scale fitter keeps at the size the scale allows, as the editor does.</span>
+    <span class="c1"># whose plot area a same scale fitter keeps at the size the scale allows, as the editor does. The graph's data is</span>
+    <span class="c1"># put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure</span>
+    <span class="c1"># may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its</span>
+    <span class="c1"># ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.</span>
     <span class="k">if</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span>
-        <span class="n">show</span><span class="p">()</span>
+        <span class="n">display_in_cell</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
         <span class="k">return</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"_repr_mimebundle_"</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">shown</span><span class="o">.</span><span class="n">_repr_mimebundle_</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">_metadata</span> <span class="o">=</span> <span class="n">format_display_data</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
     <span class="n">output</span> <span class="o">=</span> <span class="n">Output</span><span class="p">()</span>
-    <span class="k">with</span> <span class="n">output</span><span class="p">:</span>
-        <span class="n">show</span><span class="p">()</span>
+    <span class="n">output</span><span class="o">.</span><span class="n">outputs</span> <span class="o">=</span> <span class="p">({</span><span class="s2">"output_type"</span><span class="p">:</span> <span class="s2">"display_data"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">:</span> <span class="p">{}},)</span>
     <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span> <span class="o">=</span> <span class="n">edit_texts</span>
@@ -718,7 +725,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span> <span class="o">=</span> <span class="n">edit_texts</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_ipython_display_</span><span class="p">,</span> <span class="n">is_same_scale_fitted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="c1"># A plain copy, since showing this figure itself would call this again.</span>
+        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">Figure</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">is_same_scale_fitted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableSvgImage</span><span class="p">(</span><span class="n">SvgImage</span><span class="p">):</span>
@@ -732,7 +740,7 @@
         <span class="k">return</span> <span class="n">image</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">display_in_cell</span><span class="p">(</span><span class="n">SvgImage</span><span class="p">(</span><span class="bp">self</span><span class="p">)))</span>
+        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">SvgImage</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditablePngImage</span><span class="p">(</span><span class="n">PngImage</span><span class="p">):</span>
@@ -746,7 +754,7 @@
         <span class="k">return</span> <span class="n">image</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">display_in_cell</span><span class="p">(</span><span class="n">PngImage</span><span class="p">(</span><span class="bp">self</span><span class="p">)))</span>
+        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">PngImage</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableHtmlText</span><span class="p">(</span><span class="n">HtmlText</span><span class="p">):</span>
@@ -760,7 +768,7 @@
         <span class="k">return</span> <span class="n">page</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">display_in_cell</span><span class="p">(</span><span class="n">HtmlText</span><span class="p">(</span><span class="bp">self</span><span class="p">)))</span>
+        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">HtmlText</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
 
 
 <div class="viewcode-block" id="Branch">

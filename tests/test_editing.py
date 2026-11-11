@@ -9,6 +9,7 @@ from typing import List
 
 import plotly  # type: ignore
 import pytest
+from plotly.graph_objects import Figure  # type: ignore
 from plotly.graph_objects import FigureWidget  # type: ignore
 
 import metacellswidgets as mw
@@ -80,16 +81,27 @@ def test_same_scale_fitter() -> None:
 
 def test_shown_figure_has_a_same_scale_fitter(monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    A shown figure is in a figure box with a same scale fitter, with or without an "Edit" button.
+    A shown figure is in a figure box with a same scale fitter, with or without an "Edit" button. The graph is in the
+    state of the box's output (not only in the browser).
     """
     shown: List[Any] = []
     monkeypatch.setattr(forms, "display_in_cell", shown.append)
-    _show_with_edit_button(None, lambda: None, is_same_scale_fitted=True)
-    _show_with_edit_button(("expected", "replacement"), lambda: None, is_same_scale_fitted=True)
+    _show_with_edit_button(None, "graph", is_same_scale_fitted=True)
+    _show_with_edit_button(("expected", "replacement"), "graph", is_same_scale_fitted=True)
     assert len(shown) == 2
     for box in shown:
         assert "mw-figure-box" in box._dom_classes
         assert any(isinstance(child, _SameScaleFitter) and not child.is_plotly_widget for child in box.children)
+        output = box.children[-1]
+        assert output.outputs[0]["data"]["text/plain"] == "'graph'"
+
+    # A Plotly figure goes into the box too, rather than showing itself beside it. Its data is what plotly's renderer
+    # gives, which outside a notebook is nothing unless one is chosen.
+    monkeypatch.setattr(plotly.io.renderers, "default", "plotly_mimetype")
+    shown.clear()
+    _show_with_edit_button(None, Figure(), is_same_scale_fitted=True)
+    assert len(shown) == 1
+    assert shown[0].children[-1].outputs[0]["data"]
 
 
 def test_spinner_follows_the_draws() -> None:

@@ -43,6 +43,7 @@ import anywidget  # type: ignore
 import plotly  # type: ignore
 import traitlets  # type: ignore
 from IPython import get_ipython
+from IPython.core.formatters import format_display_data
 from IPython.display import display as display_in_cell
 from ipywidgets import Button  # type: ignore
 from ipywidgets import Dropdown  # type: ignore
@@ -581,17 +582,23 @@ _EDITED_CELL: _EditedCell | None = None
 
 
 def _show_with_edit_button(
-    edit_texts: Tuple[str, str] | None, show: Callable[[], None], *, is_same_scale_fitted: bool = False
+    edit_texts: Tuple[str, str] | None, shown: Any, *, is_same_scale_fitted: bool = False
 ) -> None:
-    # Show a graph by ``show``, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is
+    # Show the ``shown`` graph, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is
     # expected to have, and the code which edits the graph). If ``is_same_scale_fitted``, the graph is a Plotly figure,
-    # whose plot area a same scale fitter keeps at the size the scale allows, as the editor does.
+    # whose plot area a same scale fitter keeps at the size the scale allows, as the editor does. The graph's data is
+    # put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure
+    # may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its
+    # ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.
     if edit_texts is None and not is_same_scale_fitted:
-        show()
+        display_in_cell(shown)
         return
+    if hasattr(shown, "_repr_mimebundle_"):
+        data = shown._repr_mimebundle_()
+    else:
+        data, _metadata = format_display_data(shown)
     output = Output()
-    with output:
-        show()
+    output.outputs = ({"output_type": "display_data", "data": data, "metadata": {}},)
     children: List[Widget] = []
     if edit_texts is not None:
         expected, replacement = edit_texts
@@ -612,7 +619,8 @@ class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
         self._edit_texts = edit_texts
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, super()._ipython_display_, is_same_scale_fitted=True)
+        # A plain copy, since showing this figure itself would call this again.
+        _show_with_edit_button(self._edit_texts, Figure(self), is_same_scale_fitted=True)
 
 
 class _EditableSvgImage(SvgImage):
@@ -626,7 +634,7 @@ class _EditableSvgImage(SvgImage):
         return image
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, lambda: display_in_cell(SvgImage(self)))
+        _show_with_edit_button(self._edit_texts, SvgImage(self))
 
 
 class _EditablePngImage(PngImage):
@@ -640,7 +648,7 @@ class _EditablePngImage(PngImage):
         return image
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, lambda: display_in_cell(PngImage(self)))
+        _show_with_edit_button(self._edit_texts, PngImage(self))
 
 
 class _EditableHtmlText(HtmlText):
@@ -654,7 +662,7 @@ class _EditableHtmlText(HtmlText):
         return page
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, lambda: display_in_cell(HtmlText(self)))
+        _show_with_edit_button(self._edit_texts, HtmlText(self))
 
 
 @dataclass(frozen=True)
