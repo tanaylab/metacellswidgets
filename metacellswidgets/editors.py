@@ -166,9 +166,13 @@ class GenePicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method,
         self._other_gene: str | None = None
         self._is_correlating = False
         self._is_other_showing_correlated = False
-        # As wide as all the genes need, so it keeps its width whichever of them it offers.
+        # As wide as all the genes need, so it keeps its width whichever of them it offers. The browser sends any text,
+        # once it is entered (``ensure_option`` would never send an emptied box), and text which isn't a gene's label is
+        # no gene.
         self._labels = [label for label, _name in source.gene_choices()]
-        self._combobox = Combobox(placeholder="Gene", ensure_option=True, layout=_combobox_layout(self._labels))
+        self._combobox = Combobox(
+            placeholder="Gene", ensure_option=False, continuous_update=False, layout=_combobox_layout(self._labels)
+        )
         _mark_default(self._combobox, False)
         markers = source.gene_choices(markers_only=True)
         self._default_filter = "markers" if markers else "all"
@@ -510,11 +514,15 @@ class ComboPicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method
     def __init__(self, names: Sequence[str], current: str | None = None, *, placeholder: str) -> None:
         super().__init__()
         is_current = current is not None and current in names
+        self._names = frozenset(names)
+        # The browser sends any text, once it is entered (``ensure_option`` would never send an emptied box), and text
+        # which isn't one of the ``names`` is no name.
         self._combobox = Combobox(
             options=list(names),
             value=current if is_current else "",
             placeholder=placeholder,
-            ensure_option=True,
+            ensure_option=False,
+            continuous_update=False,
             layout=_combobox_layout(names),
         )
         _mark_default(self._combobox, False)
@@ -523,7 +531,7 @@ class ComboPicker(Picker):  # pylint: disable=too-many-ancestors,abstract-method
         self._combobox.observe(self._on_combobox_change, names="value")
 
     def _on_combobox_change(self, change: Dict) -> None:
-        self.value = change["new"] or None
+        self.value = change["new"] if change["new"] in self._names else None
 
 
 class PickerRow(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method

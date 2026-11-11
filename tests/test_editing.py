@@ -129,6 +129,29 @@ def test_spinner_follows_the_draws() -> None:
     assert session._cancel.icon == "times"
 
 
+def test_incomplete_form_hides_the_figure() -> None:
+    """
+    While the form's arguments are incomplete (e.g. a cleared gene), the figure is hidden, since no change redraws it.
+    Once they are complete, the pending redraw shows it again.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    assert session._figure_box.layout.display is None
+
+    form.y_gene = None
+    form.request_redraw()
+    session._hide_incomplete_figure()
+    assert session._figure_box.layout.display == "none"
+    assert not form._is_redraw_due()
+
+    form.y_gene = "B"
+    assert form._is_redraw_due()
+    form._poll_redraw(session._redraw)
+    assert session._figure_box.layout.display is None
+
+
 def test_drag_bars() -> None:
     """
     Dragging a bar sets that dimension of the last ``Size`` tweak, adding one if there is none, and leaves the other

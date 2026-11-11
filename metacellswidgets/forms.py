@@ -1107,6 +1107,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
                 self._is_form_due = False
                 self._show_form()
             self._update_buttons()
+            self._hide_incomplete_figure()
             form = self._form
             if form is not None and form._is_redraw_due():  # pylint: disable=protected-access
                 with self._showing_spinner():
@@ -1137,6 +1138,13 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
                 selection_points=self._pooled_selection_points,
             )
         return self._form, ending
+
+    def _hide_incomplete_figure(self) -> None:
+        # Hide the figure while the form's arguments are incomplete (e.g. a cleared gene), since it shows a graph of
+        # earlier arguments, which no change redraws. The pending redraw shows the figure again once they are complete.
+        form = self._form
+        if form is not None and not form.is_complete() and self._figure_box.layout.display != "none":
+            self._draw(None)
 
     def _form_widgets(self, form: GraphForm) -> List[Widget]:
         # The widgets editing the arguments of the ``form``, and its tweaks.

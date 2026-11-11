@@ -13,6 +13,7 @@ from metacellswidgets.common import Arguments
 from metacellswidgets.editors import ArgumentsEditor
 from metacellswidgets.editors import AxisPicker
 from metacellswidgets.editors import ChoicePicker
+from metacellswidgets.editors import ComboPicker
 from metacellswidgets.editors import Disclosure
 from metacellswidgets.editors import GenePicker
 from metacellswidgets.editors import ListEditor
@@ -259,6 +260,22 @@ def test_gene_picker() -> None:
 
     picker._combobox.value = ""
     assert picker.value is None
+
+
+def test_cleared_combobox_reaches_the_picker() -> None:
+    """
+    The browser sends any text a picker's combobox gets (once it is entered), so emptying it clears the picked value.
+    Text which isn't one of the choices picks nothing.
+    """
+    gene_picker = GenePicker(_Genes(), "C")
+    names_picker = ComboPicker(["B1", "B2"], "B1", placeholder="Block")
+    for picker in (gene_picker, names_picker):
+        assert not picker._combobox.ensure_option
+        assert not picker._combobox.continuous_update
+        picker._combobox.value = "no such choice"
+        assert picker.value is None
+    names_picker._combobox.value = "B2"
+    assert names_picker.value == "B2"
 
 
 def test_gene_picker_current() -> None:

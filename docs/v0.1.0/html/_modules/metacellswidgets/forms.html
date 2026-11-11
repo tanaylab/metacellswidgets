@@ -1237,6 +1237,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_is_form_due</span> <span class="o">=</span> <span class="kc">False</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_show_form</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_update_buttons</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_hide_incomplete_figure</span><span class="p">()</span>
             <span class="n">form</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span>
             <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">form</span><span class="o">.</span><span class="n">_is_redraw_due</span><span class="p">():</span>  <span class="c1"># pylint: disable=protected-access</span>
                 <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_showing_spinner</span><span class="p">():</span>
@@ -1267,6 +1268,13 @@
                 <span class="n">selection_points</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_pooled_selection_points</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span><span class="p">,</span> <span class="n">ending</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_hide_incomplete_figure</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Hide the figure while the form's arguments are incomplete (e.g. a cleared gene), since it shows a graph of</span>
+        <span class="c1"># earlier arguments, which no change redraws. The pending redraw shows the figure again once they are complete.</span>
+        <span class="n">form</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span>
+        <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">form</span><span class="o">.</span><span class="n">is_complete</span><span class="p">()</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure_box</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">!=</span> <span class="s2">"none"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_draw</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_form_widgets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">form</span><span class="p">:</span> <span class="n">GraphForm</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]:</span>
         <span class="c1"># The widgets editing the arguments of the ``form``, and its tweaks.</span>
