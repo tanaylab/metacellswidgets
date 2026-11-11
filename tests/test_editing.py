@@ -7,12 +7,17 @@ import time
 from typing import Any
 from typing import List
 
+import plotly  # type: ignore
+import pytest
 from plotly.graph_objects import FigureWidget  # type: ignore
 
 import metacellswidgets as mw
+from metacellswidgets import forms
 from metacellswidgets.forms import _EditSession
 from metacellswidgets.forms import _plotly_loader
 from metacellswidgets.forms import _replace_figure
+from metacellswidgets.forms import _SameScaleFitter
+from metacellswidgets.forms import _show_with_edit_button
 
 from .test_daf_widgets import _full_daf
 
@@ -21,8 +26,8 @@ def test_figure_follows_its_width() -> None:
     """
     The editor starts without the form's editors and figure, which its first poll makes and draws (showing its spinner
     first). A shown figure waits for its width watcher to report a width (the editor shows its spinner meanwhile). Each
-    width it reports makes the figure measure its box again. If none arrives in time, the editor reports that the
-    watcher failed and stops waiting.
+    width it reports makes the figure measure its box again. If none arrives in time after the figure is first drawn,
+    the editor reports that the watcher failed and stops waiting.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
@@ -45,6 +50,11 @@ def test_figure_follows_its_width() -> None:
     form._poll_redraw(session._redraw)
     assert session._poll_width()
     session._unmeasured_since = time.monotonic() - 60
+    assert session._poll_width()
+    assert session._figure is not None
+    session._figure.drawn_request = session._figure.draw_request
+    assert session._poll_width()
+    session._unmeasured_since = time.monotonic() - 60
     assert not session._poll_width()
     assert session._has_width_failed
     assert not session._poll_width()
@@ -63,14 +73,30 @@ def test_same_scale_fitter() -> None:
     form._poll_redraw(session._redraw)
     assert session._figure is not None
     assert session._same_scale_fitter in session._figure_column.children
-    assert "function someGraphsFitSameScale(graph)" in session._same_scale_fitter._esm
+    assert "function someGraphsFitSameScale(graph, plotly" in session._same_scale_fitter._esm
     assert 'el.closest(".mw-figure-box")' in session._same_scale_fitter._esm
+    assert session._same_scale_fitter.is_plotly_widget
+
+
+def test_shown_figure_has_a_same_scale_fitter(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A shown figure is in a figure box with a same scale fitter, with or without an "Edit" button.
+    """
+    shown: List[Any] = []
+    monkeypatch.setattr(forms, "display_in_cell", shown.append)
+    _show_with_edit_button(None, lambda: None, is_same_scale_fitted=True)
+    _show_with_edit_button(("expected", "replacement"), lambda: None, is_same_scale_fitted=True)
+    assert len(shown) == 2
+    for box in shown:
+        assert "mw-figure-box" in box._dom_classes
+        assert any(isinstance(child, _SameScaleFitter) and not child.is_plotly_widget for child in box.children)
 
 
 def test_spinner_follows_the_draws() -> None:
     """
-    The figure widget gets plotly's code from one plotly loader per kernel, which holds it gzipped. The spinner shows
-    until the browser reports it has shown the figure's last change: the first draw, then each redraw.
+    The figure widget gets plotly's code from one plotly loader per kernel. The browser fetches the code from a URL of
+    the installed plotly's version, and only if that fails, gets it gzipped from the kernel. The spinner shows until the
+    browser reports it has shown the figure's last change: the first draw, then each redraw.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
@@ -79,8 +105,13 @@ def test_spinner_follows_the_draws() -> None:
     session._width_watcher.width = 1000
     session._poll_width()
     assert session._figure is not None
-    assert _plotly_loader() is _plotly_loader()
-    assert gzip.decompress(_plotly_loader().bundle).decode("utf8") == str(FigureWidget._esm)
+    loader = _plotly_loader()
+    assert loader is _plotly_loader()
+    assert f"@v{plotly.__version__}/" in loader.url
+    assert loader.code_size == len(str(FigureWidget._esm).encode("utf8"))
+    assert not loader.bundle
+    loader.is_bundle_needed = True
+    assert gzip.decompress(loader.bundle).decode("utf8") == str(FigureWidget._esm)
     assert len(session._figure._esm) < 10_000
 
     session._update_spinner()

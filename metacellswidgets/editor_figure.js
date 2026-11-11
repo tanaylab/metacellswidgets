@@ -3,7 +3,7 @@
 // its draws. The kernel sends a new ``draw_request`` after each change of the figure. One change may make plotly draw
 // several times, so once plotly has drawn nothing for a while after a new request, this sets ``drawn_request`` to it.
 
-const plotlyWidget = await plotlyWidgetModule().promise;
+const plotlyWidget = (await plotlyWidgetModule().promise).module;
 
 const DRAW_EVENTS = ["plotly_afterplot", "plotly_relayout", "plotly_restyle", "plotly_update"];
 

@@ -1,14 +1,20 @@
-// Shared by the browser code of the editor's plotly loader and figure widgets (see ``_PlotlyLoader`` and
-// ``_EditorFigureWidget`` in ``forms.py``): the promise of plotly's widget module, which the loader resolves once it
-// loads it, and each figure widget awaits. Whichever runs first makes it.
+// Shared by the browser code of the editor's plotly loader, figure widgets and same scale fitters (see
+// ``_PlotlyLoader``, ``_EditorFigureWidget`` and ``_SameScaleFitter`` in ``forms.py``): the promise of plotly's widget
+// ``module`` and the copy of ``plotly`` it brings, which the loader resolves once it loads them, and the others await.
+// Whichever runs first makes it.
+//
+// It lives on ``window``, which outlives a kernel restart, so a page may hold one made by older code. Its name changes
+// whenever what it holds changes, so older code's value is never read as this code's.
+
+const PLOTLY_WIDGET_MODULE_NAME = "metacellsWidgetsPlotly2";
 
 function plotlyWidgetModule() {
-  if (!window.metacellsWidgetsPlotly) {
+  if (!window[PLOTLY_WIDGET_MODULE_NAME]) {
     let resolve = null;
     const promise = new Promise((resolver) => {
       resolve = resolver;
     });
-    window.metacellsWidgetsPlotly = { promise, resolve };
+    window[PLOTLY_WIDGET_MODULE_NAME] = { promise, resolve };
   }
-  return window.metacellsWidgetsPlotly;
+  return window[PLOTLY_WIDGET_MODULE_NAME];
 }

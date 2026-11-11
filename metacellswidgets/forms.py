@@ -39,6 +39,7 @@ from typing import Type
 from typing import overload
 
 import anywidget  # type: ignore
+import plotly  # type: ignore
 import traitlets  # type: ignore
 from IPython import get_ipython
 from IPython.display import display as display_in_cell
@@ -434,36 +435,64 @@ class _WidthWatcher(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,
     width = traitlets.Int(0).tag(sync=True)
 
 
+# The browser code shared by the plotly loader, the editor's figure widgets and the same scale fitters.
+_PLOTLY_WIDGET_SHARED = (Path(__file__).parent / "plotly_widget_shared.js").read_text(encoding="utf8")
+
+
 class _SameScaleFitter(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
     # An invisible element in the figure's box, which keeps the plot area of a same scale graph at the size the scale
     # allows, with the side panel right after it, whatever the width the figure is drawn at (as SomeGraphs' HTML pages
-    # do). It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``.
+    # do). It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``. The figure is an
+    # ``_EditorFigureWidget`` if ``is_plotly_widget``, and else a Plotly output.
 
-    _esm = SAME_SCALE_SCRIPT + (Path(__file__).parent / "same_scale_fitter.js").read_text(encoding="utf8")
+    _esm = (
+        SAME_SCALE_SCRIPT
+        + _PLOTLY_WIDGET_SHARED
+        + (Path(__file__).parent / "same_scale_fitter.js").read_text(encoding="utf8")
+    )
+
+    is_plotly_widget = traitlets.Bool(False).tag(sync=True)
 
 
-# The browser code shared by the plotly loader and the editor's figure widgets.
-_PLOTLY_WIDGET_SHARED = (Path(__file__).parent / "plotly_widget_shared.js").read_text(encoding="utf8")
+# Where a browser can fetch plotly's widget code for the installed plotly: the file plotly's repository holds at the
+# version's tag, which a CDN serves (and the browser caches) as is.
+_PLOTLY_WIDGET_URL = (
+    f"https://cdn.jsdelivr.net/gh/plotly/plotly.py@v{plotly.__version__}/plotly/package_data/widgetbundle.js"
+)
 
 
 class _PlotlyLoader(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
     # An invisible widget, never displayed, which loads plotly's widget code (about 5 MB) in the browser once, for every
-    # ``_EditorFigureWidget``. A plain ``FigureWidget`` sends this code each time one is made. The ``bundle`` is the code,
-    # gzipped (about 1.5 MB), which ipywidgets sends as binary data.
+    # ``_EditorFigureWidget``. A plain ``FigureWidget`` sends this code each time one is made. The browser fetches it
+    # from the ``url``, and checks it is ``code_size`` bytes (a download cut short is a failure). If that fails, it sets
+    # ``is_bundle_needed``, and gets the ``bundle``: the code, gzipped (about 1.5 MB), which ipywidgets sends as binary
+    # data.
 
     _esm = _PLOTLY_WIDGET_SHARED + (Path(__file__).parent / "plotly_loader.js").read_text(encoding="utf8")
 
+    url = traitlets.Unicode(_PLOTLY_WIDGET_URL).tag(sync=True)
+    code_size = traitlets.Int(len(str(FigureWidget._esm).encode("utf8"))).tag(sync=True)
+    is_bundle_needed = traitlets.Bool(False).tag(sync=True)
     bundle = traitlets.Bytes(b"").tag(sync=True)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.observe(self._send_bundle, names="is_bundle_needed")
+
+    def _send_bundle(self, change: Dict) -> None:
+        # The browser couldn't fetch the code from the URL, so it gets the code from the kernel.
+        if change["new"] and not self.bundle:
+            self.bundle = gzip.compress(str(FigureWidget._esm).encode("utf8"))
 
 
 _PLOTLY_LOADER: _PlotlyLoader | None = None
 
 
 def _plotly_loader() -> _PlotlyLoader:
-    # The plotly loader of this kernel, made (so its bundle is sent to the browser) the first time it is needed.
+    # The plotly loader of this kernel, made (so the browser loads plotly's widget code) the first time it is needed.
     global _PLOTLY_LOADER  # pylint: disable=global-statement
     if _PLOTLY_LOADER is None:
-        _PLOTLY_LOADER = _PlotlyLoader(bundle=gzip.compress(str(FigureWidget._esm).encode("utf8")))
+        _PLOTLY_LOADER = _PlotlyLoader()
     return _PLOTLY_LOADER
 
 
@@ -529,17 +558,28 @@ class _EditedCell:
 _EDITED_CELL: _EditedCell | None = None
 
 
-def _show_with_edit_button(edit_texts: Tuple[str, str] | None, show: Callable[[], None]) -> None:
+def _show_with_edit_button(
+    edit_texts: Tuple[str, str] | None, show: Callable[[], None], *, is_same_scale_fitted: bool = False
+) -> None:
     # Show a graph by ``show``, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is
-    # expected to have, and the code which edits the graph).
-    if edit_texts is None:
+    # expected to have, and the code which edits the graph). If ``is_same_scale_fitted``, the graph is a Plotly figure,
+    # whose plot area a same scale fitter keeps at the size the scale allows, as the editor does.
+    if edit_texts is None and not is_same_scale_fitted:
         show()
         return
     output = Output()
     with output:
         show()
-    expected, replacement = edit_texts
-    display_in_cell(VBox([_EditButton(expected=expected, replacement=replacement), output]))
+    children: List[Widget] = []
+    if edit_texts is not None:
+        expected, replacement = edit_texts
+        children.append(_EditButton(expected=expected, replacement=replacement))
+    if is_same_scale_fitted:
+        children.append(_SameScaleFitter())
+    box = VBox([*children, output])
+    if is_same_scale_fitted:
+        box.add_class("mw-figure-box")
+    display_in_cell(box)
 
 
 class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
@@ -550,7 +590,7 @@ class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
         self._edit_texts = edit_texts
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, super()._ipython_display_)
+        _show_with_edit_button(self._edit_texts, super()._ipython_display_, is_same_scale_fitted=True)
 
 
 class _EditableSvgImage(SvgImage):
@@ -919,7 +959,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # ``_update_drag_bars``). The height bar and the same scale fitter are in the column from the start, so they are
         # routed to the subshell with the editor when this is shown (see ``_route_to_subshell``); the figure is put
         # between them when it is made.
-        self._same_scale_fitter = _SameScaleFitter()
+        self._same_scale_fitter = _SameScaleFitter(is_plotly_widget=True)
         self._figure_column = VBox(
             [self._width_watcher, self._same_scale_fitter, self._height_bar], layout=Layout(flex="1 1 auto")
         )
@@ -1000,8 +1040,9 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             self._is_resize_due = True
 
     def _poll_width(self) -> bool:
-        # Make the figure measure its box again if it got a new width. If the figure is shown too long without any width,
-        # report that its width watcher failed. Returns whether the figure is shown and still waits for its width.
+        # Make the figure measure its box again if it got a new width. If the figure is shown too long without any width
+        # after the browser first drew it, report that its width watcher failed. Before that the browser may still be
+        # loading plotly's widget code. Returns whether the figure is shown and still waits for its width.
         if self._is_resize_due and self._figure is not None:
             self._is_resize_due = False
             self._figure.layout.autosize = False
@@ -1014,6 +1055,9 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         if not is_waiting:
             self._unmeasured_since = None
             return False
+        if self._figure is None or self._figure.drawn_request == 0:
+            self._unmeasured_since = None
+            return True
         now = time.monotonic()
         if self._unmeasured_since is None:
             self._unmeasured_since = now
