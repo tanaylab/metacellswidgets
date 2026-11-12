@@ -145,6 +145,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTML</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">BoundedIntText</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Checkbox</span>  <span class="c1"># type: ignore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">FloatText</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HBox</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntText</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Label</span>  <span class="c1"># type: ignore</span>
@@ -153,6 +154,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Graph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">HeatmapGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">HeatmapSideConfiguration</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">LegendConfiguration</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarginsConfiguration</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">PointsGraph</span>
@@ -170,6 +172,7 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">.sources</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceWidgets</span>
 
 <span class="n">__all__</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"GroupsGaps"</span><span class="p">,</span>
     <span class="s2">"Legends"</span><span class="p">,</span>
     <span class="s2">"Margins"</span><span class="p">,</span>
     <span class="s2">"Size"</span><span class="p">,</span>
@@ -215,6 +218,19 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">apply</span><span class="p">,</span> <span class="n">functools</span><span class="o">.</span><span class="n">singledispatchmethod</span><span class="p">):</span>
             <span class="k">return</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">Tweak</span>
         <span class="k">return</span> <span class="n">apply</span><span class="o">.</span><span class="n">dispatcher</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="n">graph_type</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">Tweak</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s2">"apply"</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="Tweak.is_offered">
+<a class="viewcode-back" href="../../tweaks.html#metacellswidgets.tweaks.Tweak.is_offered">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_offered</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Whether the editor offers the tweak for the ``graph`` the form last showed, or ``None`` if it showed none yet.</span>
+<span class="sd">        By default, it is always offered. A tweak which means something only for some graphs of a type (e.g. gaps</span>
+<span class="sd">        between groups, for graphs with groups) defines this in its class. While a picked tweak isn't offered, its row</span>
+<span class="sd">        is hidden, and the form leaves it out; the row comes back when the tweak is offered again.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
 
 
 <div class="viewcode-block" id="Tweak.editor">
@@ -315,8 +331,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">TweakPicker</span><span class="p">(</span><span class="n">ClassPicker</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Pick a tweak of a graph of the ``graph_type``, starting with the ``current`` tweak (if any). The choices are the</span>
-<span class="sd">    registered tweaks which apply to the graph type; or none. Picking a tweak with arguments shows its editor, which</span>
-<span class="sd">    gets the ``source`` and the ``graph`` the form last showed (or ``None`` if it showed none yet).</span>
+<span class="sd">    registered tweaks which apply to the graph type, and are offered for the ``graph`` the form last showed (or ``None``</span>
+<span class="sd">    if it showed none yet); or none. Picking a tweak with arguments shows its editor, which gets the ``source`` and the</span>
+<span class="sd">    ``graph``. While the picked tweak isn't offered for the shown graph, the picker isn't ``is_valid``.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -328,13 +345,29 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_source</span> <span class="o">=</span> <span class="n">source</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_graph_type</span> <span class="o">=</span> <span class="n">graph_type</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span> <span class="o">=</span> <span class="n">graph</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_show</span><span class="p">(</span><span class="n">registered_tweaks</span><span class="p">(</span><span class="n">graph_type</span><span class="p">),</span> <span class="n">current</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_choices</span><span class="p">(),</span> <span class="n">current</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_choices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Type</span><span class="p">[</span><span class="n">Tweak</span><span class="p">]]:</span>
+        <span class="c1"># The tweaks of the graph type which are offered for the shown graph.</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">tweak_class</span> <span class="k">for</span> <span class="n">tweak_class</span> <span class="ow">in</span> <span class="n">registered_tweaks</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_graph_type</span><span class="p">)</span> <span class="k">if</span> <span class="n">tweak_class</span><span class="o">.</span><span class="n">is_offered</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_graph</span><span class="p">)</span>
+        <span class="p">]</span>
 
 <div class="viewcode-block" id="TweakPicker.update_graph">
 <a class="viewcode-back" href="../../tweaks.html#metacellswidgets.tweaks.TweakPicker.update_graph">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">update_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span> <span class="o">=</span> <span class="n">graph</span>
+        <span class="n">choices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_choices</span><span class="p">()</span>
+        <span class="n">is_kept_offered</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kept</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_kept</span><span class="p">)</span> <span class="ow">in</span> <span class="n">choices</span>
+        <span class="k">if</span> <span class="n">is_kept_offered</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_valid</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dropdown</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dropdown</span><span class="o">.</span><span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">choices</span>
+        <span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_show_kept</span><span class="p">(</span><span class="n">choices</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">choices</span> <span class="o">!=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_choices</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_options</span><span class="p">(</span><span class="n">choices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dropdown</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_editor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_editor</span><span class="o">.</span><span class="n">update_graph</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span></div>
 
@@ -526,7 +559,12 @@
         <span class="n">current</span><span class="p">:</span> <span class="n">Tweak</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ArgumentsEditor</span><span class="p">:</span>
         <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">Margins</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">_MarginsEditor</span><span class="p">(</span><span class="n">Margins</span><span class="p">()</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="p">)</span></div>
+        <span class="n">default_margins</span> <span class="o">=</span> <span class="n">MarginsConfiguration</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">_NumbersEditor</span><span class="p">(</span>
+            <span class="n">Margins</span><span class="p">,</span>
+            <span class="n">Margins</span><span class="p">()</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="p">,</span>
+            <span class="p">{</span><span class="n">side</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">default_margins</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span> <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="n">_MARGINS_SIDES</span><span class="p">},</span>
+        <span class="p">)</span></div>
 </div>
 
 
@@ -535,40 +573,55 @@
 <span class="n">_MARGINS_SIDES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"left"</span><span class="p">,</span> <span class="s2">"bottom"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">,</span> <span class="s2">"top"</span><span class="p">)</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">_MarginsEditor</span><span class="p">(</span><span class="n">ArgumentsEditor</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
-    <span class="c1"># The editor of a ``Margins``: a number for each side, which shows the default margin while the side is ``DEFAULT``.</span>
-    <span class="c1"># A number which is the default is ``DEFAULT``. The tooltips give the default.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_NumbersEditor</span><span class="p">(</span><span class="n">ArgumentsEditor</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
+    <span class="c1"># The editor of a tweak whose arguments are numbers (such as a ``Margins``): a number for each argument, in the order</span>
+    <span class="c1"># of the ``default_per_name``, which shows the default while the argument is ``DEFAULT``. A number which is the</span>
+    <span class="c1"># default is ``DEFAULT``. The tooltips give the default. An argument whose default is an ``int`` is edited as an</span>
+    <span class="c1"># ``int``, and any other as a ``float``.</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">Margins</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tweak_class</span><span class="p">:</span> <span class="n">Type</span><span class="p">[</span><span class="n">Tweak</span><span class="p">],</span> <span class="n">current</span><span class="p">:</span> <span class="n">Tweak</span><span class="p">,</span> <span class="n">default_per_name</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-        <span class="n">default_margins</span> <span class="o">=</span> <span class="n">MarginsConfiguration</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_default_per_side</span> <span class="o">=</span> <span class="p">{</span><span class="n">side</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">default_margins</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span> <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="n">_MARGINS_SIDES</span><span class="p">}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_side</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">IntText</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_tweak_class</span> <span class="o">=</span> <span class="n">tweak_class</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_default_per_name</span> <span class="o">=</span> <span class="n">default_per_name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_name</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">IntText</span> <span class="o">|</span> <span class="n">FloatText</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_label_per_name</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">HTML</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="n">_MARGINS_SIDES</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span>
-            <span class="n">default</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_per_side</span><span class="p">[</span><span class="n">side</span><span class="p">]</span>
-            <span class="n">number</span> <span class="o">=</span> <span class="n">IntText</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">default</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="s2">"6em"</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">default</span> <span class="ow">in</span> <span class="n">default_per_name</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="n">number_type</span> <span class="o">=</span> <span class="n">IntText</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="k">else</span> <span class="n">FloatText</span>
+            <span class="n">number</span> <span class="o">=</span> <span class="n">number_type</span><span class="p">(</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">default</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="s2">"6em"</span><span class="p">)</span>
+            <span class="p">)</span>
             <span class="n">number</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_side</span><span class="p">[</span><span class="n">side</span><span class="p">]</span> <span class="o">=</span> <span class="n">number</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">number</span>
             <span class="c1"># The frontend shows no tooltip of a ``Label`` or of an ``IntText``, only an HTML ``title``, so the label</span>
             <span class="c1"># has it.</span>
-            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">HTML</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;span title="default: </span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">side</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span><span class="p">))</span>  <span class="c1"># NOT F-STRING</span>
+            <span class="n">label_text</span> <span class="o">=</span> <span class="n">name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="n">HTML</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;span title="default: </span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">label_text</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span><span class="p">)</span>  <span class="c1"># NOT F-STRING</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_label_per_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">label</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
             <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="n">children</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_value</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_number</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">is_shown</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Show or hide the number of the ``name`` argument, with its label. A hidden number keeps its value.</span>
+        <span class="n">display</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">is_shown</span> <span class="k">else</span> <span class="s2">"none"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_label_per_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="n">display</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="n">display</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_value</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_value</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="n">_MARGINS_SIDES</span><span class="p">:</span>
-            <span class="n">number</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_side</span><span class="p">[</span><span class="n">side</span><span class="p">]</span>
-            <span class="n">is_default</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_per_side</span><span class="p">[</span><span class="n">side</span><span class="p">]</span>
+        <span class="n">values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">DefaultValue</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">number</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_number_per_name</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">default</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_per_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+            <span class="n">number_value</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">default</span><span class="p">)(</span><span class="n">number</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+            <span class="n">is_default</span> <span class="o">=</span> <span class="n">number_value</span> <span class="o">==</span> <span class="n">default</span>
             <span class="n">_mark_default</span><span class="p">(</span><span class="n">number</span><span class="p">,</span> <span class="n">is_default</span><span class="p">)</span>
-            <span class="n">values</span><span class="p">[</span><span class="n">side</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT</span> <span class="k">if</span> <span class="n">is_default</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">Margins</span><span class="p">(</span><span class="o">**</span><span class="n">values</span><span class="p">)</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT</span> <span class="k">if</span> <span class="n">is_default</span> <span class="k">else</span> <span class="n">number_value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tweak_class</span><span class="p">(</span><span class="o">**</span><span class="n">values</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="TicksAngles">
@@ -691,6 +744,90 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_value</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">TicksAngles</span><span class="p">(</span><span class="n">horizontal</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_horizontal</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">vertical</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_vertical</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="GroupsGaps">
+<a class="viewcode-back" href="../../tweaks.html#metacellswidgets.tweaks.GroupsGaps">[docs]</a>
+<span class="nd">@tweak</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GroupsGaps</span><span class="p">(</span><span class="n">Tweak</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in entries (0 is no gap).</span>
+<span class="sd">    All the gaps are then widened together, keeping their ratio, until they take the ``total_fraction`` of the axis (0</span>
+<span class="sd">    uses them as given). A value which is ``DEFAULT`` is left as the graph has it. The ``subgroups`` gap applies only</span>
+<span class="sd">    while the columns have subgroups. The editor offers this only while the columns are grouped, and shows the</span>
+<span class="sd">    ``subgroups`` gap only while they are subgrouped.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">subgroups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">total_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">groups</span> <span class="o">=</span> <span class="n">groups</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">subgroups</span> <span class="o">=</span> <span class="n">subgroups</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">total_fraction</span> <span class="o">=</span> <span class="n">total_fraction</span>
+
+<div class="viewcode-block" id="GroupsGaps.is_offered">
+<a class="viewcode-back" href="../../tweaks.html#metacellswidgets.tweaks.GroupsGaps.is_offered">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_offered</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">HeatmapGraph</span><span class="p">)</span> <span class="ow">or</span> <span class="n">graph</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">arrangement</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">vector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="GroupsGaps.editor">
+<a class="viewcode-back" href="../../tweaks.html#metacellswidgets.tweaks.GroupsGaps.editor">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span>
+        <span class="n">source</span><span class="p">:</span> <span class="s2">"SourceWidgets"</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+        <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">current</span><span class="p">:</span> <span class="n">Tweak</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ArgumentsEditor</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">GroupsGaps</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_GroupsGapsEditor</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">GroupsGaps</span><span class="p">()</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_GroupsGapsEditor</span><span class="p">(</span><span class="n">_NumbersEditor</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
+    <span class="c1"># The editor of a ``GroupsGaps``: a number for each gap and for their total fraction, which shows the default of a</span>
+    <span class="c1"># heatmap side. It shows the subgroups gap only while the shown graph's columns have subgroups.</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">GroupsGaps</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">default_side</span> <span class="o">=</span> <span class="n">HeatmapSideConfiguration</span><span class="p">()</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="n">GroupsGaps</span><span class="p">,</span>
+            <span class="n">current</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"groups"</span><span class="p">:</span> <span class="n">default_side</span><span class="o">.</span><span class="n">groups_gap</span><span class="p">,</span>
+                <span class="s2">"subgroups"</span><span class="p">:</span> <span class="n">default_side</span><span class="o">.</span><span class="n">subgroups_gap</span><span class="p">,</span>
+                <span class="s2">"total_fraction"</span><span class="p">:</span> <span class="n">default_side</span><span class="o">.</span><span class="n">total_gaps_fraction</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_graph</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_number</span><span class="p">(</span>
+            <span class="s2">"subgroups"</span><span class="p">,</span>
+            <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">HeatmapGraph</span><span class="p">)</span> <span class="ow">or</span> <span class="n">graph</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">arrangement</span><span class="o">.</span><span class="n">subgroups</span><span class="o">.</span><span class="n">vector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span>
+
+
+<span class="nd">@implements</span><span class="p">(</span><span class="n">GroupsGaps</span><span class="o">.</span><span class="n">apply</span><span class="p">,</span> <span class="n">HeatmapGraph</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_heatmap_groups_gaps</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">:</span> <span class="n">GroupsGaps</span><span class="p">,</span>
+    <span class="n">graph</span><span class="p">:</span> <span class="n">HeatmapGraph</span><span class="p">,</span>
+    <span class="n">source</span><span class="p">:</span> <span class="s2">"SourceWidgets"</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">columns</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+        <span class="n">columns</span><span class="o">.</span><span class="n">groups_gap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">groups</span>
+    <span class="c1"># A subgroups gap without subgroups is an error, so it waits until the columns have them.</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subgroups</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="ow">and</span> <span class="n">graph</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">arrangement</span><span class="o">.</span><span class="n">subgroups</span><span class="o">.</span><span class="n">vector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">columns</span><span class="o">.</span><span class="n">subgroups_gap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subgroups</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">total_fraction</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+        <span class="n">columns</span><span class="o">.</span><span class="n">total_gaps_fraction</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">total_fraction</span>
 
 
 <div class="viewcode-block" id="Title">

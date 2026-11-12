@@ -72,6 +72,7 @@ from dafpy.julia_import import DefaultValue
 from ipywidgets import HTML  # type: ignore
 from ipywidgets import BoundedIntText  # type: ignore
 from ipywidgets import Checkbox  # type: ignore
+from ipywidgets import FloatText  # type: ignore
 from ipywidgets import HBox  # type: ignore
 from ipywidgets import IntText  # type: ignore
 from ipywidgets import Label  # type: ignore
@@ -80,6 +81,7 @@ from ipywidgets import Text  # type: ignore
 from ipywidgets import Widget  # type: ignore
 from somegraphspy import Graph
 from somegraphspy import HeatmapGraph
+from somegraphspy import HeatmapSideConfiguration
 from somegraphspy import LegendConfiguration
 from somegraphspy import MarginsConfiguration
 from somegraphspy import PointsGraph
@@ -97,6 +99,7 @@ if TYPE_CHECKING:
     from .sources import SourceWidgets
 
 __all__: List[str] = [
+    "GroupsGaps",
     "Legends",
     "Margins",
     "Size",
@@ -135,6 +138,16 @@ class Tweak(Arguments):
         if not isinstance(apply, functools.singledispatchmethod):
             return cls is not Tweak
         return apply.dispatcher.dispatch(graph_type) is not Tweak.__dict__["apply"]
+
+    @classmethod
+    def is_offered(cls, graph: Graph | None) -> bool:  # pylint: disable=unused-argument
+        """
+        Whether the editor offers the tweak for the ``graph`` the form last showed, or ``None`` if it showed none yet.
+        By default, it is always offered. A tweak which means something only for some graphs of a type (e.g. gaps
+        between groups, for graphs with groups) defines this in its class. While a picked tweak isn't offered, its row
+        is hidden, and the form leaves it out; the row comes back when the tweak is offered again.
+        """
+        return True
 
     @classmethod
     def editor(
@@ -222,8 +235,9 @@ def registered_tweaks(graph_type: Type[Graph]) -> List[Type[Tweak]]:
 class TweakPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstract-method
     """
     Pick a tweak of a graph of the ``graph_type``, starting with the ``current`` tweak (if any). The choices are the
-    registered tweaks which apply to the graph type; or none. Picking a tweak with arguments shows its editor, which
-    gets the ``source`` and the ``graph`` the form last showed (or ``None`` if it showed none yet).
+    registered tweaks which apply to the graph type, and are offered for the ``graph`` the form last showed (or ``None``
+    if it showed none yet); or none. Picking a tweak with arguments shows its editor, which gets the ``source`` and the
+    ``graph``. While the picked tweak isn't offered for the shown graph, the picker isn't ``is_valid``.
     """
 
     def __init__(
@@ -235,11 +249,27 @@ class TweakPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstract-m
     ) -> None:
         super().__init__()
         self._source = source
+        self._graph_type = graph_type
         self._graph = graph
-        self._show(registered_tweaks(graph_type), current)
+        self._show(self._choices(), current)
+
+    def _choices(self) -> List[Type[Tweak]]:
+        # The tweaks of the graph type which are offered for the shown graph.
+        return [
+            tweak_class for tweak_class in registered_tweaks(self._graph_type) if tweak_class.is_offered(self._graph)
+        ]
 
     def update_graph(self, graph: Any) -> None:
         self._graph = graph
+        choices = self._choices()
+        is_kept_offered = self._kept is None or type(self._kept) in choices
+        if is_kept_offered != self.is_valid or (
+            self._dropdown.value is not None and self._dropdown.value not in choices
+        ):
+            self._show_kept(choices)
+            return
+        if choices != list(self._shown_choices):
+            self._set_options(choices, self._dropdown.value)
         if self._editor is not None:
             self._editor.update_graph(graph)
 
@@ -413,47 +443,67 @@ class Margins(Tweak):
         current: Tweak | None,
     ) -> ArgumentsEditor:
         assert current is None or isinstance(current, Margins)
-        return _MarginsEditor(Margins() if current is None else current)
+        default_margins = MarginsConfiguration()
+        return _NumbersEditor(
+            Margins,
+            Margins() if current is None else current,
+            {side: getattr(default_margins, side) for side in _MARGINS_SIDES},
+        )
 
 
 # The sides of the margins, in the order of their fields.
 _MARGINS_SIDES = ("left", "bottom", "right", "top")
 
 
-class _MarginsEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
-    # The editor of a ``Margins``: a number for each side, which shows the default margin while the side is ``DEFAULT``.
-    # A number which is the default is ``DEFAULT``. The tooltips give the default.
+class _NumbersEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
+    # The editor of a tweak whose arguments are numbers (such as a ``Margins``): a number for each argument, in the order
+    # of the ``default_per_name``, which shows the default while the argument is ``DEFAULT``. A number which is the
+    # default is ``DEFAULT``. The tooltips give the default. An argument whose default is an ``int`` is edited as an
+    # ``int``, and any other as a ``float``.
 
-    def __init__(self, current: Margins) -> None:
+    def __init__(self, tweak_class: Type[Tweak], current: Tweak, default_per_name: Dict[str, int | float]) -> None:
         super().__init__()
-        default_margins = MarginsConfiguration()
-        self._default_per_side = {side: getattr(default_margins, side) for side in _MARGINS_SIDES}
-        self._number_per_side: Dict[str, IntText] = {}
+        self._tweak_class = tweak_class
+        self._default_per_name = default_per_name
+        self._number_per_name: Dict[str, IntText | FloatText] = {}
+        self._label_per_name: Dict[str, HTML] = {}
         children: List[Widget] = []
-        for side in _MARGINS_SIDES:
-            value = getattr(current, side)
-            default = self._default_per_side[side]
-            number = IntText(value=default if isinstance(value, DefaultValue) else value, layout=Layout(width="6em"))
+        for name, default in default_per_name.items():
+            value = getattr(current, name)
+            number_type = IntText if isinstance(default, int) else FloatText
+            number = number_type(
+                value=default if isinstance(value, DefaultValue) else value, layout=Layout(width="6em")
+            )
             number.observe(self._on_change, names="value")
-            self._number_per_side[side] = number
+            self._number_per_name[name] = number
             # The frontend shows no tooltip of a ``Label`` or of an ``IntText``, only an HTML ``title``, so the label
             # has it.
-            children.append(HTML(f'<span title="default: {default}">{side.capitalize()}</span>'))  # NOT F-STRING
+            label_text = name.replace("_", " ").capitalize()
+            label = HTML(f'<span title="default: {default}">{label_text}</span>')  # NOT F-STRING
+            self._label_per_name[name] = label
+            children.append(label)
             children.append(number)
         self.children = children
         self._update_value()
+
+    def _show_number(self, name: str, is_shown: bool) -> None:
+        # Show or hide the number of the ``name`` argument, with its label. A hidden number keeps its value.
+        display = None if is_shown else "none"
+        self._label_per_name[name].layout.display = display
+        self._number_per_name[name].layout.display = display
 
     def _on_change(self, _change: Dict) -> None:
         self._update_value()
 
     def _update_value(self) -> None:
-        values: Dict[str, int | DefaultValue] = {}
-        for side in _MARGINS_SIDES:
-            number = self._number_per_side[side]
-            is_default = int(number.value) == self._default_per_side[side]
+        values: Dict[str, int | float | DefaultValue] = {}
+        for name, number in self._number_per_name.items():
+            default = self._default_per_name[name]
+            number_value = type(default)(number.value)
+            is_default = number_value == default
             _mark_default(number, is_default)
-            values[side] = DEFAULT if is_default else int(number.value)
-        self.value = Margins(**values)
+            values[name] = DEFAULT if is_default else number_value
+        self.value = self._tweak_class(**values)
 
 
 @tweak
@@ -570,6 +620,81 @@ class _TicksAnglesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors
 
     def _update_value(self) -> None:
         self.value = TicksAngles(horizontal=self._horizontal.value, vertical=self._vertical.value)
+
+
+@tweak
+class GroupsGaps(Tweak):
+    """
+    Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in entries (0 is no gap).
+    All the gaps are then widened together, keeping their ratio, until they take the ``total_fraction`` of the axis (0
+    uses them as given). A value which is ``DEFAULT`` is left as the graph has it. The ``subgroups`` gap applies only
+    while the columns have subgroups. The editor offers this only while the columns are grouped, and shows the
+    ``subgroups`` gap only while they are subgrouped.
+    """
+
+    def __init__(
+        self,
+        groups: int | DefaultValue = DEFAULT,
+        subgroups: int | DefaultValue = DEFAULT,
+        total_fraction: float | DefaultValue = DEFAULT,
+    ) -> None:
+        self.groups = groups
+        self.subgroups = subgroups
+        self.total_fraction = total_fraction
+
+    @classmethod
+    def is_offered(cls, graph: Graph | None) -> bool:
+        return not isinstance(graph, HeatmapGraph) or graph.data.columns.arrangement.groups.vector is not None
+
+    @classmethod
+    def editor(
+        cls,
+        source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph: Graph | None,
+        current: Tweak | None,
+    ) -> ArgumentsEditor:
+        assert current is None or isinstance(current, GroupsGaps)
+        return _GroupsGapsEditor(graph, GroupsGaps() if current is None else current)
+
+
+class _GroupsGapsEditor(_NumbersEditor):  # pylint: disable=too-many-ancestors,abstract-method
+    # The editor of a ``GroupsGaps``: a number for each gap and for their total fraction, which shows the default of a
+    # heatmap side. It shows the subgroups gap only while the shown graph's columns have subgroups.
+
+    def __init__(self, graph: Graph | None, current: GroupsGaps) -> None:
+        default_side = HeatmapSideConfiguration()
+        super().__init__(
+            GroupsGaps,
+            current,
+            {
+                "groups": default_side.groups_gap,
+                "subgroups": default_side.subgroups_gap,
+                "total_fraction": default_side.total_gaps_fraction,
+            },
+        )
+        self.update_graph(graph)
+
+    def update_graph(self, graph: Any) -> None:
+        self._show_number(
+            "subgroups",
+            not isinstance(graph, HeatmapGraph) or graph.data.columns.arrangement.subgroups.vector is not None,
+        )
+
+
+@implements(GroupsGaps.apply, HeatmapGraph)
+def _heatmap_groups_gaps(
+    self: GroupsGaps,
+    graph: HeatmapGraph,
+    source: "SourceWidgets",  # pylint: disable=unused-argument
+) -> None:
+    columns = graph.configuration.columns
+    if not isinstance(self.groups, DefaultValue):
+        columns.groups_gap = self.groups
+    # A subgroups gap without subgroups is an error, so it waits until the columns have them.
+    if not isinstance(self.subgroups, DefaultValue) and graph.data.columns.arrangement.subgroups.vector is not None:
+        columns.subgroups_gap = self.subgroups
+    if not isinstance(self.total_fraction, DefaultValue):
+        columns.total_gaps_fraction = self.total_fraction
 
 
 @tweak

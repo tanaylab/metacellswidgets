@@ -143,6 +143,46 @@
 <ul>
 
 <li class="toctree-l3">
+<a class="reference internal" href="#metacellswidgets.tweaks.GroupsGaps">
+<code class="docutils literal notranslate">
+<span class="pre">GroupsGaps
+</span>
+</code>
+</a>
+<ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.GroupsGaps.is_offered">
+<code class="docutils literal notranslate">
+<span class="pre">GroupsGaps.is_offered()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.GroupsGaps.editor">
+<code class="docutils literal notranslate">
+<span class="pre">GroupsGaps.editor()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.GroupsGaps.apply">
+<code class="docutils literal notranslate">
+<span class="pre">GroupsGaps.apply()
+</span>
+</code>
+</a>
+</li>
+
+</ul>
+
+</li>
+
+<li class="toctree-l3">
 <a class="reference internal" href="#metacellswidgets.tweaks.Legends">
 <code class="docutils literal notranslate">
 <span class="pre">Legends
@@ -319,6 +359,15 @@
 <a class="reference internal" href="#metacellswidgets.tweaks.Tweak.applies_to">
 <code class="docutils literal notranslate">
 <span class="pre">Tweak.applies_to()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak.is_offered">
+<code class="docutils literal notranslate">
+<span class="pre">Tweak.is_offered()
 </span>
 </code>
 </a>
@@ -1016,6 +1065,543 @@ subtypes. The editor offers the tweak only for graphs of these types:
 </code>
 </a>).
 </p>
+
+<dl class="py class">
+
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.GroupsGaps">
+
+<span class="property">
+<span class="k">
+<span class="pre">class
+</span>
+</span>
+<span class="w"> 
+</span>
+</span>
+<span class="sig-prename descclassname">
+<span class="pre">metacellswidgets.tweaks.
+</span>
+</span>
+<span class="sig-name descname">
+<span class="pre">GroupsGaps
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">groups
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">subgroups
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">total_fraction
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#GroupsGaps">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.GroupsGaps" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in entries (0 is no gap).
+All the gaps are then widened together, keeping their ratio, until they take the 
+<code class="docutils literal notranslate">
+<span class="pre">total_fraction
+</span>
+</code> of the axis (0
+uses them as given). A value which is 
+<code class="docutils literal notranslate">
+<span class="pre">DEFAULT
+</span>
+</code> is left as the graph has it. The 
+<code class="docutils literal notranslate">
+<span class="pre">subgroups
+</span>
+</code> gap applies only
+while the columns have subgroups. The editor offers this only while the columns are grouped, and shows the
+
+<code class="docutils literal notranslate">
+<span class="pre">subgroups
+</span>
+</code> gap only while they are subgrouped.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>groups
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>subgroups
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>total_fraction
+</strong> (
+<em>float
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+</dl>
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.GroupsGaps.is_offered">
+
+<span class="property">
+<span class="k">
+<span class="pre">classmethod
+</span>
+</span>
+<span class="w"> 
+</span>
+</span>
+<span class="sig-name descname">
+<span class="pre">is_offered
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#GroupsGaps.is_offered">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.GroupsGaps.is_offered" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the editor offers the tweak for the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> the form last showed, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> if it showed none yet.
+By default, it is always offered. A tweak which means something only for some graphs of a type (e.g. gaps
+between groups, for graphs with groups) defines this in its class. While a picked tweak isn’t offered, its row
+is hidden, and the form leaves it out; the row comes back when the tweak is offered again.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.GroupsGaps.editor">
+
+<span class="property">
+<span class="k">
+<span class="pre">classmethod
+</span>
+</span>
+<span class="w"> 
+</span>
+</span>
+<span class="sig-name descname">
+<span class="pre">editor
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">source
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">current
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#GroupsGaps.editor">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.GroupsGaps.editor" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>A widget for editing the tweak’s arguments for the 
+<code class="docutils literal notranslate">
+<span class="pre">source
+</span>
+</code>, starting from the 
+<code class="docutils literal notranslate">
+<span class="pre">current
+</span>
+</code> tweak (if any). The
+
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> if no
+graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
+When the shown graph changes, the editor’s 
+<code class="docutils literal notranslate">
+<span class="pre">update_graph
+</span>
+</code> is called with the new one (see
+
+<a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">update_graph()
+</span>
+</code>
+</a>). The widget’s 
+<code class="docutils literal notranslate">
+<span class="pre">value
+</span>
+</code> is the tweak, or
+
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> while the arguments are incomplete. A tweak without arguments has no editor. A tweak whose editor
+doesn’t depend on the data defines this in its class. Otherwise, it implements this for each kind of data
+source with 
+<a class="reference internal" href="common.html#metacellswidgets.common.implements" title="metacellswidgets.common.implements">
+<code class="xref py py-func docutils literal notranslate">
+<span class="pre">implements()
+</span>
+</code>
+</a>.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>source
+</strong> (
+<a class="reference internal" href="sources.html#metacellswidgets.sources.SourceWidgets" title="metacellswidgets.sources.SourceWidgets">
+<em>SourceWidgets
+</em>
+</a>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>current
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>
+<a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor" title="metacellswidgets.editors.ArgumentsEditor">
+<em>ArgumentsEditor
+</em>
+</a>
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.GroupsGaps.apply">
+
+<span class="sig-name descname">
+<span class="pre">apply
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">source
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="headerlink" href="#metacellswidgets.tweaks.GroupsGaps.apply" title="Link to this definition">
+</a>
+</dt>
+
+<dt class="sig sig-object py">
+
+<span class="sig-name descname">
+<span class="pre">apply
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">source
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+</dt>
+
+<dd>
+<p>Change the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code>, which a form built from the 
+<code class="docutils literal notranslate">
+<span class="pre">source
+</span>
+</code>. A tweak defines this in its class, or implements
+it for each graph type it applies to; for any other graph type, this is an error.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>source
+</strong> (
+<a class="reference internal" href="sources.html#metacellswidgets.sources.SourceWidgets" title="metacellswidgets.sources.SourceWidgets">
+<em>SourceWidgets
+</em>
+</a>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>None
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+
 
 <dl class="py class">
 
@@ -3224,6 +3810,95 @@ it for each graph type it applies to; for any other graph type, this is an error
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.Tweak.is_offered">
+
+<span class="property">
+<span class="k">
+<span class="pre">classmethod
+</span>
+</span>
+<span class="w"> 
+</span>
+</span>
+<span class="sig-name descname">
+<span class="pre">is_offered
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#Tweak.is_offered">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.Tweak.is_offered" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the editor offers the tweak for the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> the form last showed, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> if it showed none yet.
+By default, it is always offered. A tweak which means something only for some graphs of a type (e.g. gaps
+between groups, for graphs with groups) defines this in its class. While a picked tweak isn’t offered, its row
+is hidden, and the form leaves it out; the row comes back when the tweak is offered again.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.Tweak.editor">
 
 <span class="property">
@@ -3461,12 +4136,7 @@ source with
 <span class="pre">current
 </span>
 </code> tweak (if any). The choices are the
-registered tweaks which apply to the graph type; or none. Picking a tweak with arguments shows its editor, which
-gets the 
-<code class="docutils literal notranslate">
-<span class="pre">source
-</span>
-</code> and the 
+registered tweaks which apply to the graph type, and are offered for the 
 <code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
@@ -3474,7 +4144,21 @@ gets the
 <code class="docutils literal notranslate">
 <span class="pre">None
 </span>
-</code> if it showed none yet).
+</code>
+if it showed none yet); or none. Picking a tweak with arguments shows its editor, which gets the 
+<code class="docutils literal notranslate">
+<span class="pre">source
+</span>
+</code> and the
+
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code>. While the picked tweak isn’t offered for the shown graph, the picker isn’t 
+<code class="docutils literal notranslate">
+<span class="pre">is_valid
+</span>
+</code>.
 </p>
 
 <dl class="field-list simple">
