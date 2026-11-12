@@ -54,7 +54,7 @@ def test_defaults() -> None:
     assert mw.GenesHeatmap.graph_type is HeatmapGraph
     assert _list(graph.data.rows.entities.names) == ["A", "B", "C"]
     assert _list(graph.data.columns.entities.names) == ["M1", "M2", "M3"]
-    assert [annotation.colors.title for annotation in graph.data.rows.annotations] == ["lateral"]
+    assert [annotation.colors.title for annotation in graph.data.rows.annotations] == ["is_lateral"]
     assert [annotation.colors.title for annotation in graph.data.columns.annotations] == ["type"]
 
 
@@ -165,5 +165,5 @@ def test_anndata(tmp_path: Path) -> None:
     source = mw.AnnDataWidgets(adata, type_property="cell_type", type_colors_csv=str(type_colors_csv))
     graph = source.genes_heatmap(entries=[mw.OfTypes(types=["T1"])]).graph()
     assert _list(graph.data.columns.entities.names) == ["M1", "M3"]
-    assert [annotation.colors.title for annotation in graph.data.rows.annotations] == ["lateral"]
+    assert [annotation.colors.title for annotation in graph.data.rows.annotations] == ["is_lateral"]
     assert [annotation.colors.title for annotation in graph.data.columns.annotations] == ["type"]
