@@ -195,8 +195,11 @@
     <span class="c1">#: The colors of points, or of an annotation strip.</span>
     <span class="n">COLORS</span> <span class="o">=</span> <span class="s2">"colors"</span>
 
-    <span class="c1">#: Which entries are laid out together, and in what order.</span>
+    <span class="c1">#: Which entries are laid out together.</span>
     <span class="n">GROUPS</span> <span class="o">=</span> <span class="s2">"groups"</span>
+
+    <span class="c1">#: The order the entries are laid out in.</span>
+    <span class="n">ORDER</span> <span class="o">=</span> <span class="s2">"order"</span>
 
     <span class="c1">#: Which entries are shown.</span>
     <span class="n">MASK</span> <span class="o">=</span> <span class="s2">"mask"</span>
@@ -211,7 +214,8 @@
     <span class="n">Slot</span><span class="o">.</span><span class="n">COORDINATES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">COORDINATE</span><span class="p">]),</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">SIZES</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">FIXED_SIZE</span><span class="p">]),</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">COLORS</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">CATEGORICAL</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">BOOLEAN</span><span class="p">]),</span>
-    <span class="n">Slot</span><span class="o">.</span><span class="n">GROUPS</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">CATEGORICAL</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">ARRANGEMENT</span><span class="p">]),</span>
+    <span class="n">Slot</span><span class="o">.</span><span class="n">GROUPS</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">CATEGORICAL</span><span class="p">]),</span>
+    <span class="n">Slot</span><span class="o">.</span><span class="n">ORDER</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">ARRANGEMENT</span><span class="p">]),</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">BOOLEAN</span><span class="p">]),</span>
     <span class="c1"># A coordinate puts no hover line, so it isn't offered as one.</span>
     <span class="n">Slot</span><span class="o">.</span><span class="n">HOVERS</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">([</span><span class="n">Eltype</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">CATEGORICAL</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">BOOLEAN</span><span class="p">,</span> <span class="n">Eltype</span><span class="o">.</span><span class="n">ARRANGEMENT</span><span class="p">]),</span>

@@ -111,7 +111,8 @@ def test_properties_of_full_daf() -> None:
         mw.NCells,
         mw.TotalUMIs,
     ]
-    assert source.properties(axis="metacell", slot=Slot.GROUPS) == [mw.Block, mw.GlobalFlowOrder, mw.Type]
+    assert source.properties(axis="metacell", slot=Slot.GROUPS) == [mw.Block, mw.Type]
+    assert source.properties(axis="metacell", slot=Slot.ORDER) == [mw.GlobalFlowOrder]
     assert source.properties(axis="metacell", slot=Slot.MASK) == [mw.BooleanMask]
     assert source.properties(axis="metacell", slot=Slot.COORDINATES) == [
         mw.GeneExpression,

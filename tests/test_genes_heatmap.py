@@ -101,6 +101,44 @@ def test_hovers_are_new() -> None:
     assert source.genes_heatmap(column_annotations=[], column_hovers=[mw.Type()]).column_hovers == [mw.Type()]
 
 
+def test_groups() -> None:
+    """
+    The columns are grouped by the ``column_groups`` property, and the groups subgrouped by the ``column_subgroups``
+    property, which must differ from it. Left out, they are ungrouped. The editor offers subgroups only while the
+    columns are grouped, and never by the groups' property.
+    """
+    source = mw.DafWidgets(_daf())
+    graph = source.genes_heatmap().graph()
+    assert graph.data.columns.arrangement.groups.vector is None
+    graph = source.genes_heatmap(column_groups=mw.Type(), column_subgroups=mw.Block()).graph()
+    assert graph.data.columns.arrangement.groups.vector is not None
+    assert graph.data.columns.arrangement.subgroups.vector is not None
+    with pytest.raises(ValueError):
+        source.genes_heatmap(column_groups=mw.Type(), column_subgroups=mw.Type())
+
+    form = source.genes_heatmap()
+    _label, groups, _then_by, subgroups, _order_label, order = form.editor().children[1].children
+    assert subgroups.layout.display == "none"
+    groups.value = mw.Type()
+    assert subgroups.layout.display is None
+    assert mw.Type not in subgroups._choices()
+    assert mw.Block in subgroups._choices()
+    assert mw.GlobalFlowOrder not in groups._choices()
+    assert order._choices() == [mw.GlobalFlowOrder]
+
+
+def test_order() -> None:
+    """
+    The columns are ordered by the ``column_order`` property, apart from their grouping. Left out, they aren't.
+    """
+    source = mw.DafWidgets(_daf())
+    graph = source.genes_heatmap().graph()
+    assert graph.data.columns.arrangement.order_by.vector is None
+    graph = source.genes_heatmap(column_groups=mw.Block(), column_order=mw.GlobalFlowOrder()).graph()
+    assert list(graph.data.columns.arrangement.order_by.vector) == [2, 1, 2]
+    assert graph.data.columns.arrangement.groups.vector is not None
+
+
 def test_editor() -> None:
     """
     The editor builds, and an untouched default leaves its argument ``DEFAULT``.

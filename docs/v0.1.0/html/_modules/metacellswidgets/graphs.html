@@ -80,6 +80,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span>
@@ -355,7 +356,7 @@
 
 <div class="viewcode-block" id="GenesHeatmap">
 <a class="viewcode-back" href="../../graphs.html#metacellswidgets.graphs.GenesHeatmap">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">GenesHeatmap</span><span class="p">(</span><span class="n">GraphForm</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GenesHeatmap</span><span class="p">(</span><span class="n">GraphForm</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-instance-attributes</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The expression of the ``genes`` in each of the ``entries`` of the ``axis``, as the fold factor of each gene from</span>
 <span class="sd">    its median across the entries. The rows (the genes) and the columns (the entries) may be annotated by properties.</span>
@@ -368,6 +369,13 @@
 
 <span class="sd">    An annotation also adds a line to the hover of each cell. The ``row_hovers`` and ``column_hovers`` properties add</span>
 <span class="sd">    more lines, without annotating (left out, there are none).</span>
+
+<span class="sd">    The columns may be grouped by the ``column_groups`` property (e.g. the type), and the groups subgrouped by the</span>
+<span class="sd">    ``column_subgroups`` property (e.g. the block), which must differ from it and is used only with it. Grouping keeps</span>
+<span class="sd">    the clustering within each group, and puts gaps between the groups. Left out, the columns are ungrouped.</span>
+
+<span class="sd">    The columns may be ordered by the ``column_order`` property (e.g. the global flow order). The clustered columns are</span>
+<span class="sd">    moved as close to this order as the groups allow. Left out, the clustering alone orders the columns.</span>
 <span class="sd">    """</span>
 
     <span class="n">graph_type</span> <span class="o">=</span> <span class="n">HeatmapGraph</span>
@@ -379,6 +387,9 @@
         <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">genes</span><span class="p">:</span> <span class="n">GeneSelection</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">entries</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">EntryFilter</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">column_groups</span><span class="p">:</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">column_subgroups</span><span class="p">:</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">column_order</span><span class="p">:</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">row_annotations</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Property</span><span class="p">]</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">column_annotations</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Property</span><span class="p">]</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
         <span class="n">row_hovers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Property</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -389,6 +400,15 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">axis</span> <span class="o">=</span> <span class="n">axis</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">genes</span> <span class="o">=</span> <span class="n">genes</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entries</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">entries</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">column_groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">column_subgroups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">column_groups</span><span class="o">.</span><span class="n">has_same_content</span><span class="p">(</span><span class="n">column_subgroups</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the column subgroups </span><span class="si">{</span><span class="n">column_subgroups</span><span class="si">!r}</span><span class="s2"> are the same as the column groups"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">column_groups</span> <span class="o">=</span> <span class="n">column_groups</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">column_subgroups</span> <span class="o">=</span> <span class="n">column_subgroups</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">column_order</span> <span class="o">=</span> <span class="n">column_order</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">row_annotations</span> <span class="o">=</span> <span class="n">row_annotations</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">row_annotations</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">row_annotations</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">column_annotations</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">column_annotations</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">column_annotations</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">column_annotations</span><span class="p">)</span>
@@ -472,6 +492,21 @@
         <span class="n">entries</span><span class="p">:</span> <span class="n">ListEditor</span><span class="p">[</span><span class="n">EntryFilter</span><span class="p">]</span> <span class="o">=</span> <span class="n">ListEditor</span><span class="p">(</span>
             <span class="k">lambda</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilterPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="n">current</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">entries</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Filters"</span>
         <span class="p">)</span>
+        <span class="n">column_groups</span> <span class="o">=</span> <span class="n">PropertyPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">Slot</span><span class="o">.</span><span class="n">GROUPS</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">column_groups</span><span class="p">)</span>
+        <span class="n">groups_shown</span> <span class="o">=</span> <span class="n">ShownProperties</span><span class="p">()</span>
+        <span class="n">column_subgroups</span> <span class="o">=</span> <span class="n">PropertyPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">Slot</span><span class="o">.</span><span class="n">GROUPS</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">column_subgroups</span><span class="p">,</span> <span class="n">shown</span><span class="o">=</span><span class="n">groups_shown</span><span class="p">)</span>
+        <span class="n">groups_shown</span><span class="o">.</span><span class="n">watch</span><span class="p">([</span><span class="n">column_groups</span><span class="p">],</span> <span class="kc">None</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span>
+        <span class="n">subgroups_label</span> <span class="o">=</span> <span class="n">Label</span><span class="p">(</span><span class="s2">"then by"</span><span class="p">)</span>
+
+        <span class="c1"># Subgroups are offered only while the columns are grouped.</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">show_subgroups</span><span class="p">(</span><span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">display</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">column_groups</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"none"</span>
+            <span class="n">subgroups_label</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="n">display</span>
+            <span class="n">column_subgroups</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="n">display</span>
+
+        <span class="n">column_groups</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">show_subgroups</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="n">show_subgroups</span><span class="p">()</span>
+        <span class="n">column_order</span> <span class="o">=</span> <span class="n">PropertyPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">Slot</span><span class="o">.</span><span class="n">ORDER</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">column_order</span><span class="p">)</span>
         <span class="n">row_annotations</span><span class="p">:</span> <span class="n">ListEditor</span><span class="p">[</span><span class="n">Property</span><span class="p">]</span> <span class="o">=</span> <span class="n">ListEditor</span><span class="p">(</span>
             <span class="k">lambda</span> <span class="n">current</span><span class="p">:</span> <span class="n">PropertyPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">Slot</span><span class="o">.</span><span class="n">COLORS</span><span class="p">,</span> <span class="s2">"gene"</span><span class="p">,</span> <span class="n">current</span><span class="p">),</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">row_annotations</span><span class="p">,</span>
@@ -503,6 +538,9 @@
             <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span>
             <span class="n">genes</span><span class="o">=</span><span class="n">genes</span><span class="p">,</span>
             <span class="n">entries</span><span class="o">=</span><span class="n">entries</span><span class="p">,</span>
+            <span class="n">column_groups</span><span class="o">=</span><span class="n">column_groups</span><span class="p">,</span>
+            <span class="n">column_subgroups</span><span class="o">=</span><span class="n">column_subgroups</span><span class="p">,</span>
+            <span class="n">column_order</span><span class="o">=</span><span class="n">column_order</span><span class="p">,</span>
             <span class="n">row_annotations</span><span class="o">=</span><span class="n">row_annotations</span><span class="p">,</span>
             <span class="n">column_annotations</span><span class="o">=</span><span class="n">column_annotations</span><span class="p">,</span>
             <span class="n">row_hovers</span><span class="o">=</span><span class="n">row_hovers</span><span class="p">,</span>
@@ -511,6 +549,16 @@
         <span class="k">return</span> <span class="n">VBox</span><span class="p">(</span>
             <span class="p">[</span>
                 <span class="n">HBox</span><span class="p">([</span><span class="n">Label</span><span class="p">(</span><span class="s2">"Axis"</span><span class="p">),</span> <span class="n">axis</span><span class="p">,</span> <span class="n">Label</span><span class="p">(</span><span class="s2">"Genes"</span><span class="p">),</span> <span class="n">genes</span><span class="p">]),</span>
+                <span class="n">HBox</span><span class="p">(</span>
+                    <span class="p">[</span>
+                        <span class="n">Label</span><span class="p">(</span><span class="s2">"Group columns by"</span><span class="p">),</span>
+                        <span class="n">column_groups</span><span class="p">,</span>
+                        <span class="n">subgroups_label</span><span class="p">,</span>
+                        <span class="n">column_subgroups</span><span class="p">,</span>
+                        <span class="n">Label</span><span class="p">(</span><span class="s2">"Order columns by"</span><span class="p">),</span>
+                        <span class="n">column_order</span><span class="p">,</span>
+                    <span class="p">]</span>
+                <span class="p">),</span>
                 <span class="n">entries</span><span class="p">,</span>
                 <span class="n">row_annotations</span><span class="p">,</span>
                 <span class="n">column_annotations</span><span class="p">,</span>
@@ -529,6 +577,12 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">rows_annotations_colors_vector_fields</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">add_rows_annotation</span><span class="p">()),</span> <span class="s2">"gene"</span>
             <span class="p">)</span>
         <span class="n">axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shown_axis</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">column_groups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">column_groups</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">columns_groups_vector_data_fields</span><span class="p">(),</span> <span class="n">axis</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">column_subgroups</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">column_subgroups</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">columns_subgroups_vector_data_fields</span><span class="p">(),</span> <span class="n">axis</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">column_order</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">column_order</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">columns_order_by_vector_data_fields</span><span class="p">(),</span> <span class="n">axis</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">column_property</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_column_annotations</span><span class="p">():</span>
             <span class="n">column_property</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">columns_annotations_colors_vector_fields</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">add_columns_annotation</span><span class="p">()),</span> <span class="n">axis</span>

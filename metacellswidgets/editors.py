@@ -1232,14 +1232,18 @@ class ShownProperties(traitlets.HasTraits):
         self._hovers: ListEditor[Property] | None = None
 
     def watch(
-        self, editors: Sequence[ArgumentsEditor], hovers: ListEditor[Property], axis: AxisPicker | None = None
+        self,
+        editors: Sequence[ArgumentsEditor],
+        hovers: ListEditor[Property] | None,
+        axis: AxisPicker | None = None,
     ) -> None:
         """
-        Observe the ``editors``, the ``hovers`` list, and the ``axis`` (if any).
+        Observe the ``editors``, the ``hovers`` list (if any), and the ``axis`` (if any). With no list, this serves a
+        single picker which mustn't repeat what the ``editors`` show (e.g., subgroups which mustn't be the groups).
         """
         self._editors = list(editors)
         self._hovers = hovers
-        for editor in [*self._editors, hovers]:
+        for editor in [*self._editors, *([] if hovers is None else [hovers])]:
             editor.observe(self._on_change, names="value")
         if axis is not None:
             axis.observe(self._on_change, names="axis")

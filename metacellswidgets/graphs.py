@@ -7,6 +7,7 @@ which each kind implements in its own module (see :py:func:`~metacellswidgets.co
 
 from typing import Any
 from typing import Callable
+from typing import Dict
 from typing import List
 from typing import Sequence
 from typing import Tuple
@@ -259,7 +260,7 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
             graph.data.selection = _selection_data(self.selected_box, self.selected_lasso)
 
 
-class GenesHeatmap(GraphForm):
+class GenesHeatmap(GraphForm):  # pylint: disable=too-many-instance-attributes
     """
     The expression of the ``genes`` in each of the ``entries`` of the ``axis``, as the fold factor of each gene from
     its median across the entries. The rows (the genes) and the columns (the entries) may be annotated by properties.
@@ -272,6 +273,13 @@ class GenesHeatmap(GraphForm):
 
     An annotation also adds a line to the hover of each cell. The ``row_hovers`` and ``column_hovers`` properties add
     more lines, without annotating (left out, there are none).
+
+    The columns may be grouped by the ``column_groups`` property (e.g. the type), and the groups subgrouped by the
+    ``column_subgroups`` property (e.g. the block), which must differ from it and is used only with it. Grouping keeps
+    the clustering within each group, and puts gaps between the groups. Left out, the columns are ungrouped.
+
+    The columns may be ordered by the ``column_order`` property (e.g. the global flow order). The clustered columns are
+    moved as close to this order as the groups allow. Left out, the clustering alone orders the columns.
     """
 
     graph_type = HeatmapGraph
@@ -283,6 +291,9 @@ class GenesHeatmap(GraphForm):
         axis: str | DefaultValue = DEFAULT,
         genes: GeneSelection | DefaultValue = DEFAULT,
         entries: Sequence[EntryFilter] | None = None,
+        column_groups: Property | None = None,
+        column_subgroups: Property | None = None,
+        column_order: Property | None = None,
         row_annotations: Sequence[Property] | DefaultValue = DEFAULT,
         column_annotations: Sequence[Property] | DefaultValue = DEFAULT,
         row_hovers: Sequence[Property] | None = None,
@@ -293,6 +304,15 @@ class GenesHeatmap(GraphForm):
         self.axis = axis
         self.genes = genes
         self.entries = None if entries is None else list(entries)
+        if (
+            column_groups is not None
+            and column_subgroups is not None
+            and column_groups.has_same_content(column_subgroups)
+        ):
+            raise ValueError(f"the column subgroups {column_subgroups!r} are the same as the column groups")
+        self.column_groups = column_groups
+        self.column_subgroups = column_subgroups
+        self.column_order = column_order
         self.row_annotations = row_annotations if isinstance(row_annotations, DefaultValue) else list(row_annotations)
         self.column_annotations = (
             column_annotations if isinstance(column_annotations, DefaultValue) else list(column_annotations)
@@ -359,6 +379,21 @@ class GenesHeatmap(GraphForm):
         entries: ListEditor[EntryFilter] = ListEditor(
             lambda current: EntryFilterPicker(self.source, axis, current), self.entries, title="Filters"
         )
+        column_groups = PropertyPicker(self.source, Slot.GROUPS, axis, self.column_groups)
+        groups_shown = ShownProperties()
+        column_subgroups = PropertyPicker(self.source, Slot.GROUPS, axis, self.column_subgroups, shown=groups_shown)
+        groups_shown.watch([column_groups], None, axis)
+        subgroups_label = Label("then by")
+
+        # Subgroups are offered only while the columns are grouped.
+        def show_subgroups(_change: Dict | None = None) -> None:
+            display = None if column_groups.value is not None else "none"
+            subgroups_label.layout.display = display
+            column_subgroups.layout.display = display
+
+        column_groups.observe(show_subgroups, names="value")
+        show_subgroups()
+        column_order = PropertyPicker(self.source, Slot.ORDER, axis, self.column_order)
         row_annotations: ListEditor[Property] = ListEditor(
             lambda current: PropertyPicker(self.source, Slot.COLORS, "gene", current),
             self.row_annotations,
@@ -390,6 +425,9 @@ class GenesHeatmap(GraphForm):
             axis=axis,
             genes=genes,
             entries=entries,
+            column_groups=column_groups,
+            column_subgroups=column_subgroups,
+            column_order=column_order,
             row_annotations=row_annotations,
             column_annotations=column_annotations,
             row_hovers=row_hovers,
@@ -398,6 +436,16 @@ class GenesHeatmap(GraphForm):
         return VBox(
             [
                 HBox([Label("Axis"), axis, Label("Genes"), genes]),
+                HBox(
+                    [
+                        Label("Group columns by"),
+                        column_groups,
+                        subgroups_label,
+                        column_subgroups,
+                        Label("Order columns by"),
+                        column_order,
+                    ]
+                ),
                 entries,
                 row_annotations,
                 column_annotations,
@@ -413,6 +461,12 @@ class GenesHeatmap(GraphForm):
                 self.source, graph.rows_annotations_colors_vector_fields(graph.add_rows_annotation()), "gene"
             )
         axis = self.shown_axis()
+        if self.column_groups is not None:
+            self.column_groups.fill(self.source, graph.columns_groups_vector_data_fields(), axis)
+            if self.column_subgroups is not None:
+                self.column_subgroups.fill(self.source, graph.columns_subgroups_vector_data_fields(), axis)
+        if self.column_order is not None:
+            self.column_order.fill(self.source, graph.columns_order_by_vector_data_fields(), axis)
         for column_property in self._column_annotations():
             column_property.fill(
                 self.source, graph.columns_annotations_colors_vector_fields(graph.add_columns_annotation()), axis

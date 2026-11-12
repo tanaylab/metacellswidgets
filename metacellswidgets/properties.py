@@ -114,8 +114,11 @@ class Slot(Enum):
     #: The colors of points, or of an annotation strip.
     COLORS = "colors"
 
-    #: Which entries are laid out together, and in what order.
+    #: Which entries are laid out together.
     GROUPS = "groups"
+
+    #: The order the entries are laid out in.
+    ORDER = "order"
 
     #: Which entries are shown.
     MASK = "mask"
@@ -129,7 +132,8 @@ _SLOT_ELTYPES: Mapping[Slot, FrozenSet[Eltype]] = {
     Slot.COORDINATES: frozenset([Eltype.NUMBER, Eltype.COORDINATE]),
     Slot.SIZES: frozenset([Eltype.NUMBER, Eltype.FIXED_SIZE]),
     Slot.COLORS: frozenset([Eltype.NUMBER, Eltype.CATEGORICAL, Eltype.BOOLEAN]),
-    Slot.GROUPS: frozenset([Eltype.CATEGORICAL, Eltype.ARRANGEMENT]),
+    Slot.GROUPS: frozenset([Eltype.CATEGORICAL]),
+    Slot.ORDER: frozenset([Eltype.ARRANGEMENT]),
     Slot.MASK: frozenset([Eltype.BOOLEAN]),
     # A coordinate puts no hover line, so it isn't offered as one.
     Slot.HOVERS: frozenset([Eltype.NUMBER, Eltype.CATEGORICAL, Eltype.BOOLEAN, Eltype.ARRANGEMENT]),

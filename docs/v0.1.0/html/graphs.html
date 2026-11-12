@@ -1796,6 +1796,48 @@ offers; for any other, the graph does not exist.
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">column_groups
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">None
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">column_subgroups
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">None
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">column_order
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">None
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">row_annotations
 </span>
 </span>
@@ -1950,6 +1992,27 @@ and
 more lines, without annotating (left out, there are none).
 </p>
 
+<p>The columns may be grouped by the 
+<code class="docutils literal notranslate">
+<span class="pre">column_groups
+</span>
+</code> property (e.g. the type), and the groups subgrouped by the
+
+<code class="docutils literal notranslate">
+<span class="pre">column_subgroups
+</span>
+</code> property (e.g. the block), which must differ from it and is used only with it. Grouping keeps
+the clustering within each group, and puts gaps between the groups. Left out, the columns are ungrouped.
+</p>
+
+<p>The columns may be ordered by the 
+<code class="docutils literal notranslate">
+<span class="pre">column_order
+</span>
+</code> property (e.g. the global flow order). The clustered columns are
+moved as close to this order as the groups allow. Left out, the clustering alone orders the columns.
+</p>
+
 <dl class="field-list simple">
 
 <dt class="field-odd">Parameters
@@ -2014,6 +2077,51 @@ more lines, without annotating (left out, there are none).
 <em>] 
 </em>
 <em>| 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>column_groups
+</strong> (
+<a class="reference internal" href="properties.html#metacellswidgets.properties.Property" title="metacellswidgets.properties.Property">
+<em>Property
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>column_subgroups
+</strong> (
+<a class="reference internal" href="properties.html#metacellswidgets.properties.Property" title="metacellswidgets.properties.Property">
+<em>Property
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>column_order
+</strong> (
+<a class="reference internal" href="properties.html#metacellswidgets.properties.Property" title="metacellswidgets.properties.Property">
+<em>Property
+</em>
+</a>
+<em> | 
 </em>
 <em>None
 </em>)
