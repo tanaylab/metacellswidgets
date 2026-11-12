@@ -7,7 +7,6 @@ from typing import List
 
 import pytest
 import somegraphspy as sg
-from ipywidgets import FloatText  # type: ignore
 from ipywidgets import IntText  # type: ignore
 from ipywidgets import Widget  # type: ignore
 
@@ -305,8 +304,8 @@ def test_groups_gaps() -> None:
     source = mw.DafWidgets(_full_daf())
     heatmap = sg.heatmap_graph()
     columns = heatmap.configuration.columns
-    mw.GroupsGaps(groups=2, subgroups=1, total_fraction=0.1).apply(heatmap, source)
-    assert (columns.groups_gap, columns.subgroups_gap, columns.total_gaps_fraction) == (2, 0, 0.1)
+    mw.GroupsGaps(groups=2, subgroups=1).apply(heatmap, source)
+    assert (columns.groups_gap, columns.subgroups_gap) == (2, 0)
     heatmap.data.columns.arrangement.subgroups.vector = ["P", "Q"]
     mw.GroupsGaps(subgroups=1).apply(heatmap, source)
     assert columns.subgroups_gap == 1
@@ -316,28 +315,26 @@ def test_groups_gaps() -> None:
 
 def test_groups_gaps_editor() -> None:
     """
-    New groups gaps show the defaults of a heatmap side: a number of entries for each gap, and a fraction for their
-    total, each marked as the default. The subgroups gap shows only while the columns have subgroups. A gap changed to
-    0 (no gap) is given; a number changed back to its default is the default again.
+    New groups gaps show the defaults of a heatmap side, a number of pixels for each gap, each marked as the default.
+    The subgroups gap shows only while the columns have subgroups. A gap changed to 0 (no gap) is given; a number
+    changed back to its default is the default again.
     """
     source = mw.DafWidgets(_full_daf())
     heatmap = sg.heatmap_graph()
     editor = mw.GroupsGaps.editor(source, heatmap, None)
     assert editor.value == mw.GroupsGaps()
-    groups_label, groups_number, subgroups_label, subgroups_number, total_label, total_number = editor.children
-    assert groups_label.value == '<span title="default: 1">Groups</span>'
-    assert total_label.value == '<span title="default: 0.05">Total fraction</span>'
-    assert isinstance(groups_number, IntText) and isinstance(total_number, FloatText)
+    groups_label, groups_number, subgroups_label, subgroups_number = editor.children
+    assert groups_label.value == '<span title="default: 5">Groups</span>'
+    assert isinstance(groups_number, IntText)
     assert subgroups_number.value == 0 and subgroups_number.layout.border == "1px dotted black"
     assert subgroups_label.layout.display == "none" and subgroups_number.layout.display == "none"
     heatmap.data.columns.arrangement.subgroups.vector = ["P", "Q"]
     editor.update_graph(heatmap)
     assert subgroups_label.layout.display is None and subgroups_number.layout.display is None
     groups_number.value = 0
-    total_number.value = 0.1
-    assert editor.value == mw.GroupsGaps(groups=0, total_fraction=0.1)
-    total_number.value = 0.05
     assert editor.value == mw.GroupsGaps(groups=0)
+    groups_number.value = 5
+    assert editor.value == mw.GroupsGaps()
     gaps = mw.GroupsGaps(subgroups=2)
     assert mw.GroupsGaps.editor(source, sg.heatmap_graph(), gaps).value == gaps
 

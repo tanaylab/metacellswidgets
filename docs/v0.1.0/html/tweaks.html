@@ -1115,20 +1115,6 @@ subtypes. The editor offers the tweak only for graphs of these types:
 <span class="pre">Ellipsis
 </span>
 </span>
-</em>, 
-<em class="sig-param">
-<span class="n">
-<span class="pre">total_fraction
-</span>
-</span>
-<span class="o">
-<span class="pre">=
-</span>
-</span>
-<span class="default_value">
-<span class="pre">Ellipsis
-</span>
-</span>
 </em>
 <span class="sig-paren">)
 </span>
@@ -1143,13 +1129,8 @@ subtypes. The editor offers the tweak only for graphs of these types:
 </dt>
 
 <dd>
-<p>Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in entries (0 is no gap).
-All the gaps are then widened together, keeping their ratio, until they take the 
-<code class="docutils literal notranslate">
-<span class="pre">total_fraction
-</span>
-</code> of the axis (0
-uses them as given). A value which is 
+<p>Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in pixels (0 is no gap).
+A value which is 
 <code class="docutils literal notranslate">
 <span class="pre">DEFAULT
 </span>
@@ -1157,13 +1138,13 @@ uses them as given). A value which is
 <code class="docutils literal notranslate">
 <span class="pre">subgroups
 </span>
-</code> gap applies only
-while the columns have subgroups. The editor offers this only while the columns are grouped, and shows the
-
+</code> gap applies only while the columns have
+subgroups. The editor offers this only while the columns are grouped, and shows the 
 <code class="docutils literal notranslate">
 <span class="pre">subgroups
 </span>
-</code> gap only while they are subgrouped.
+</code> gap only while
+they are subgrouped.
 </p>
 
 <dl class="field-list simple">
@@ -1194,19 +1175,6 @@ while the columns have subgroups. The editor offers this only while the columns 
 <strong>subgroups
 </strong> (
 <em>int
-</em>
-<em> | 
-</em>
-<em>EllipsisType
-</em>)
-</p>
-</li>
-
-<li>
-<p>
-<strong>total_fraction
-</strong> (
-<em>float
 </em>
 <em> | 
 </em>

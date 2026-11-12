@@ -72,7 +72,6 @@ from dafpy.julia_import import DefaultValue
 from ipywidgets import HTML  # type: ignore
 from ipywidgets import BoundedIntText  # type: ignore
 from ipywidgets import Checkbox  # type: ignore
-from ipywidgets import FloatText  # type: ignore
 from ipywidgets import HBox  # type: ignore
 from ipywidgets import IntText  # type: ignore
 from ipywidgets import Label  # type: ignore
@@ -456,24 +455,20 @@ _MARGINS_SIDES = ("left", "bottom", "right", "top")
 
 
 class _NumbersEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
-    # The editor of a tweak whose arguments are numbers (such as a ``Margins``): a number for each argument, in the order
+    # The editor of a tweak whose arguments are integers (such as a ``Margins``): a number for each argument, in the order
     # of the ``default_per_name``, which shows the default while the argument is ``DEFAULT``. A number which is the
-    # default is ``DEFAULT``. The tooltips give the default. An argument whose default is an ``int`` is edited as an
-    # ``int``, and any other as a ``float``.
+    # default is ``DEFAULT``. The tooltips give the default.
 
-    def __init__(self, tweak_class: Type[Tweak], current: Tweak, default_per_name: Dict[str, int | float]) -> None:
+    def __init__(self, tweak_class: Type[Tweak], current: Tweak, default_per_name: Dict[str, int]) -> None:
         super().__init__()
         self._tweak_class = tweak_class
         self._default_per_name = default_per_name
-        self._number_per_name: Dict[str, IntText | FloatText] = {}
+        self._number_per_name: Dict[str, IntText] = {}
         self._label_per_name: Dict[str, HTML] = {}
         children: List[Widget] = []
         for name, default in default_per_name.items():
             value = getattr(current, name)
-            number_type = IntText if isinstance(default, int) else FloatText
-            number = number_type(
-                value=default if isinstance(value, DefaultValue) else value, layout=Layout(width="6em")
-            )
+            number = IntText(value=default if isinstance(value, DefaultValue) else value, layout=Layout(width="6em"))
             number.observe(self._on_change, names="value")
             self._number_per_name[name] = number
             # The frontend shows no tooltip of a ``Label`` or of an ``IntText``, only an HTML ``title``, so the label
@@ -496,11 +491,10 @@ class _NumbersEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abs
         self._update_value()
 
     def _update_value(self) -> None:
-        values: Dict[str, int | float | DefaultValue] = {}
+        values: Dict[str, int | DefaultValue] = {}
         for name, number in self._number_per_name.items():
-            default = self._default_per_name[name]
-            number_value = type(default)(number.value)
-            is_default = number_value == default
+            number_value = int(number.value)
+            is_default = number_value == self._default_per_name[name]
             _mark_default(number, is_default)
             values[name] = DEFAULT if is_default else number_value
         self.value = self._tweak_class(**values)
@@ -625,22 +619,15 @@ class _TicksAnglesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors
 @tweak
 class GroupsGaps(Tweak):
     """
-    Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in entries (0 is no gap).
-    All the gaps are then widened together, keeping their ratio, until they take the ``total_fraction`` of the axis (0
-    uses them as given). A value which is ``DEFAULT`` is left as the graph has it. The ``subgroups`` gap applies only
-    while the columns have subgroups. The editor offers this only while the columns are grouped, and shows the
-    ``subgroups`` gap only while they are subgrouped.
+    Set the gaps between the groups of the columns of a heatmap, and between their subgroups, in pixels (0 is no gap).
+    A value which is ``DEFAULT`` is left as the graph has it. The ``subgroups`` gap applies only while the columns have
+    subgroups. The editor offers this only while the columns are grouped, and shows the ``subgroups`` gap only while
+    they are subgrouped.
     """
 
-    def __init__(
-        self,
-        groups: int | DefaultValue = DEFAULT,
-        subgroups: int | DefaultValue = DEFAULT,
-        total_fraction: float | DefaultValue = DEFAULT,
-    ) -> None:
+    def __init__(self, groups: int | DefaultValue = DEFAULT, subgroups: int | DefaultValue = DEFAULT) -> None:
         self.groups = groups
         self.subgroups = subgroups
-        self.total_fraction = total_fraction
 
     @classmethod
     def is_offered(cls, graph: Graph | None) -> bool:
@@ -658,19 +645,15 @@ class GroupsGaps(Tweak):
 
 
 class _GroupsGapsEditor(_NumbersEditor):  # pylint: disable=too-many-ancestors,abstract-method
-    # The editor of a ``GroupsGaps``: a number for each gap and for their total fraction, which shows the default of a
-    # heatmap side. It shows the subgroups gap only while the shown graph's columns have subgroups.
+    # The editor of a ``GroupsGaps``: a number for each gap, which shows the default of a heatmap side. It shows the
+    # subgroups gap only while the shown graph's columns have subgroups.
 
     def __init__(self, graph: Graph | None, current: GroupsGaps) -> None:
         default_side = HeatmapSideConfiguration()
         super().__init__(
             GroupsGaps,
             current,
-            {
-                "groups": default_side.groups_gap,
-                "subgroups": default_side.subgroups_gap,
-                "total_fraction": default_side.total_gaps_fraction,
-            },
+            {"groups": default_side.groups_gap, "subgroups": default_side.subgroups_gap},
         )
         self.update_graph(graph)
 
@@ -693,8 +676,6 @@ def _heatmap_groups_gaps(
     # A subgroups gap without subgroups is an error, so it waits until the columns have them.
     if not isinstance(self.subgroups, DefaultValue) and graph.data.columns.arrangement.subgroups.vector is not None:
         columns.subgroups_gap = self.subgroups
-    if not isinstance(self.total_fraction, DefaultValue):
-        columns.total_gaps_fraction = self.total_fraction
 
 
 @tweak
