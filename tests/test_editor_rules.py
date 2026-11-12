@@ -4,9 +4,9 @@ Test that every editor follows the rules of showing values and their defaults.
 Every value field (a dropdown, a combo box, a number or a text) has a dotted border while it shows its default, and a
 solid one otherwise. Its label is a widget of its own, so the field has no ``description``. A Boolean is a dropdown, so
 there is no checkbox, other than the one of each number of a ``Size`` or a ``TicksAngles`` tweak, whose default isn't a
-number, and the one of an optional fraction, which may be ``None``. There are no "Reset to default" buttons, since changing a value back to its default is how to return to it. A
-dropdown is as wide as its options, a combobox as its labels need (in ``ch``), and a text or number field has a fixed
-width, so none takes the default width.
+number, and the one of an optional fraction, which may be ``None``. There are no "Reset to default" buttons, since
+changing a value back to its default is how to return to it. A dropdown is as wide as its options, a combobox as its
+labels need (in ``ch``), and a text or number field has a fixed width, so none takes the default width.
 """
 
 from pathlib import Path

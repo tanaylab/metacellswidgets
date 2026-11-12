@@ -98,6 +98,7 @@ if TYPE_CHECKING:
     from .sources import SourceWidgets
 
 __all__: List[str] = [
+    "Dendograms",
     "GroupsGaps",
     "Legends",
     "Margins",
@@ -676,6 +677,46 @@ def _heatmap_groups_gaps(
     # A subgroups gap without subgroups is an error, so it waits until the columns have them.
     if not isinstance(self.subgroups, DefaultValue) and graph.data.columns.arrangement.subgroups.vector is not None:
         columns.subgroups_gap = self.subgroups
+
+
+@tweak
+class Dendograms(Tweak):
+    """
+    Show the dendograms of the rows and of the columns of a heatmap, as wide (for the rows) or as tall (for the columns)
+    as the ``rows_size`` and the ``columns_size``, in pixels (0 is no dendogram). A size which is ``DEFAULT`` is left as
+    the graph has it.
+    """
+
+    def __init__(self, rows_size: int | DefaultValue = DEFAULT, columns_size: int | DefaultValue = DEFAULT) -> None:
+        self.rows_size = rows_size
+        self.columns_size = columns_size
+
+    @classmethod
+    def editor(
+        cls,
+        source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph: Graph | None,  # pylint: disable=unused-argument
+        current: Tweak | None,
+    ) -> ArgumentsEditor:
+        assert current is None or isinstance(current, Dendograms)
+        default_side = HeatmapSideConfiguration()
+        return _NumbersEditor(
+            Dendograms,
+            Dendograms() if current is None else current,
+            {"rows_size": default_side.dendogram_size, "columns_size": default_side.dendogram_size},
+        )
+
+
+@implements(Dendograms.apply, HeatmapGraph)
+def _heatmap_dendograms(
+    self: Dendograms,
+    graph: HeatmapGraph,
+    source: "SourceWidgets",  # pylint: disable=unused-argument
+) -> None:
+    if not isinstance(self.rows_size, DefaultValue):
+        graph.configuration.rows.dendogram_size = self.rows_size
+    if not isinstance(self.columns_size, DefaultValue):
+        graph.configuration.columns.dendogram_size = self.columns_size
 
 
 @tweak

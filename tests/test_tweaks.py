@@ -339,6 +339,43 @@ def test_groups_gaps_editor() -> None:
     assert mw.GroupsGaps.editor(source, sg.heatmap_graph(), gaps).value == gaps
 
 
+def test_dendograms() -> None:
+    """
+    Dendograms set the size of the dendogram of each side of a heatmap which they give, and leave the other side as the
+    graph has it.
+    """
+    source = mw.DafWidgets(_full_daf())
+    heatmap = sg.heatmap_graph()
+    mw.Dendograms(columns_size=40).apply(heatmap, source)
+    assert heatmap.configuration.rows.dendogram_size == 0
+    assert heatmap.configuration.columns.dendogram_size == 40
+    assert not mw.Dendograms.applies_to(sg.PointsGraph)
+    assert mw.Dendograms(rows_size=80).code("mw.Dendograms") == "mw.Dendograms(rows_size=80)"
+
+
+def test_dendograms_editor() -> None:
+    """
+    New dendograms show the default of a heatmap side, 0 pixels (no dendogram), marked as the default. A size changed to
+    another number is given; changed back to 0, it is the default again.
+    """
+    source = mw.DafWidgets(_full_daf())
+    heatmap = sg.heatmap_graph()
+    editor = mw.Dendograms.editor(source, heatmap, None)
+    assert editor.value == mw.Dendograms()
+    rows_label, rows_number, columns_label, columns_number = editor.children
+    assert rows_label.value == '<span title="default: 0">Rows size</span>'
+    assert columns_label.value == '<span title="default: 0">Columns size</span>'
+    assert isinstance(rows_number, IntText)
+    assert columns_number.value == 0 and columns_number.layout.border == "1px dotted black"
+    rows_number.value = 60
+    assert editor.value == mw.Dendograms(rows_size=60)
+    assert rows_number.layout.border == "1px solid black"
+    rows_number.value = 0
+    assert editor.value == mw.Dendograms()
+    dendograms = mw.Dendograms(columns_size=50)
+    assert mw.Dendograms.editor(source, heatmap, dendograms).value == dendograms
+
+
 def test_groups_gaps_offered() -> None:
     """
     Groups gaps are offered only while the columns of the shown heatmap are grouped, or before any graph was shown. A
