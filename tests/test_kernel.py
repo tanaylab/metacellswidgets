@@ -618,6 +618,26 @@ def test_menu_switches_the_graph(kernel: Tuple[Any, Any]) -> None:
     assert _rewritten_text(client, message_id) == ("form = mw.DafWidgets(daf).genes_heatmap()\nform")
 
 
+def test_pausing_without_a_graph_shows_the_menu(kernel: Tuple[Any, Any]) -> None:
+    """
+    Running another cell while a form's editor has no graph chosen in its menu rewrites the form call into the menu of
+    the same receiver, dropping the edit call and keeping the format. Its value is a ``Paused``.
+    """
+    _, client = kernel
+    _execute(client, _DAF_SETUP)
+
+    cell = "mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene='B').edit().fig\n"
+    message_id = _execute_cell(client, cell, "unchosen-cell")
+    menu = _opened_widgets(client, _is_graph_menu, 1)[0]
+    time.sleep(1)
+    _choose(client, menu, "Choose...")
+    time.sleep(2)
+    other_id = _execute_cell(client, "print('other cell')\n", "other-cell")
+    assert _rewritten_text(client, message_id) == "mw.DafWidgets(daf).menu().fig"
+    assert _outputs(client, other_id, timeout=120).strip() == "other cell"
+    assert _execute(client, "print(type(_).__name__)\n").strip() == "Paused"
+
+
 def _is_show_legends(state: Dict[str, Any]) -> bool:
     # Whether the widget state is of the dropdown of a legends tweak ("Show legends" or "Hide legends").
     labels = state.get("_options_labels") or [""]

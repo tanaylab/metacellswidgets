@@ -490,8 +490,9 @@
         <span class="c1"># "Cancel" is clicked instead, leave the cell as it is, restore the arguments (the editor changes them in place),</span>
         <span class="c1"># and return ``None``. Either way, record the run for the "Edit" button of the graph shown after it. If another</span>
         <span class="c1"># cell is run, rewrite the cell to continue editing, and return the form (so its graph is shown), or a ``Paused``</span>
-        <span class="c1"># if its arguments are incomplete. If the cell itself is run again, return a ``Paused``, so nothing more is</span>
-        <span class="c1"># computed for this run, whose output the notebook no longer shows.</span>
+        <span class="c1"># if its arguments are incomplete. If no graph is chosen in the editor's menu then, rewrite the form's call into</span>
+        <span class="c1"># the kind's menu, and return a ``Paused``. If the cell itself is run again, return a ``Paused``, so nothing more</span>
+        <span class="c1"># is computed for this run, whose output the notebook no longer shows.</span>
         <span class="k">global</span> <span class="n">_EDITED_CELL</span>  <span class="c1"># pylint: disable=global-statement</span>
         <span class="n">call_site</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_site</span>
         <span class="n">_check_cell_rewrite</span><span class="p">(</span><span class="n">call_site</span><span class="p">,</span> <span class="n">edit_site</span><span class="p">)</span>
@@ -511,8 +512,20 @@
                 <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
             <span class="n">_EDITED_CELL</span> <span class="o">=</span> <span class="n">_EditedCell</span><span class="p">(</span><span class="n">cell_token</span><span class="o">=</span><span class="n">_current_cell_token</span><span class="p">(),</span> <span class="n">form</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">edit_text</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">assert</span> <span class="n">form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">shell</span> <span class="o">=</span> <span class="n">get_ipython</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># No graph was chosen in the editor's menu, which can only be paused, so the cell continues as the menu.</span>
+            <span class="k">assert</span> <span class="n">ending</span> <span class="ow">is</span> <span class="n">_EditEnding</span><span class="o">.</span><span class="n">PAUSED</span>
+            <span class="n">menu_text</span> <span class="o">=</span> <span class="n">_rewritten_cell</span><span class="p">(</span>
+                <span class="n">source</span><span class="p">,</span>
+                <span class="n">form_position</span><span class="o">=</span><span class="n">call_site</span><span class="o">.</span><span class="n">position</span><span class="p">,</span>
+                <span class="n">form_keywords</span><span class="o">=</span><span class="p">{},</span>
+                <span class="n">edit_position</span><span class="o">=</span><span class="n">edit_site</span><span class="o">.</span><span class="n">position</span><span class="p">,</span>
+                <span class="n">form_method</span><span class="o">=</span><span class="n">_menu_method_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">),</span>
+                <span class="n">namespace</span><span class="o">=</span><span class="n">shell</span><span class="o">.</span><span class="n">user_ns</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">shell</span><span class="o">.</span><span class="n">set_next_input</span><span class="p">(</span><span class="n">menu_text</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">Paused</span><span class="p">()</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">rewritten</span><span class="p">(</span><span class="n">is_edit_kept</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">_rewritten_cell</span><span class="p">(</span>
@@ -1029,6 +1042,15 @@
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">_GraphMenu</span><span class="p">):</span>
                 <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">tree</span>
     <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_menu_method_name</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="c1"># The name of the method by which the kind of the ``source`` offers its menu (see ``graph_menu``).</span>
+    <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="nb">type</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="vm">__mro__</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kind</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">_GraphMenu</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">name</span>
+    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no menu is offered by: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_written_arguments</span><span class="p">(</span><span class="n">form</span><span class="p">:</span> <span class="n">GraphForm</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>

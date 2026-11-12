@@ -385,8 +385,9 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         # "Cancel" is clicked instead, leave the cell as it is, restore the arguments (the editor changes them in place),
         # and return ``None``. Either way, record the run for the "Edit" button of the graph shown after it. If another
         # cell is run, rewrite the cell to continue editing, and return the form (so its graph is shown), or a ``Paused``
-        # if its arguments are incomplete. If the cell itself is run again, return a ``Paused``, so nothing more is
-        # computed for this run, whose output the notebook no longer shows.
+        # if its arguments are incomplete. If no graph is chosen in the editor's menu then, rewrite the form's call into
+        # the kind's menu, and return a ``Paused``. If the cell itself is run again, return a ``Paused``, so nothing more
+        # is computed for this run, whose output the notebook no longer shows.
         global _EDITED_CELL  # pylint: disable=global-statement
         call_site = self._call_site
         _check_cell_rewrite(call_site, edit_site)
@@ -406,8 +407,20 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
                 setattr(self, name, value)
             _EDITED_CELL = _EditedCell(cell_token=_current_cell_token(), form=self, text=source, edit_text=source)
             return None
-        assert form is not None
         shell = get_ipython()
+        if form is None:
+            # No graph was chosen in the editor's menu, which can only be paused, so the cell continues as the menu.
+            assert ending is _EditEnding.PAUSED
+            menu_text = _rewritten_cell(
+                source,
+                form_position=call_site.position,
+                form_keywords={},
+                edit_position=edit_site.position,
+                form_method=_menu_method_name(self.source),
+                namespace=shell.user_ns,
+            )
+            shell.set_next_input(menu_text, replace=True)
+            return Paused()
 
         def rewritten(is_edit_kept: bool) -> str:
             return _rewritten_cell(
@@ -899,6 +912,15 @@ def _kind_tree(source: SourceWidgets) -> Branch | None:
             if isinstance(value, _GraphMenu):
                 return value.tree
     return None
+
+
+def _menu_method_name(source: SourceWidgets) -> str:
+    # The name of the method by which the kind of the ``source`` offers its menu (see ``graph_menu``).
+    for kind in type(source).__mro__:
+        for name, value in kind.__dict__.items():
+            if isinstance(value, _GraphMenu):
+                return name
+    raise TypeError(f"no menu is offered by: {type(source).__name__}")
 
 
 def _written_arguments(form: GraphForm) -> Dict[str, Any]:
