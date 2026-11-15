@@ -218,7 +218,13 @@ def test_size_editor() -> None:
     editor = mw.Size.editor(source, graph, None)
     assert editor.value == mw.Size(width=sizes.figure.width, height=sizes.figure.height)
     width_label, width_mode, width_field, height_label, _height_mode, height_field = editor.children
-    assert (width_label.value, height_label.value) == ("Width", "Height")
+    assert width_label.value == (
+        f'<span title="data width: {sizes.data.width}&#10;figure width: {sizes.figure.width}">Width</span>'  # NOT F-STRING
+    )
+    assert height_label.value == (
+        f'<span title="data height: {sizes.data.height}&#10;figure height: {sizes.figure.height}">Height</span>'  # NOT F-STRING
+    )
+    assert mw.Size.editor(source, None, None).children[0].value == "<span>Width</span>"
     assert width_mode._dropdown.options == ("auto (default)", "figure", "data")
     width_number = width_field.children[0]
     assert width_number.layout.border == "1px solid black"

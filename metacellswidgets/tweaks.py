@@ -407,26 +407,29 @@ def _size_starts(graph: Graph | None, dimension: str) -> Dict[str, int]:
 
 
 class _SizeDimension:
-    # The label, the dropdown and the field of a dimension of a ``Size``. The dropdown picks the way the dimension is
+    # The label, the dropdown and the field of the ``dimension`` (``"width"`` or ``"height"``) of a ``Size``. The label's
+    # hover gives the shown graph's data and figure sizes in the dimension. The dropdown picks the way the dimension is
     # given ("auto", "figure" or "data"). While it is given, the field is the number. Otherwise, the field is a disabled
     # text marked as the default, which says "auto". Picking a way sets the number to the way's start.
 
     def __init__(
         self,
-        description: str,
+        dimension: str,
         size: int | DefaultValue,
         data_size: int | DefaultValue,
-        starts: Dict[str, int],
+        graph: Graph | None,
     ) -> None:
-        self._starts = starts
+        self._dimension = dimension
+        self._starts = _size_starts(graph, dimension)
         mode: str | DefaultValue
         if not isinstance(size, DefaultValue):
             mode, number = "figure", size
         elif not isinstance(data_size, DefaultValue):
             mode, number = "data", data_size
         else:
-            mode, number = DEFAULT, starts["figure"]
-        self.label = Label(description)
+            mode, number = DEFAULT, self._starts["figure"]
+        self.label = HTML()
+        self._show_label(graph)
         self.mode = ChoicePicker(_SIZE_MODES, mode, "auto")
         self.number = IntText(value=number, layout=Layout(width="6em"))
         _mark_default(self.number, False)
@@ -445,9 +448,22 @@ class _SizeDimension:
         # Show the number while the dimension is given, and the "auto" text otherwise.
         self.field.children = [self._auto if isinstance(self.mode.value, DefaultValue) else self.number]
 
-    def set_starts(self, starts: Dict[str, int]) -> None:  # pylint: disable=missing-function-docstring
-        # The numbers from which the ways start from now on.
-        self._starts = starts
+    def _show_label(self, graph: Graph | None) -> None:
+        # The dimension's name. Its hover gives the data and figure sizes of the shown ``graph`` (if any).
+        name = self._dimension.capitalize()
+        if graph is None:
+            self.label.value = f"<span>{name}</span>"
+        else:
+            sizes = graph.sizes
+            data_size = getattr(sizes.data, self._dimension)
+            figure_size = getattr(sizes.figure, self._dimension)
+            hover = f"data {self._dimension}: {data_size}&#10;figure {self._dimension}: {figure_size}"
+            self.label.value = f'<span title="{hover}">{name}</span>'  # NOT F-STRING
+
+    def update_graph(self, graph: Graph | None) -> None:  # pylint: disable=missing-function-docstring
+        # Follow the newly shown ``graph``: the numbers from which the ways start, and the label's hover.
+        self._starts = _size_starts(graph, self._dimension)
+        self._show_label(graph)
 
     def given_size(self, mode: str) -> int | DefaultValue:  # pylint: disable=missing-function-docstring
         # The number if the dimension is given the ``mode`` way, and ``DEFAULT`` otherwise.
@@ -460,12 +476,10 @@ class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
 
     def __init__(self, graph: Graph | None, current: Size | None) -> None:
         super().__init__()
-        width_starts = _size_starts(graph, "width")
-        height_starts = _size_starts(graph, "height")
         if current is None:
-            current = Size(width=width_starts["figure"], height=height_starts["figure"])
-        self._width = _SizeDimension("Width", current.width, current.data_width, width_starts)
-        self._height = _SizeDimension("Height", current.height, current.data_height, height_starts)
+            current = Size(width=_size_starts(graph, "width")["figure"], height=_size_starts(graph, "height")["figure"])
+        self._width = _SizeDimension("width", current.width, current.data_width, graph)
+        self._height = _SizeDimension("height", current.height, current.data_height, graph)
         self.children = [
             self._width.label,
             self._width.mode,
@@ -480,8 +494,8 @@ class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
             dimension.number.observe(self._on_change, names="value")
 
     def update_graph(self, graph: Any) -> None:
-        self._width.set_starts(_size_starts(graph, "width"))
-        self._height.set_starts(_size_starts(graph, "height"))
+        self._width.update_graph(graph)
+        self._height.update_graph(graph)
 
     def _on_change(self, _change: Dict) -> None:
         self._update_value()

@@ -200,6 +200,39 @@ def test_drag_bars() -> None:
     assert session._width_bar.layout.flex == "0 0 auto"
 
 
+def test_automatic_width_is_laid_out_as_shown() -> None:
+    """
+    A graph which doesn't give its width is laid out at the width its box shows, but no narrower than its smallest
+    figure. A new width lays the shown graph out again, without building it again. A redraw lays the new graph out at
+    the shown width at once. Nothing of this is written into the cell.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    graph = form._kept_graph
+    assert graph is not None
+    assert graph.configuration.figure.size.width is None
+
+    session._width_watcher.width = 900
+    session._poll_width()
+    assert form._kept_graph is graph
+    assert (graph.configuration.figure.size.width, graph.sizes.figure.width) == (900, 900)
+    assert session._figure is not None and session._figure.layout.width == 900
+
+    session._width_watcher.width = 10
+    session._poll_width()
+    assert graph.configuration.figure.size.width == graph.sizes.minimal.width
+
+    session._width_watcher.width = 800
+    form.request_redraw()
+    form._poll_redraw(session._redraw)
+    redrawn = form._kept_graph
+    assert redrawn is not None and redrawn is not graph
+    assert redrawn.configuration.figure.size.width == 800
+    assert "Size" not in repr(form)
+
+
 def test_drag_bars_keep_the_data_size() -> None:
     """
     Dragging a bar of a dimension which a ``Size`` gives as the data area's size keeps giving it so. It gets the dragged

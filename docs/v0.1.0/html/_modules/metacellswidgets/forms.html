@@ -1191,8 +1191,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="p">:</span> <span class="n">_EditorFigureWidget</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span> <span class="o">=</span> <span class="n">_WidthWatcher</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_width_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"width"</span><span class="p">)</span>
-        <span class="c1"># Whether a new width was reported, so the figure should measure its box again.</span>
+        <span class="c1"># Whether a new width was reported, so the figure should be laid out at it (or measure its box) again.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_resize_due</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># Whether the shown graph doesn't give its width, so it is laid out at the width its box shows.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_is_width_automatic</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="c1"># Since when the figure is shown without a width from its watcher (while it is).</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_unmeasured_since</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_has_width_failed</span> <span class="o">=</span> <span class="kc">False</span>
@@ -1312,19 +1314,30 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">editor</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tweaks</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_width_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># The figure's box got a width (or a new one); the poll makes the figure measure it again.</span>
+        <span class="c1"># The figure's box got a width (or a new one); the poll lays the figure out at it (or makes it measure it) again.</span>
         <span class="k">if</span> <span class="n">change</span><span class="p">[</span><span class="s2">"new"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_is_resize_due</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_poll_width</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="c1"># Make the figure measure its box again if it got a new width. If the figure is shown too long without any width</span>
-        <span class="c1"># after the browser first drew it, report that its width watcher failed. Before that the browser may still be</span>
-        <span class="c1"># loading plotly's widget code. Returns whether the figure is shown and still waits for its width.</span>
+        <span class="c1"># If the figure's box got a new width, lay the shown graph out at it again (if the graph doesn't give its width),</span>
+        <span class="c1"># or else make the figure measure its box again. If the figure is shown too long without any width after the</span>
+        <span class="c1"># browser first drew it, report that its width watcher failed. Before that the browser may still be loading</span>
+        <span class="c1"># plotly's widget code. Returns whether the figure is shown and still waits for its width.</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_resize_due</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_is_resize_due</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">autosize</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">autosize</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">request_draw</span><span class="p">()</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span><span class="o">.</span><span class="n">_kept_graph</span>  <span class="c1"># pylint: disable=protected-access</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_width_automatic</span> <span class="ow">and</span> <span class="n">graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_showing_spinner</span><span class="p">():</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_at_shown_width</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_draw</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pylint: disable=broad-except</span>
+                        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">:</span>
+                            <span class="n">traceback</span><span class="o">.</span><span class="n">print_exc</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">autosize</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">autosize</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">request_draw</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_update_drag_bars</span><span class="p">()</span>
         <span class="n">is_waiting</span> <span class="o">=</span> <span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_figure_box</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">!=</span> <span class="s2">"none"</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span><span class="o">.</span><span class="n">width</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_width_failed</span>
@@ -1349,11 +1362,24 @@
         <span class="k">return</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_redraw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># Show the redrawn ``graph``, and let the editors of the tweaks and the drag bars follow it.</span>
+        <span class="c1"># Show the redrawn ``graph``, and let the editors of the tweaks and the drag bars follow it. If the graph doesn't</span>
+        <span class="c1"># give its width, it is laid out at the width its box shows.</span>
+        <span class="n">figure</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">figure</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_is_width_automatic</span> <span class="o">=</span> <span class="n">figure</span><span class="o">.</span><span class="n">size</span><span class="o">.</span><span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">figure</span><span class="o">.</span><span class="n">data_size</span><span class="o">.</span><span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_width_automatic</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_at_shown_width</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_draw</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tweaks</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_tweaks</span><span class="o">.</span><span class="n">update_graph</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_drag_bars</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_lay_out_at_shown_width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Set the width of a ``graph`` which doesn't give its own to the width its box shows, so its pixel sizes (e.g.</span>
+        <span class="c1"># gaps) are exact as shown, and aren't stretched from an estimated width. It is no less than the smallest</span>
+        <span class="c1"># figure's width, which a first layout of the graph gives (it doesn't depend on the figure's width). Before the</span>
+        <span class="c1"># box is measured, the graph keeps its estimated width.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span><span class="o">.</span><span class="n">width</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">graph</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">size</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">sizes</span><span class="o">.</span><span class="n">minimal</span><span class="o">.</span><span class="n">width</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_drag_bars</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># Fit the drag bars to the shown graph's figure. If the graph gives its width (of the figure or of the data area,</span>
@@ -1364,9 +1390,8 @@
         <span class="n">graph</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span><span class="o">.</span><span class="n">_kept_graph</span>  <span class="c1"># pylint: disable=protected-access</span>
         <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="n">figure</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">figure</span>
         <span class="n">sizes</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">sizes</span>
-        <span class="n">is_width_given</span> <span class="o">=</span> <span class="n">figure</span><span class="o">.</span><span class="n">size</span><span class="o">.</span><span class="n">width</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">figure</span><span class="o">.</span><span class="n">data_size</span><span class="o">.</span><span class="n">width</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">is_width_given</span> <span class="o">=</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_width_automatic</span>
         <span class="k">if</span> <span class="n">is_width_given</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_figure_column</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sizes</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">width</span><span class="si">}</span><span class="s2">px"</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_figure_column</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">min_width</span> <span class="o">=</span> <span class="kc">None</span>
