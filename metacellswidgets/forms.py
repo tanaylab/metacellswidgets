@@ -456,14 +456,36 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
 # failed (e.g. its JavaScript didn't load).
 _WIDTH_TIMEOUT_SECONDS = 10.0
 
-# The icon of an editor's "Cancel" button, and its icon while the editor is busy.
+# The icon of an editor's "Cancel" button.
 _CANCEL_ICON = "times"
-_SPINNER_ICON = "spinner spin"
 
-# The muted colors of the icons of an editor's "Cancel", "Revert" and "Done" buttons. The spinner has the default color.
+# The muted colors of the icons of an editor's "Cancel", "Revert" and "Done" buttons.
 _CANCEL_COLOR = "#b05050"
 _REVERT_COLOR = "#3b5d93"
 _DONE_COLOR = "#4a8a4a"
+
+
+class _BusyOverlay(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
+    # A layer over the whole figure's column, which dims the shown figure and shows a large spinner while ``is_busy``.
+
+    _esm = Path(__file__).parent / "busy_overlay.js"
+
+    is_busy = traitlets.Bool(False).tag(sync=True)
+
+
+# The pixels a figure is expected to spend beside its data area (margins, legends, annotations), for the busy overlay's
+# size before a figure whose data size is given is first drawn.
+_EXPECTED_DATA_OVERHEAD = 100
+
+
+# The length of a dimension of a figure, as a ``Size`` gives it: its figure ``size``, or its ``data_size`` plus the
+# expected overhead, or ``None`` if it gives neither.
+def _expected_length(size: int | DefaultValue, data_size: int | DefaultValue) -> int | None:
+    if not isinstance(size, DefaultValue):
+        return size
+    if not isinstance(data_size, DefaultValue):
+        return data_size + _EXPECTED_DATA_OVERHEAD
+    return None
 
 
 class _WidthWatcher(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
@@ -1082,11 +1104,8 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._revert_button = Button(icon="undo", tooltip="Revert", layout=_SMALL_BUTTON_LAYOUT)
         self._revert_button.style.text_color = _REVERT_COLOR
         self._revert_button.on_click(self._on_revert)
-        # Its icon is a spinner while work which may take a while is in progress (see ``_showing_spinner``), while the
-        # figure waits for its width, and while the browser hasn't shown the figure's last change. It is a spinner at once
-        # if there is a form, whose editors the first poll makes.
-        self._cancel = Button(tooltip="Cancel", layout=_SMALL_BUTTON_LAYOUT)
-        self._show_cancel_icon(is_busy=form is not None)
+        self._cancel = Button(icon=_CANCEL_ICON, tooltip="Cancel", layout=_SMALL_BUTTON_LAYOUT)
+        self._cancel.style.text_color = _CANCEL_COLOR
         self._busy = 0
         self._is_waiting_for_width = False
         self._errors = Output()
@@ -1118,15 +1137,27 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # A figure widget's ``layout`` is the figure's, so it is hidden through a box around it. The box is a row of a
         # column (the figure, with its width watcher above it and its height bar below it) and the width bar. A column
         # stretches the figure (and its width watcher) to its full width. The bars fit the figure (see
-        # ``_update_drag_bars``). The height bar and the same scale fitter are in the column from the start, so they are
-        # routed to the subshell with the editor when this is shown (see ``_route_to_subshell``); the figure is put
-        # between them when it is made.
+        # ``_update_drag_bars``). The figure's cell and the busy overlay are stacked in the one cell of a grid, so the
+        # overlay covers the figure exactly. The height bar, the same scale fitter, the figure's cell and the busy overlay
+        # are in the column from the start, so they are routed to the subshell with the editor when this is shown (see
+        # ``_route_to_subshell``); the figure is put in its cell when it is made. The editor is busy at once if there is a
+        # form, whose editors the first poll makes.
         self._same_scale_fitter = _SameScaleFitter(is_plotly_widget=True)
+        self._figure_cell = Box(layout=Layout(grid_area="stack"))
+        self._busy_overlay = _BusyOverlay(layout=Layout(grid_area="stack"))
+        self._figure_stack = Box(
+            [self._figure_cell, self._busy_overlay],
+            layout=Layout(display="grid", grid_template_areas='"stack"', grid_template_columns="100%"),
+        )
         self._figure_column = VBox(
-            [self._width_watcher, self._same_scale_fitter, self._height_bar], layout=Layout(flex="1 1 auto")
+            [self._width_watcher, self._same_scale_fitter, self._figure_stack, self._height_bar],
+            layout=Layout(flex="1 1 auto"),
         )
         self._figure_box = HBox([self._figure_column, self._width_bar], layout=Layout(display="none"))
         self._figure_box.add_class("mw-figure-box")
+        # Whether a figure is shown (rather than hidden, or only the busy overlay before there is a figure to show).
+        self._is_figure_shown = False
+        self._show_busy(form is not None)
         toolbar: List[Widget] = [self._cancel, self._revert_button, self._done]
         self._menu: GraphMenu | None = None
         visible = None if tree is None else tree.visible(source)
@@ -1448,17 +1479,38 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             self._update_spinner()
 
     def _update_spinner(self) -> None:
-        # Show the spinner (as the icon of "Cancel") while some work is in progress, while the figure waits for its width,
-        # or while the browser hasn't shown the shown figure's last change.
-        is_drawing = (
-            self._figure is not None and self._figure_box.layout.display != "none" and not self._figure.is_drawn()
-        )
-        self._show_cancel_icon(is_busy=self._busy > 0 or self._is_waiting_for_width or is_drawing)
+        # Show the spinner while some work is in progress, while the figure waits for its width, or while the browser
+        # hasn't shown the shown figure's last change.
+        is_drawing = self._figure is not None and self._is_figure_shown and not self._figure.is_drawn()
+        self._show_busy(self._busy > 0 or self._is_waiting_for_width or is_drawing)
 
-    def _show_cancel_icon(self, *, is_busy: bool) -> None:
-        # Show the spinner (in the default color) as the icon of "Cancel" if the editor ``is_busy``, and else its own icon.
-        self._cancel.icon = _SPINNER_ICON if is_busy else _CANCEL_ICON
-        self._cancel.style.text_color = None if is_busy else _CANCEL_COLOR
+    def _show_busy(self, is_busy: bool) -> None:
+        # Show the busy overlay (a large spinner over the figure's column) while the editor ``is_busy``. Before there is
+        # a figure to show, the column shows only while busy, at the size the figure is expected to get, so the spinner
+        # covers where the figure will be.
+        self._busy_overlay.is_busy = is_busy
+        if not self._is_figure_shown:
+            self._figure_box.layout.display = None if is_busy else "none"
+            width, height = self._expected_figure_size() if is_busy else (None, None)
+            self._figure_stack.layout.min_height = None if height is None else f"{height}px"
+            self._figure_column.layout.width = None if width is None else f"{width}px"
+            self._figure_column.layout.flex = "1 1 auto" if width is None else "0 0 auto"
+
+    def _expected_figure_size(self) -> Tuple[int | None, int]:
+        # The size the figure is expected to get, before it is first drawn. In each dimension, the last ``Size`` tweak
+        # which gives it decides: its figure size, or its data size plus the pixels a figure is expected to spend beside
+        # its data area. Otherwise, the width is ``None`` (the whole width), and the height is Plotly's default.
+        width: int | None = None
+        height = _DEFAULT_HEIGHT
+        for tweak in ([] if self._form is None else self._form.tweaks) or []:
+            if isinstance(tweak, Size):
+                expected_width = _expected_length(tweak.width, tweak.data_width)
+                if expected_width is not None:
+                    width = expected_width
+                expected_height = _expected_length(tweak.height, tweak.data_height)
+                if expected_height is not None:
+                    height = expected_height
+        return width, height
 
     def _draw(self, graph: Graph | None) -> None:
         # Show the figure of the ``graph`` (or hide the figure, if there is no graph), and report its selections to the
@@ -1466,19 +1518,16 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         if graph is not None and self._figure is None:
             _plotly_loader()
             self._figure = _EditorFigureWidget()
-            self._figure_column.children = [
-                self._width_watcher,
-                self._same_scale_fitter,
-                self._figure,
-                self._height_bar,
-            ]
+            self._figure_cell.children = [self._figure]
         if self._figure is not None:
             if graph is None:
                 _replace_figure(self._figure, Figure(), _DEFAULT_HEIGHT)
             else:
                 _replace_figure(self._figure, graph.fig, graph.sizes.figure.height)
             self._figure.request_draw()
+        self._is_figure_shown = graph is not None
         self._figure_box.layout.display = "none" if graph is None else None
+        self._figure_stack.layout.min_height = None
         self._watch_selection()
 
     def _watch_selection(self) -> None:

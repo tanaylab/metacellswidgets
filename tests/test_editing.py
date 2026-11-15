@@ -25,16 +25,18 @@ from .test_daf_widgets import _full_daf
 
 def test_figure_follows_its_width() -> None:
     """
-    The editor starts without the form's editors and figure, which its first poll makes and draws (showing its spinner
-    first). A shown figure waits for its width watcher to report a width (the editor shows its spinner meanwhile). Each
-    width it reports makes the figure measure its box again. If none arrives in time after the figure is first drawn,
-    the editor reports that the watcher failed and stops waiting.
+    The editor starts without the form's editors and figure, which its first poll makes and draws. It shows its busy
+    overlay first, at the figure's height to be, so it waits for its width from the start. A shown figure waits for its
+    width watcher to report a width (the editor shows its spinner meanwhile). Each width it reports makes the figure
+    measure its box again. If none arrives in time after the figure is first drawn, the editor reports that the watcher
+    failed and stops waiting.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
-    assert session._cancel.icon == "spinner spin"
+    assert session._busy_overlay.is_busy and session._cancel.icon == "times"
+    assert session._figure_box.layout.display is None and session._figure_stack.layout.min_height == "450px"
     assert not session._body.children
-    assert not session._poll_width()
+    assert session._poll_width()
     session._show_form()
     assert session._body.children
     assert form._is_redraw_due()
@@ -127,18 +129,41 @@ def test_spinner_follows_the_draws() -> None:
     assert len(session._figure._esm) < 10_000
 
     session._update_spinner()
-    assert session._cancel.icon == "spinner spin"
+    assert session._busy_overlay.is_busy
     session._figure.drawn_request = session._figure.draw_request
     session._update_spinner()
-    assert session._cancel.icon == "times"
+    assert not session._busy_overlay.is_busy
 
     form.request_redraw()
     form._poll_redraw(session._redraw)
     session._update_spinner()
-    assert session._cancel.icon == "spinner spin"
+    assert session._busy_overlay.is_busy
     session._figure.drawn_request = session._figure.draw_request
     session._update_spinner()
+    assert not session._busy_overlay.is_busy
     assert session._cancel.icon == "times"
+
+
+def test_busy_overlay_before_the_first_figure() -> None:
+    """
+    Before the first figure, the busy overlay shows at the size the figure is expected to get. In each dimension, the
+    last ``Size`` tweak which gives it decides: its figure size, or its data size plus 100 pixels. Otherwise, the whole
+    width and Plotly's default height. Once idle, the figure's box is hidden until there is a figure to show.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(
+        x_gene="A", y_gene="B", tweaks=[mw.Size(height=200), mw.Size(width=600, data_height=300)]
+    )
+    session = _EditSession(form.source, form)
+    assert session._figure_stack.children == (session._figure_cell, session._busy_overlay)
+    assert session._figure_cell.layout.grid_area == session._busy_overlay.layout.grid_area == "stack"
+    assert (session._figure_column.layout.width, session._figure_stack.layout.min_height) == ("600px", "400px")
+    assert session._figure_column.layout.flex == "0 0 auto"
+    session._show_busy(False)
+    assert session._figure_box.layout.display == "none"
+
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    assert (session._figure_column.layout.width, session._figure_stack.layout.min_height) == (None, "450px")
 
 
 def test_incomplete_form_hides_the_figure() -> None:
