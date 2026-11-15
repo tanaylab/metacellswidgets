@@ -208,16 +208,19 @@ def test_size() -> None:
 
 def test_size_editor() -> None:
     """
-    A new size gives the whole figure's size in both dimensions, as the shown graph has it. A dimension in "auto" shows
-    a disabled "auto" text in place of its number, marked as the default. Picking a way shows the number again, starting
-    from the shown graph's size of that way.
+    A new size leaves both dimensions "auto", as the graph is. A dimension in "auto" shows a disabled "auto" text in
+    place of its number, marked as the default. Picking a way shows the number, starting from the shown graph's size of
+    that way.
     """
     source = mw.DafWidgets(_full_daf())
     graph = _points_graph()
     sizes = graph.sizes
     editor = mw.Size.editor(source, graph, None)
+    assert editor.value == mw.Size()
+    width_label, width_mode, width_field, height_label, height_mode, height_field = editor.children
+    width_mode._dropdown.index = 1
+    height_mode._dropdown.index = 1
     assert editor.value == mw.Size(width=sizes.figure.width, height=sizes.figure.height)
-    width_label, width_mode, width_field, height_label, _height_mode, height_field = editor.children
     assert width_label.value == (
         f'<span title="data width: {sizes.data.width}&#10;figure width: {sizes.figure.width}">Width</span>'  # NOT F-STRING
     )
@@ -497,12 +500,12 @@ def test_tweak_picker() -> None:
     labels = [label for label, _choice in dropdown.options]
     assert labels[:6] == ["", "Size", "Margins", "TicksAngles", "Title", "Legends"]
     dropdown.value = mw.Size
-    assert picker.value == mw.Size(width=600, height=450)
+    assert picker.value == mw.Size()
     assert mw.TweakPicker(source, sg.PointsGraph, graph, mw.Title(text="Genes")).value == mw.Title(text="Genes")
 
     no_graph = mw.TweakPicker(source, sg.PointsGraph, None)
     no_graph.children[0].value = mw.Size
-    assert no_graph.value == mw.Size(width=700, height=450)
+    assert no_graph.value == mw.Size()
 
     other_type = mw.TweakPicker(source, sg.PointsGraph, graph, _Heatmaps())
     assert other_type.value is None

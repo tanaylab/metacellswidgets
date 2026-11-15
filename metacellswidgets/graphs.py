@@ -467,7 +467,9 @@ class GenesHeatmap(GraphForm):  # pylint: disable=too-many-instance-attributes
                 self.column_subgroups.fill(self.source, graph.columns_subgroups_vector_data_fields(), axis)
         if self.column_order is not None:
             self.column_order.fill(self.source, graph.columns_order_by_vector_data_fields(), axis)
-        for column_property in self._column_annotations():
+        # The strips below the heatmap are drawn upward from the first, so they are filled in reverse, to read top to
+        # bottom in the order of the list.
+        for column_property in reversed(self._column_annotations()):
             column_property.fill(
                 self.source, graph.columns_annotations_colors_vector_fields(graph.add_columns_annotation()), axis
             )

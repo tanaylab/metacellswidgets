@@ -472,12 +472,12 @@ class _SizeDimension:
 
 class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
     # The editor of a ``Size``: for each of the width and the height, the way it is given and the number. A new ``Size``
-    # gives the size of the whole figure in both, as the shown graph has it (or Plotly's default size, without a graph).
+    # leaves both "auto", as the graph is, until a dimension is given.
 
     def __init__(self, graph: Graph | None, current: Size | None) -> None:
         super().__init__()
         if current is None:
-            current = Size(width=_size_starts(graph, "width")["figure"], height=_size_starts(graph, "height")["figure"])
+            current = Size()
         self._width = _SizeDimension("width", current.width, current.data_width, graph)
         self._height = _SizeDimension("height", current.height, current.data_height, graph)
         self.children = [

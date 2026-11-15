@@ -76,6 +76,19 @@ def test_explicit() -> None:
     assert [annotation.colors.title for annotation in graph.data.columns.annotations] == ["block"]
 
 
+def test_column_annotations_read_top_to_bottom() -> None:
+    """
+    The column annotations are filled in reverse, since their strips are drawn upward from the first, so they read top
+    to bottom in the order of the list. The row annotations are filled in order, as their strips read left to right.
+    """
+    form = mw.DafWidgets(_daf()).genes_heatmap(
+        row_annotations=[mw.IsLateral(), mw.IsMarker()], column_annotations=[mw.Type(), mw.Block()]
+    )
+    graph = form.graph()
+    assert [annotation.colors.title for annotation in graph.data.rows.annotations] == ["is_lateral", "is_marker"]
+    assert [annotation.colors.title for annotation in graph.data.columns.annotations] == ["block", "type"]
+
+
 def test_hovers() -> None:
     """
     Hover properties add lines to the hovers of their side, without annotating it.
