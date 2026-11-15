@@ -87,6 +87,7 @@
 <span class="c1"># The forms and their editor share their private helpers, so they are in one module.</span>
 <span class="c1"># pylint: disable=too-many-lines</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">gzip</span>
@@ -878,6 +879,11 @@
         <span class="n">data</span> <span class="o">=</span> <span class="n">shown</span><span class="o">.</span><span class="n">_repr_mimebundle_</span><span class="p">()</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">data</span><span class="p">,</span> <span class="n">_metadata</span> <span class="o">=</span> <span class="n">format_display_data</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+    <span class="c1"># A notebook's output holds binary data (e.g. a PNG) as base64 text, as IPython encodes it when it shows it itself.</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">mime_type</span><span class="p">:</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+        <span class="k">for</span> <span class="n">mime_type</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
     <span class="n">output</span> <span class="o">=</span> <span class="n">Output</span><span class="p">()</span>
     <span class="n">output</span><span class="o">.</span><span class="n">outputs</span> <span class="o">=</span> <span class="p">({</span><span class="s2">"output_type"</span><span class="p">:</span> <span class="s2">"display_data"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">:</span> <span class="p">{}},)</span>
     <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>

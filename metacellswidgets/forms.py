@@ -14,6 +14,7 @@ once for all the requests pending, when the editor polls the form.
 # The forms and their editor share their private helpers, so they are in one module.
 # pylint: disable=too-many-lines
 
+import base64
 import copy
 import functools
 import gzip
@@ -772,6 +773,11 @@ def _show_with_edit_button(
         data = shown._repr_mimebundle_()
     else:
         data, _metadata = format_display_data(shown)
+    # A notebook's output holds binary data (e.g. a PNG) as base64 text, as IPython encodes it when it shows it itself.
+    data = {
+        mime_type: base64.b64encode(value).decode("ascii") if isinstance(value, bytes) else value
+        for mime_type, value in data.items()
+    }
     output = Output()
     output.outputs = ({"output_type": "display_data", "data": data, "metadata": {}},)
     children: List[Widget] = []

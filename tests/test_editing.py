@@ -13,6 +13,7 @@ import pytest
 from ipywidgets import Box  # type: ignore
 from plotly.graph_objects import Figure  # type: ignore
 from plotly.graph_objects import FigureWidget  # type: ignore
+from somegraphspy import PngImage
 
 import metacellswidgets as mw
 from metacellswidgets import forms
@@ -107,6 +108,17 @@ def test_shown_figure_has_a_same_scale_fitter(monkeypatch: pytest.MonkeyPatch) -
     _show_with_edit_button(None, Figure(), is_same_scale_fitted=True)
     assert len(shown) == 1
     assert shown[0].children[-1].outputs[0]["data"]
+
+
+def test_shown_png_is_base64(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A shown PNG image goes into the box's output as base64 text, as a notebook's output holds binary data.
+    """
+    shown: List[Any] = []
+    monkeypatch.setattr(forms, "display_in_cell", shown.append)
+    _show_with_edit_button(("expected", "replacement"), PngImage(b"abc"))
+    assert len(shown) == 1
+    assert shown[0].children[-1].outputs[0]["data"]["image/png"] == "YWJj"
 
 
 def test_spinner_follows_the_draws() -> None:
