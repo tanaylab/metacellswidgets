@@ -514,7 +514,10 @@ def test_showing_a_graph_works_under_any_magic(kernel: Tuple[Any, Any]) -> None:
 
 def _is_graph_menu(state: Dict[str, Any]) -> bool:
     # Whether the widget state is of the dropdown of the first level of the menu of the graphs.
-    return state.get("_model_name") == "DropdownModel" and (state.get("_options_labels") or [None])[0] == "Choose..."
+    return state.get("_model_name") == "DropdownModel" and list(state.get("_options_labels") or [])[:2] == [
+        "",
+        "GeneGene",
+    ]
 
 
 def test_menu_rewrites_the_cell(kernel: Tuple[Any, Any]) -> None:
@@ -630,7 +633,7 @@ def test_pausing_without_a_graph_shows_the_menu(kernel: Tuple[Any, Any]) -> None
     message_id = _execute_cell(client, cell, "unchosen-cell")
     menu = _opened_widgets(client, _is_graph_menu, 1)[0]
     time.sleep(1)
-    _choose(client, menu, "Choose...")
+    _choose(client, menu, "")
     time.sleep(2)
     other_id = _execute_cell(client, "print('other cell')\n", "other-cell")
     assert _rewritten_text(client, message_id) == "mw.DafWidgets(daf).menu().fig"

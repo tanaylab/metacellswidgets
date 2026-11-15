@@ -43,11 +43,11 @@ def test_menu() -> None:
     choosing a graph sets the value. Choosing at a higher level drops the levels below it.
     """
     menu = mw.GraphMenu(mw.DafWidgets(_daf()), _TREE)
-    assert _labels(menu) == [["Choose...", "GeneGene", "Heatmaps"]]
+    assert _labels(menu) == [["", "GeneGene", "Heatmaps"]]
     assert menu.value is None
 
     _choose(menu, 0, _TREE.children[1])
-    assert _labels(menu) == [["Choose...", "GeneGene", "Heatmaps"], ["Choose...", "GenesHeatmap"]]
+    assert _labels(menu) == [["", "GeneGene", "Heatmaps"], ["", "GenesHeatmap"]]
     assert menu.value is None
 
     _choose(menu, 1, mw.GenesHeatmap)

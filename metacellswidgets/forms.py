@@ -47,9 +47,11 @@ from dafpy.julia_import import DefaultValue
 from IPython import get_ipython
 from IPython.core.formatters import format_display_data
 from IPython.display import display as display_in_cell
+from ipywidgets import Box  # type: ignore
 from ipywidgets import Button  # type: ignore
 from ipywidgets import Dropdown  # type: ignore
 from ipywidgets import HBox  # type: ignore
+from ipywidgets import Label  # type: ignore
 from ipywidgets import Layout  # type: ignore
 from ipywidgets import Output  # type: ignore
 from ipywidgets import VBox  # type: ignore
@@ -300,7 +302,8 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
     def editor(self) -> Widget:
         """
         The widgets for editing the arguments, each tied to its argument by
-        :py:meth:`~metacellswidgets.forms.GraphForm.bind`. Each graph implements this.
+        :py:meth:`~metacellswidgets.forms.GraphForm.bind`. Each graph implements this. Each list among the returned
+        box's children is a section of the editor, which its "Advanced" dropdown offers by the list's title.
         """
         raise NotImplementedError(f"{type(self).__name__}.editor")
 
@@ -373,8 +376,9 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         return self if edited is None else edited
 
     def _tweaks_editor(self) -> ListEditor[Tweak]:
-        # The editor of the tweaks: a list of them, under a "Tweaks" header, collapsed. The choices of each row are the
-        # tweaks of the form's graph type, and a new tweak's editor starts from the graph last shown (if any).
+        # The editor of the tweaks: a list of them, which the editor shows as its "Tweaks" section. The choices of
+        # each row are the tweaks of the form's graph type, and a new tweak's editor starts from the graph last shown
+        # (if any).
         def make_row(current: Tweak | None) -> TweakPicker:
             return TweakPicker(self.source, type(self).graph_type, self._kept_graph, current)
 
@@ -552,6 +556,41 @@ class _EditorFigureWidget(FigureWidget):  # pylint: disable=too-many-ancestors
     def is_drawn(self) -> bool:  # pylint: disable=missing-function-docstring
         # Whether the browser has shown the last requested change.
         return self.drawn_request >= self.draw_request
+
+
+class _Sections(HBox):  # pylint: disable=too-many-ancestors,abstract-method
+    # The "Advanced" row of an editor: a dropdown of the titles of its ``lists``, which shows the picked list and hides
+    # the others. The lists stay where they are placed, without their heads. Nothing is picked at first (an empty
+    # entry), unless the ``picked`` title is one of them.
+
+    def __init__(self, lists: Sequence[ListEditor[Any]], picked: str | None) -> None:
+        super().__init__()
+        self._lists = list(lists)
+        titles = [list_editor.title for list_editor in self._lists]
+        for list_editor in self._lists:
+            list_editor._drop_head()  # pylint: disable=protected-access
+        self._dropdown = Dropdown(
+            options=[("", None)] + [(title, title) for title in titles],
+            value=picked if picked in titles else None,
+            layout=_dropdown_layout(),
+        )
+        self.children = [Label("Advanced"), self._dropdown]
+        self._show()
+        self._dropdown.observe(self._on_dropdown_change, names="value")
+
+    @property
+    def value(self) -> str | None:  # pylint: disable=missing-function-docstring
+        # The title of the picked list, or ``None`` if none is picked.
+        return self._dropdown.value
+
+    def _on_dropdown_change(self, _change: Dict) -> None:
+        self._show()
+
+    def _show(self) -> None:
+        # Show the picked list (if any), and hide the others.
+        picked = self._dropdown.value
+        for list_editor in self._lists:
+            list_editor.layout.display = None if list_editor.title == picked else "none"
 
 
 class _DragBar(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
@@ -756,8 +795,7 @@ class GraphMenu(HBox):  # pylint: disable=too-many-ancestors,abstract-method
             dropdown.close()
         self._dropdowns = []
         for level, branch in enumerate(branches):
-            options = [("Choose...", None)] + [(_node_name(child), child) for child in branch.children]
-            # A dropdown given a ``value`` of ``None`` shows nothing, so the placeholder is picked by its index.
+            options = [("", None)] + [(_node_name(child), child) for child in branch.children]
             index = 1 + branch.children.index(path[level]) if level < len(path) else 0
             dropdown = Dropdown(options=options, index=index, layout=_dropdown_layout())
             dropdown.observe(functools.partial(self._on_dropdown_change, level), names="value")
@@ -1018,7 +1056,9 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
     # back to a graph restores them. "Revert" goes back to the graph and the arguments the session started with (or to
     # no graph), and clears the pool.
 
-    def __init__(self, source: SourceWidgets, form: GraphForm | None, tree: Branch | None = None) -> None:
+    def __init__(  # pylint: disable=too-many-statements
+        self, source: SourceWidgets, form: GraphForm | None, tree: Branch | None = None
+    ) -> None:
         self._source = source
         self._original = None if form is None else (type(form), copy.deepcopy(form.arguments()))
         self._pool: _Pool = {}
@@ -1051,6 +1091,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._is_waiting_for_width = False
         self._errors = Output()
         self._tweaks: ListEditor[Tweak] | None = None
+        self._sections: _Sections | None = None
         # The editors of the form, which may take a while to make, are made by the first poll (see ``_show_form``), so
         # the editor shows at once, with its spinner.
         self._body = VBox()
@@ -1178,9 +1219,20 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             self._draw(None)
 
     def _form_widgets(self, form: GraphForm) -> List[Widget]:
-        # The widgets editing the arguments of the ``form``, and its tweaks.
+        # The widgets editing the arguments of the ``form``, and its tweaks. The lists among the children of the form's
+        # editor, and the tweaks, are its sections, which the "Advanced" row (above the first of them) shows one at a
+        # time. The section picked for the previous form stays picked, if this form has it (e.g. after a graph switch or
+        # Revert).
         editor = form.editor()
         self._tweaks = form._tweaks_editor()  # pylint: disable=protected-access
+        children = list(editor.children) if isinstance(editor, Box) else []
+        lists = [child for child in children if isinstance(child, ListEditor)]
+        picked = None if self._sections is None else self._sections.value
+        self._sections = _Sections([*lists, self._tweaks], picked)
+        if not lists:
+            return [editor, self._sections, self._tweaks]
+        first = children.index(lists[0])
+        editor.children = [*children[:first], self._sections, *children[first:]]
         return [editor, self._tweaks]
 
     def _on_width_change(self, change: Dict) -> None:

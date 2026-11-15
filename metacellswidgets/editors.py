@@ -11,11 +11,13 @@ incomplete), and the pickers' is the chosen string (or ``None`` while nothing is
 
 import functools
 import inspect
+from contextlib import contextmanager
 from typing import Any
 from typing import Callable
 from typing import Dict
 from typing import FrozenSet
 from typing import Generic
+from typing import Iterator
 from typing import List
 from typing import Protocol
 from typing import Sequence
@@ -654,6 +656,8 @@ class ClassPicker(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
         self._shown_choices: Sequence[Type[Arguments]] = ()
         self._kept: None | Arguments | DefaultValue = None
         self._kept_axis: str | None = None
+        # Whether the ``value`` is being changed by the user, so each new value is kept (see ``_keeping_changes``).
+        self._is_keeping = False
         self._is_default = False
         self._is_updating = False
         self._editor: ArgumentsEditor | None = None
@@ -727,11 +731,15 @@ class ClassPicker(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
         self._display(choices, shown, is_default_allowed=self._kept is not None)
         self.is_valid = not isinstance(self._kept, Arguments) or (not self._is_default and self.value is not None)
 
-    def _keep_value(self) -> None:
-        # Keep the ``value`` the picker was changed to.
-        self._kept = self.value
-        self._kept_axis = self._axis
-        self.is_valid = True
+    @contextmanager
+    def _keeping_changes(self) -> Iterator[None]:
+        # Within this context the user changes the ``value``, so each new value is kept as the intended one before the
+        # value's observers see it (e.g., a list, which reads the intended values of its rows).
+        self._is_keeping = True
+        try:
+            yield
+        finally:
+            self._is_keeping = False
 
     def _display(
         self, choices: Sequence[Type[Arguments]], current: Arguments | None, *, is_default_allowed: bool = True
@@ -776,11 +784,16 @@ class ClassPicker(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
     def _set_value(self, picked: Arguments | None) -> None:
         # The ``value`` is the ``picked`` object, unless the default is shown and wasn't changed. The border changes before
         # the value, whose observers may take a while. Without a given default, the default is to pick nothing (e.g. no
-        # colors).
+        # colors). A value the user changed is kept (see ``_keeping_changes``) first.
         default = self._default()
         shown = default if self._is_default else picked
         _mark_default(self._dropdown, self._dropdown.value is None if default is None else shown == default)
-        self.value = DEFAULT if self._is_default else picked
+        value = DEFAULT if self._is_default else picked
+        if self._is_keeping:
+            self._kept = value
+            self._kept_axis = self._axis
+            self.is_valid = True
+        self.value = value
 
     def _normalize(self) -> None:
         # After a change, show the default if the change landed on it, so the ``value`` is ``DEFAULT``. An incomplete
@@ -797,17 +810,17 @@ class ClassPicker(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
             self._is_default = False
 
             def pick() -> None:
-                self._pick(change["new"], None)
-                self._normalize()
-                self._keep_value()
+                with self._keeping_changes():
+                    self._pick(change["new"], None)
+                    self._normalize()
 
             _on_main_thread(pick)
 
     def _on_editor_change(self, change: Dict) -> None:
         self._is_default = False
-        self._set_value(change["new"])
-        self._normalize()
-        self._keep_value()
+        with self._keeping_changes():
+            self._set_value(change["new"])
+            self._normalize()
 
     def _on_axis_picker_change(self, change: Dict) -> None:
         self._axis = change["new"]
@@ -893,9 +906,9 @@ class PropertyPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstrac
         shown = self.shown()
         if isinstance(shown, Property):
             self._is_default = False
-            self._set_value(type(shown)(**shown.arguments()))
-            self._normalize()
-            self._keep_value()
+            with self._keeping_changes():
+                self._set_value(type(shown)(**shown.arguments()))
+                self._normalize()
 
     def _set_value(self, picked: Arguments | None) -> None:
         # The picked property takes the picker's values of the look arguments its class has, since the editors of the
@@ -1027,6 +1040,7 @@ class ListEditor(  # pylint: disable=too-many-ancestors,abstract-method,too-many
         title: str,
     ) -> None:
         super().__init__()
+        self.title = title
         self._make_row = make_row
         self._axis: str | None = axis.axis if isinstance(axis, AxisPicker) else axis
         self._given_default = default
@@ -1043,6 +1057,12 @@ class ListEditor(  # pylint: disable=too-many-ancestors,abstract-method,too-many
         if isinstance(axis, AxisPicker):
             axis.observe(self._on_axis_picker_change, names="axis")
         self._fill(self._default() if isinstance(current, DefaultValue) else current)
+
+    def _drop_head(self) -> None:
+        # Remove the head (the disclosure named ``title``), and always show the rows. Whoever took the list shows or
+        # hides it instead (e.g., the "Advanced" dropdown of a form's editor).
+        self._rows_box.layout.display = None
+        self.children = [self._rows_box]
 
     def _default(self) -> Sequence[_Item] | None:
         # The default list for the current axis.

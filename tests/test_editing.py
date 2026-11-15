@@ -252,6 +252,30 @@ def test_drag_bars_keep_the_data_size() -> None:
     assert form.tweaks == [mw.Size(data_width=500)]
 
 
+def test_advanced_sections() -> None:
+    """
+    The lists among the children of a form's editor, and the tweaks, are its sections, without their heads. The
+    "Advanced" dropdown, above the first of them, shows the picked one and hides the others. Showing the form's widgets
+    again (as a graph switch or Revert does) keeps the pick.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    session._show_form()
+    sections = session._sections
+    assert sections is not None
+    assert [label for label, _title in sections._dropdown.options] == ["", "Hovers", "Tweaks"]
+    editor, tweaks = session._body.children
+    *_, advanced, hovers = editor.children
+    assert advanced is sections
+    assert hovers.children == (hovers._rows_box,) and tweaks.children == (tweaks._rows_box,)
+    assert (hovers.layout.display, tweaks.layout.display) == ("none", "none")
+
+    sections._dropdown.value = "Tweaks"
+    assert (hovers.layout.display, tweaks.layout.display) == ("none", None)
+    session._show_form()
+    assert session._sections is not None and session._sections.value == "Tweaks"
+
+
 def test_redraw_keeps_the_full_width() -> None:
     """
     Redrawing the figure keeps it as wide as the cell: replacing its layout doesn't drop its ``autosize``.

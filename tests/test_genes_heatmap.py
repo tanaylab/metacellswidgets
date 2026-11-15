@@ -15,6 +15,7 @@ from dafpy.julia_import import DEFAULT
 from somegraphspy import HeatmapGraph
 
 import metacellswidgets as mw
+from metacellswidgets.editors import ListEditor
 
 from .test_daf_widgets import _full_daf
 
@@ -149,6 +150,23 @@ def test_editor() -> None:
     assert form.row_annotations is DEFAULT
     assert form.column_annotations is DEFAULT
     assert mw.GenesHeatmap in mw.DafWidgets.tree.leaves()
+
+
+def test_adding_to_a_default_list_redraws() -> None:
+    """
+    Picking an annotation in the blank row of a list which shows its default makes the list the default and the new
+    annotation, so the graph is redrawn.
+    """
+    form = mw.DafWidgets(_daf()).genes_heatmap()
+    editor = form.editor()
+    rows = next(
+        child for child in editor.children if isinstance(child, ListEditor) and child.title == "Row annotations"
+    )
+    blank = rows._blank_row
+    assert isinstance(blank, mw.PropertyPicker)
+    blank._dropdown.value = mw.IsMarker
+    assert form.row_annotations == [mw.IsLateral(), mw.IsMarker()]
+    assert form._is_redraw_due()
 
 
 def test_anndata(tmp_path: Path) -> None:
