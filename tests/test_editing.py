@@ -4,16 +4,19 @@ Test editing a form, without a kernel: its widgets change its arguments, and the
 
 import gzip
 import time
+from types import SimpleNamespace
 from typing import Any
 from typing import List
 
 import plotly  # type: ignore
 import pytest
+from ipywidgets import Box  # type: ignore
 from plotly.graph_objects import Figure  # type: ignore
 from plotly.graph_objects import FigureWidget  # type: ignore
 
 import metacellswidgets as mw
 from metacellswidgets import forms
+from metacellswidgets.forms import _BusyOverlay
 from metacellswidgets.forms import _EditSession
 from metacellswidgets.forms import _plotly_loader
 from metacellswidgets.forms import _replace_figure
@@ -142,6 +145,46 @@ def test_spinner_follows_the_draws() -> None:
     session._update_spinner()
     assert not session._busy_overlay.is_busy
     assert session._cancel.icon == "times"
+
+
+def test_drawing_in_a_cell(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    In a notebook, a cell which shows a form's graph shows the busy spinner while the graph is drawn, at the size the
+    figure is expected to get. The shown graph replaces it, with a spinner on top of it until the browser displays it.
+    A graph which isn't shown has its spinner emptied when the cell ends. Without a notebook kernel (e.g. in a script),
+    nothing is shown.
+    """
+    shown: List[Any] = []
+    updates: List[Any] = []
+
+    def display(value: Any, display_id: bool = False) -> Any:
+        assert display_id
+        shown.append(value)
+        return SimpleNamespace(update=updates.append)
+
+    monkeypatch.setattr(forms, "display_in_cell", display)
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", tweaks=[mw.Size(data_height=300)])
+    form.svg  # pylint: disable=pointless-statement
+    assert not shown
+
+    monkeypatch.setattr(forms, "_is_in_notebook", lambda: True)
+    monkeypatch.setattr(forms, "_IS_SPINNER_CLEANUP_REGISTERED", True)
+    svg = form.svg
+    assert len(shown) == 1 and not updates
+    assert "Drawing..." in shown[0].data and "height: 400px" in shown[0].data and "width: 100%" in shown[0].data
+    assert isinstance(svg, forms._EditableSvgImage)
+    svg._ipython_display_()
+    assert len(updates) == 1
+    stacks = [child for child in updates[0].children if isinstance(child, Box)]
+    assert len(stacks) == 1
+    overlay = stacks[0].children[1]
+    stack = stacks[0]
+    assert isinstance(overlay, _BusyOverlay) and overlay.is_busy and overlay.is_until_displayed
+    assert stack.layout.min_height == "400px"
+
+    form.svg  # pylint: disable=pointless-statement
+    forms._empty_pending_spinner()
+    assert len(shown) == 2 and len(updates) == 2 and updates[1].data == ""
 
 
 def test_busy_overlay_before_the_first_figure() -> None:

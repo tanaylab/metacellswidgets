@@ -1,6 +1,7 @@
 // The browser code of the editor's busy overlay (see ``_BusyOverlay`` in ``forms.py``): while ``is_busy``, a translucent
 // layer which dims the shown figure, with a spinning ring and a "Drawing..." label at its center. The overlay shares
-// the figure's grid cell, so it covers the figure; this code only fills the cell.
+// the figure's grid cell, so it covers the figure; this code only fills the cell. If ``is_until_displayed``, the layer
+// also hides itself once the content beside it is displayed (for a graph shown by a cell, outside the editor).
 
 const STYLE_ID = "mw-busy-overlay-style";
 
@@ -53,7 +54,43 @@ function render({ model, el }) {
   };
   show();
   model.on("change:is_busy", show);
+  if (model.get("is_until_displayed")) {
+    hideWhenDisplayed(el, layer);
+  }
   return () => model.off("change:is_busy", show);
+}
+
+// The time (in milliseconds) the content must stay unchanged to count as displayed.
+const SETTLED_MILLISECONDS = 500;
+
+function hideWhenDisplayed(el, layer) {
+  // Hide the ``layer`` once the content beside the overlay in its box (the overlay's parent) is displayed: it has
+  // something of a non-zero size, and neither it nor its size changed for a while. The same test serves every kind of
+  // content (an interactive figure, an image, a page).
+  const box = el.parentElement;
+  if (!box) {
+    requestAnimationFrame(() => hideWhenDisplayed(el, layer));
+    return;
+  }
+  let timer = null;
+  const isShown = () =>
+    [...box.children].some((child) => child !== el && child.getBoundingClientRect().height > 0 && child.querySelector("*"));
+  const mutations = new MutationObserver(() => settle());
+  const resizes = new ResizeObserver(() => settle());
+  const settle = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (isShown()) {
+        layer.style.visibility = "hidden";
+        box.style.minHeight = "";
+        mutations.disconnect();
+        resizes.disconnect();
+      }
+    }, SETTLED_MILLISECONDS);
+  };
+  mutations.observe(box, { childList: true, subtree: true, attributes: true, characterData: true });
+  resizes.observe(box);
+  settle();
 }
 
 export default { render };

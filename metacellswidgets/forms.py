@@ -46,6 +46,7 @@ from dafpy.julia_import import DEFAULT
 from dafpy.julia_import import DefaultValue
 from IPython import get_ipython
 from IPython.core.formatters import format_display_data
+from IPython.display import HTML
 from IPython.display import display as display_in_cell
 from ipywidgets import Box  # type: ignore
 from ipywidgets import Button  # type: ignore
@@ -186,7 +187,8 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         The graph (see :py:meth:`graph`) as a Plotly figure. A notebook shows it as an interactive figure, with an "Edit"
         button (see :py:meth:`edit`).
         """
-        return _EditableFigure(self._shown_graph().fig, self._edit_texts())
+        with _drawing_in_cell(self.tweaks):
+            return _EditableFigure(self._shown_graph().fig, self._edit_texts())
 
     @property
     def html(self) -> HtmlText:
@@ -195,7 +197,8 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         plotly.js from the internet. It is the HTML text, which a notebook shows as the page, with an "Edit" button (see
         :py:meth:`edit`).
         """
-        return _EditableHtmlText(self._shown_graph().html, self._edit_texts())
+        with _drawing_in_cell(self.tweaks):
+            return _EditableHtmlText(self._shown_graph().html, self._edit_texts())
 
     @property
     def standalone_html(self) -> HtmlText:
@@ -204,7 +207,8 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         includes plotly.js (a few megabytes), so it works offline. It is the HTML text, which a notebook shows as the
         page, with an "Edit" button (see :py:meth:`edit`).
         """
-        return _EditableHtmlText(self._shown_graph().standalone_html, self._edit_texts())
+        with _drawing_in_cell(self.tweaks):
+            return _EditableHtmlText(self._shown_graph().standalone_html, self._edit_texts())
 
     @property
     def svg(self) -> SvgImage:
@@ -212,7 +216,8 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         The graph (see :py:meth:`graph`) as a static SVG image, which obeys the graph's size. It is the SVG text, which a
         notebook shows as the image, with an "Edit" button (see :py:meth:`edit`).
         """
-        return _EditableSvgImage(self._shown_graph().svg, self._edit_texts())
+        with _drawing_in_cell(self.tweaks):
+            return _EditableSvgImage(self._shown_graph().svg, self._edit_texts())
 
     @property
     def png(self) -> PngImage:
@@ -220,7 +225,8 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         The graph (see :py:meth:`graph`) as a static PNG image, which obeys the graph's size. It is the PNG bytes, which
         a notebook shows as the image, with an "Edit" button (see :py:meth:`edit`).
         """
-        return _EditablePngImage(self._shown_graph().png, self._edit_texts())
+        with _drawing_in_cell(self.tweaks):
+            return _EditablePngImage(self._shown_graph().png, self._edit_texts())
 
     def _edit_texts(self) -> Tuple[str, str] | None:
         # The code the running cell is expected to have, and the code which edits this form, for the "Edit" button of
@@ -466,11 +472,13 @@ _DONE_COLOR = "#4a8a4a"
 
 
 class _BusyOverlay(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
-    # A layer over the whole figure's column, which dims the shown figure and shows a large spinner while ``is_busy``.
+    # A layer over the figure (in the same grid cell), which dims it and shows a large spinner while ``is_busy``. If
+    # ``is_until_displayed``, its browser code hides it once the content beside it is displayed.
 
     _esm = Path(__file__).parent / "busy_overlay.js"
 
     is_busy = traitlets.Bool(False).tag(sync=True)
+    is_until_displayed = traitlets.Bool(False).tag(sync=True)
 
 
 # The pixels a figure is expected to spend beside its data area (margins, legends, annotations), for the busy overlay's
@@ -486,6 +494,97 @@ def _expected_length(size: int | DefaultValue, data_size: int | DefaultValue) ->
     if not isinstance(data_size, DefaultValue):
         return data_size + _EXPECTED_DATA_OVERHEAD
     return None
+
+
+# The size a figure with the ``tweaks`` is expected to get, before it is drawn. In each dimension, the last ``Size`` tweak
+# which gives it decides: its figure size, or its data size plus the expected overhead. Otherwise, the width is ``None``
+# (the whole width), and the height is Plotly's default.
+def _expected_figure_size(tweaks: Sequence[Tweak] | None) -> Tuple[int | None, int]:
+    width: int | None = None
+    height = _DEFAULT_HEIGHT
+    for tweak in tweaks or []:
+        if isinstance(tweak, Size):
+            expected_width = _expected_length(tweak.width, tweak.data_width)
+            if expected_width is not None:
+                width = expected_width
+            expected_height = _expected_length(tweak.height, tweak.data_height)
+            if expected_height is not None:
+                height = expected_height
+    return width, height
+
+
+# The busy spinner as HTML, of the CSS ``width`` and the ``height`` in pixels: a spinning ring and a "Drawing..." label at
+# its center (the editor's busy overlay draws the same in its browser code).
+def _drawing_html(width: str, height: int) -> str:
+    ring_style = (
+        "width: 64px; height: 64px; box-sizing: border-box; border: 6px solid #dde3ec; border-top-color: #3b5d93; "
+        "border-radius: 50%; animation: mw-busy-spin 0.9s linear infinite"
+    )
+    box_style = (
+        f"width: {width}; height: {height}px; display: flex; flex-direction: column; align-items: center; "
+        "justify-content: center; gap: 8px"
+    )
+    return (
+        "<style>@keyframes mw-busy-spin { to { transform: rotate(360deg); } }</style>"  # NOT F-STRING
+        f'<div style="{box_style}"><div style="{ring_style}"></div>'  # NOT F-STRING
+        '<div style="color: #3b5d93; font-size: 13px">Drawing...</div></div>'
+    )
+
+
+def _is_in_notebook() -> bool:
+    # Whether this runs in a notebook's kernel (rather than, e.g., a script or a plain IPython shell).
+    return getattr(get_ipython(), "kernel", None) is not None
+
+
+@dataclass
+class _PendingSpinner:
+    # The busy spinner shown in a cell's output while its graph is drawn: its display ``handle`` (to replace it by the
+    # shown graph), and the ``height`` it holds (in pixels).
+    handle: Any
+    height: int
+
+
+# The spinner of the graph the running cell is drawing, which the graph replaces when it is shown (see
+# ``_show_with_edit_button``), or which is emptied when the cell ends without showing it.
+_PENDING_SPINNER: _PendingSpinner | None = None
+_IS_SPINNER_CLEANUP_REGISTERED = False
+
+
+def _empty_pending_spinner(*_arguments: Any) -> None:
+    # Empty the pending spinner (if any), whose graph wasn't shown (e.g. it was assigned to a variable).
+    global _PENDING_SPINNER  # pylint: disable=global-statement
+    if _PENDING_SPINNER is not None:
+        _PENDING_SPINNER.handle.update(HTML(""))
+        _PENDING_SPINNER = None
+
+
+def _take_pending_spinner() -> _PendingSpinner | None:
+    # The pending spinner (if any), for the graph about to be shown to replace.
+    global _PENDING_SPINNER  # pylint: disable=global-statement
+    spinner = _PENDING_SPINNER
+    _PENDING_SPINNER = None
+    return spinner
+
+
+@contextmanager
+def _drawing_in_cell(tweaks: Sequence[Tweak] | None) -> Iterator[None]:
+    # In a notebook, show the busy spinner in the cell's output while a graph with the ``tweaks`` is drawn, at the size
+    # its figure is expected to get. It stays until the graph is shown in its place and the browser displays it (see
+    # ``_show_with_edit_button``). If the cell ends without showing the graph, it is emptied. Elsewhere (e.g. a script),
+    # nothing is shown.
+    global _PENDING_SPINNER, _IS_SPINNER_CLEANUP_REGISTERED  # pylint: disable=global-statement
+    if not _is_in_notebook():
+        yield
+        return
+    if not _IS_SPINNER_CLEANUP_REGISTERED:
+        get_ipython().events.register("post_run_cell", _empty_pending_spinner)
+        _IS_SPINNER_CLEANUP_REGISTERED = True
+    _empty_pending_spinner()
+    width, height = _expected_figure_size(tweaks)
+    handle = display_in_cell(HTML(_drawing_html("100%" if width is None else f"{width}px", height)), display_id=True)
+    if handle is not None:
+        _PENDING_SPINNER = _PendingSpinner(handle=handle, height=height)
+    yield
 
 
 class _WidthWatcher(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
@@ -663,7 +762,10 @@ def _show_with_edit_button(
     # put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure
     # may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its
     # ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.
-    if edit_texts is None and not is_same_scale_fitted:
+    # If the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the
+    # graph until the browser displays it.
+    spinner = _take_pending_spinner()
+    if spinner is None and edit_texts is None and not is_same_scale_fitted:
         display_in_cell(shown)
         return
     if hasattr(shown, "_repr_mimebundle_"):
@@ -678,10 +780,28 @@ def _show_with_edit_button(
         children.append(_EditButton(expected=expected, replacement=replacement))
     if is_same_scale_fitted:
         children.append(_SameScaleFitter())
-    box = VBox([*children, output])
+    if spinner is None:
+        children.append(output)
+    else:
+        output.layout.grid_area = "stack"
+        overlay = _BusyOverlay(is_busy=True, is_until_displayed=True, layout=Layout(grid_area="stack"))
+        stack = Box(
+            [output, overlay],
+            layout=Layout(
+                display="grid",
+                grid_template_areas='"stack"',
+                grid_template_columns="100%",
+                min_height=f"{spinner.height}px",
+            ),
+        )
+        children.append(stack)
+    box = VBox(children)
     if is_same_scale_fitted:
         box.add_class("mw-figure-box")
-    display_in_cell(box)
+    if spinner is None:
+        display_in_cell(box)
+    else:
+        spinner.handle.update(box)
 
 
 class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
@@ -1491,26 +1611,11 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._busy_overlay.is_busy = is_busy
         if not self._is_figure_shown:
             self._figure_box.layout.display = None if is_busy else "none"
-            width, height = self._expected_figure_size() if is_busy else (None, None)
+            tweaks = None if self._form is None else self._form.tweaks
+            width, height = _expected_figure_size(tweaks) if is_busy else (None, None)
             self._figure_stack.layout.min_height = None if height is None else f"{height}px"
             self._figure_column.layout.width = None if width is None else f"{width}px"
             self._figure_column.layout.flex = "1 1 auto" if width is None else "0 0 auto"
-
-    def _expected_figure_size(self) -> Tuple[int | None, int]:
-        # The size the figure is expected to get, before it is first drawn. In each dimension, the last ``Size`` tweak
-        # which gives it decides: its figure size, or its data size plus the pixels a figure is expected to spend beside
-        # its data area. Otherwise, the width is ``None`` (the whole width), and the height is Plotly's default.
-        width: int | None = None
-        height = _DEFAULT_HEIGHT
-        for tweak in ([] if self._form is None else self._form.tweaks) or []:
-            if isinstance(tweak, Size):
-                expected_width = _expected_length(tweak.width, tweak.data_width)
-                if expected_width is not None:
-                    width = expected_width
-                expected_height = _expected_length(tweak.height, tweak.data_height)
-                if expected_height is not None:
-                    height = expected_height
-        return width, height
 
     def _draw(self, graph: Graph | None) -> None:
         # Show the figure of the ``graph`` (or hide the figure, if there is no graph), and report its selections to the
