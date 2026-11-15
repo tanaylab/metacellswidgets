@@ -108,13 +108,13 @@ def test_properties_editors(tmp_path: Path) -> None:
 
 def test_tweaks_editors(tmp_path: Path) -> None:
     """
-    The editor of each tweak follows the rules, with each dimension of a size given or left to its default.
+    The editor of each tweak follows the rules, with each dimension of a size given each way or left to its default.
     """
     for source in _sources(tmp_path):
         for picker in _with_each_choice(mw.TweakPicker(source, sg.PointsGraph, None)):
             _check(picker)
-    size = mw.Size.editor(mw.DafWidgets(_daf()), None, mw.Size(width=640))
-    _check(size)
+    for size in (mw.Size(width=640, data_height=300), mw.Size()):
+        _check(mw.Size.editor(mw.DafWidgets(_daf()), None, size))
 
 
 def test_entries_editors(tmp_path: Path) -> None:

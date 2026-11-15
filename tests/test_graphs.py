@@ -164,7 +164,7 @@ def test_gene_gene_tweaks() -> None:
         x_gene="A", y_gene="B", tweaks=[mw.Size(width=600), mw.Size(width=640), mw.Title(text="Genes")]
     )
     graph = form.graph()
-    assert graph.configuration.figure.width == 640
+    assert graph.configuration.figure.size.width == 640
     assert graph.data.figure_title == "Genes"
     assert repr(form).endswith("tweaks=[Size(width=600), Size(width=640), Title(text='Genes')])")
 

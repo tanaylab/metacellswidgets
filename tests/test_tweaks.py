@@ -26,7 +26,7 @@ class _Width(mw.Tweak):
         self.width = width
 
     def apply(self, graph: sg.Graph, source: mw.SourceWidgets) -> None:
-        graph.configuration.figure.width = self.width
+        graph.configuration.figure.size.width = self.width
 
     @classmethod
     def editor(cls, source: mw.SourceWidgets, graph: sg.Graph | None, current: mw.Tweak | None) -> Widget | None:
@@ -67,7 +67,7 @@ def test_tweak_in_class() -> None:
     """
     graph = _points_graph()
     _Width(width=640).apply(graph, mw.DafWidgets(_full_daf()))
-    assert graph.configuration.figure.width == 640
+    assert graph.configuration.figure.size.width == 640
     assert _Width.applies_to(sg.PointsGraph)
     assert _Width.applies_to(sg.HeatmapGraph)
 
@@ -186,39 +186,54 @@ def test_built_in_tweaks() -> None:
 
 def test_size() -> None:
     """
-    A size sets the dimensions it gives, and leaves the others as the graph has them.
+    A size sets the dimensions it gives, and leaves the others as the graph has them. Giving a dimension one way clears
+    the other way. A dimension can't be given both ways.
     """
     graph = _points_graph()
-    mw.Size(width=640).apply(graph, mw.DafWidgets(_full_daf()))
-    assert graph.configuration.figure.width == 640
-    assert graph.configuration.figure.height is None
-    mw.Size(height=480).apply(graph, mw.DafWidgets(_full_daf()))
-    assert graph.configuration.figure.width == 640
-    assert graph.configuration.figure.height == 480
-    assert mw.Size(width=640).code("mw.Size") == "mw.Size(width=640)"
+    source = mw.DafWidgets(_full_daf())
+    figure = graph.configuration.figure
+    mw.Size(width=640).apply(graph, source)
+    assert (figure.size.width, figure.size.height) == (640, None)
+    mw.Size(height=480).apply(graph, source)
+    assert (figure.size.width, figure.size.height) == (640, 480)
+    mw.Size(data_width=500).apply(graph, source)
+    assert (figure.size.width, figure.data_size.width) == (None, 500)
+    assert graph.sizes.data.width == 500
+    mw.Size(width=600).apply(graph, source)
+    assert (figure.size.width, figure.data_size.width) == (600, None)
+    assert mw.Size(data_height=300).code("mw.Size") == "mw.Size(data_height=300)"
+    with pytest.raises(ValueError, match="at most one of height and data_height may be given"):
+        mw.Size(height=480, data_height=300)
 
 
 def test_size_editor() -> None:
     """
-    A new size gives both dimensions, at Plotly's default size. Unchecking a dimension shows a disabled "auto" text in
-    place of its number, marked as the default; checking it shows the number again.
+    A new size gives the whole figure's size in both dimensions, as the shown graph has it. A dimension in "auto" shows
+    a disabled "auto" text in place of its number, marked as the default. Picking a way shows the number again, starting
+    from the shown graph's size of that way.
     """
     source = mw.DafWidgets(_full_daf())
-    editor = mw.Size.editor(source, _points_graph(), None)
-    assert editor.value == mw.Size(width=700, height=450)
-    width_checkbox, width_label, width_field, _height_checkbox, height_label, height_field = editor.children
+    graph = _points_graph()
+    sizes = graph.sizes
+    editor = mw.Size.editor(source, graph, None)
+    assert editor.value == mw.Size(width=sizes.figure.width, height=sizes.figure.height)
+    width_label, width_mode, width_field, height_label, _height_mode, height_field = editor.children
     assert (width_label.value, height_label.value) == ("Width", "Height")
+    assert width_mode._dropdown.options == ("auto (default)", "figure", "data")
     width_number = width_field.children[0]
     assert width_number.layout.border == "1px solid black"
-    width_checkbox.value = False
+    width_mode._dropdown.index = 0
     (auto,) = width_field.children
     assert auto.disabled and auto.placeholder == "auto" and auto.layout.border == "1px dotted black"
-    assert editor.value == mw.Size(height=450)
+    assert editor.value == mw.Size(height=sizes.figure.height)
     height_field.children[0].value = 300
     assert editor.value == mw.Size(height=300)
-    width_checkbox.value = True
+    width_mode._dropdown.index = 2
     assert width_field.children == (width_number,)
-    assert mw.Size.editor(source, _points_graph(), mw.Size(height=200)).value == mw.Size(height=200)
+    assert editor.value == mw.Size(height=300, data_width=sizes.data.width)
+    width_mode._dropdown.index = 1
+    assert editor.value == mw.Size(width=sizes.figure.width, height=300)
+    assert mw.Size.editor(source, graph, mw.Size(data_height=200)).value == mw.Size(data_height=200)
 
 
 def test_margins() -> None:
@@ -469,7 +484,7 @@ def test_tweak_picker() -> None:
     """
     source = mw.DafWidgets(_full_daf())
     graph = _points_graph()
-    graph.configuration.figure.width = 600
+    graph.configuration.figure.size.width = 600
     picker = mw.TweakPicker(source, sg.PointsGraph, graph)
     assert picker.value is None
     dropdown = picker.children[0]
@@ -490,16 +505,16 @@ def test_tweak_picker() -> None:
 
 def test_size_follows_the_graph() -> None:
     """
-    A dimension of a size which isn't given follows the shown graph; a given one is kept.
+    A dimension of a size which isn't given starts from the shown graph once it is given. A given one is kept.
     """
     picker = mw.TweakPicker(mw.DafWidgets(_full_daf()), sg.PointsGraph, None, mw.Size(width=640))
     graph = _points_graph()
-    graph.configuration.figure.width = 500
-    graph.configuration.figure.height = 300
+    graph.configuration.figure.size.width = 500
+    graph.configuration.figure.size.height = 300
     picker.update_graph(graph)
     editor = picker._editor  # pylint: disable=protected-access
     assert isinstance(editor, _SizeEditor)
-    width_number = editor._width.number  # pylint: disable=protected-access
-    height_number = editor._height.number  # pylint: disable=protected-access
-    assert (width_number.value, height_number.value) == (640, 300)
+    assert editor._width.number.value == 640  # pylint: disable=protected-access
     assert picker.value == mw.Size(width=640)
+    editor._height.mode._dropdown.index = 1  # pylint: disable=protected-access
+    assert picker.value == mw.Size(width=640, height=300)

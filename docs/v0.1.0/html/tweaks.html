@@ -1006,6 +1006,10 @@ subtypes. The editor offers the tweak only for graphs of these types:
 </span>
 <span class="o">.
 </span>
+<span class="n">size
+</span>
+<span class="o">.
+</span>
 <span class="n">width
 </span> 
 <span class="o">=
@@ -1022,6 +1026,10 @@ subtypes. The editor offers the tweak only for graphs of these types:
 <span class="o">.
 </span>
 <span class="n">figure
+</span>
+<span class="o">.
+</span>
+<span class="n">size
 </span>
 <span class="o">.
 </span>
@@ -2862,6 +2870,34 @@ source with
 <span class="pre">Ellipsis
 </span>
 </span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">data_width
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">data_height
+</span>
+</span>
+<span class="o">
+<span class="pre">=
+</span>
+</span>
+<span class="default_value">
+<span class="pre">Ellipsis
+</span>
+</span>
 </em>
 <span class="sig-paren">)
 </span>
@@ -2876,20 +2912,38 @@ source with
 </dt>
 
 <dd>
-<p>Set the 
+<p>Set the size of the figure, in pixels. Each dimension gives either the size of the whole figure (
 <code class="docutils literal notranslate">
 <span class="pre">width
 </span>
-</code> and the 
+</code> and
+
 <code class="docutils literal notranslate">
 <span class="pre">height
 </span>
-</code> of the figure, in pixels. A dimension which is 
+</code>), or the size of its data area (
+<code class="docutils literal notranslate">
+<span class="pre">data_width
+</span>
+</code> and 
+<code class="docutils literal notranslate">
+<span class="pre">data_height
+</span>
+</code>). The figure’s size is then derived
+from the data area’s size. The data area includes the gaps between groups of entries or between sub-graphs. It
+excludes the annotations and the dendograms beside it.
+</p>
+
+<p>A dimension can’t be given both ways. A dimension given neither way (both 
 <code class="docutils literal notranslate">
 <span class="pre">DEFAULT
 </span>
-</code> is left as the graph
-has it.
+</code>) is left as the graph has it.
+A dimension given one way clears the other way, so a later 
+<code class="docutils literal notranslate">
+<span class="pre">Size
+</span>
+</code> overrides an earlier one.
 </p>
 
 <dl class="field-list simple">
@@ -2918,6 +2972,32 @@ has it.
 <li>
 <p>
 <strong>height
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>data_width
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>EllipsisType
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>data_height
 </strong> (
 <em>int
 </em>

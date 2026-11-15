@@ -117,8 +117,8 @@
 
 <span class="sd">    @mw.tweak</span>
 <span class="sd">    def paper_figure(graph: sg.Graph, source: mw.SourceWidgets) -&gt; None:</span>
-<span class="sd">        graph.configuration.figure.width = 600</span>
-<span class="sd">        graph.configuration.figure.height = 400</span>
+<span class="sd">        graph.configuration.figure.size.width = 600</span>
+<span class="sd">        graph.configuration.figure.size.height = 400</span>
 
 
 <span class="sd">    form = mw.DafWidgets(daf).gene_gene(x_gene="Foxa1", y_gene="Sox2", tweaks=[paper_figure()])</span>
@@ -379,9 +379,12 @@
 
 
 
-<span class="c1"># Plotly's own default size of a figure, which a new ``Size`` starts from when the graph gives no size of its own.</span>
+<span class="c1"># Plotly's own default size of a figure, which a new ``Size`` starts from when there is no shown graph.</span>
 <span class="n">_DEFAULT_WIDTH</span> <span class="o">=</span> <span class="mi">700</span>
 <span class="n">_DEFAULT_HEIGHT</span> <span class="o">=</span> <span class="mi">450</span>
+
+<span class="c1"># The dimensions of a figure.</span>
+<span class="n">_SIZE_DIMENSIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"width"</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="Size">
@@ -389,22 +392,43 @@
 <span class="nd">@tweak</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Size</span><span class="p">(</span><span class="n">Tweak</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Set the ``width`` and the ``height`` of the figure, in pixels. A dimension which is ``DEFAULT`` is left as the graph</span>
-<span class="sd">    has it.</span>
+<span class="sd">    Set the size of the figure, in pixels. Each dimension gives either the size of the whole figure (``width`` and</span>
+<span class="sd">    ``height``), or the size of its data area (``data_width`` and ``data_height``). The figure's size is then derived</span>
+<span class="sd">    from the data area's size. The data area includes the gaps between groups of entries or between sub-graphs. It</span>
+<span class="sd">    excludes the annotations and the dendograms beside it.</span>
+
+<span class="sd">    A dimension can't be given both ways. A dimension given neither way (both ``DEFAULT``) is left as the graph has it.</span>
+<span class="sd">    A dimension given one way clears the other way, so a later ``Size`` overrides an earlier one.</span>
 <span class="sd">    """</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">height</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">data_width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+        <span class="n">data_height</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">dimension</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">data_size</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"width"</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">data_width</span><span class="p">),</span> <span class="p">(</span><span class="s2">"height"</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span> <span class="n">data_height</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data_size</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most one of </span><span class="si">{</span><span class="n">dimension</span><span class="si">}</span><span class="s2"> and data_</span><span class="si">{</span><span class="n">dimension</span><span class="si">}</span><span class="s2"> may be given"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="n">width</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="n">height</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data_width</span> <span class="o">=</span> <span class="n">data_width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data_height</span> <span class="o">=</span> <span class="n">data_height</span>
 
 <div class="viewcode-block" id="Size.apply">
 <a class="viewcode-back" href="../../tweaks.html#metacellswidgets.tweaks.Size.apply">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="s2">"SourceWidgets"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
         <span class="n">figure</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">figure</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
-            <span class="n">figure</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
-            <span class="n">figure</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">height</span></div>
+        <span class="k">for</span> <span class="n">dimension</span> <span class="ow">in</span> <span class="n">_SIZE_DIMENSIONS</span><span class="p">:</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dimension</span><span class="p">)</span>
+            <span class="n">data_size</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"data_</span><span class="si">{</span><span class="n">dimension</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dimension</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">data_size</span><span class="p">,</span> <span class="n">dimension</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data_size</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">data_size</span><span class="p">,</span> <span class="n">dimension</span><span class="p">,</span> <span class="n">data_size</span><span class="p">)</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dimension</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Size.editor">
@@ -423,7 +447,7 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_OptionalNumber</span><span class="p">:</span>
-    <span class="c1"># The checkbox and the field of a number which may be left to its default (such as a dimension of a ``Size``). The</span>
+    <span class="c1"># The checkbox and the field of a number which may be left to its default (such as an angle of ``TicksAngles``). The</span>
     <span class="c1"># number is given while the checkbox is checked, and the field is then the number, between the ``minimum`` and the</span>
     <span class="c1"># ``maximum`` (if any). While it isn't, the field is a disabled text marked as the default, which says "auto", and</span>
     <span class="c1"># the hidden number follows the ``start``, from which it starts when the checkbox is checked.</span>
@@ -476,46 +500,108 @@
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">number</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">checkbox</span><span class="o">.</span><span class="n">value</span> <span class="k">else</span> <span class="n">DEFAULT</span>
 
 
-<span class="c1"># The width and the height of the figure of the ``graph`` (or Plotly's default size), from which a ``Size`` starts.</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_start_size</span><span class="p">(</span><span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-    <span class="n">figure</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">graph</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">figure</span>
-    <span class="n">width</span> <span class="o">=</span> <span class="n">_DEFAULT_WIDTH</span> <span class="k">if</span> <span class="n">figure</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">figure</span><span class="o">.</span><span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">figure</span><span class="o">.</span><span class="n">width</span>
-    <span class="n">height</span> <span class="o">=</span> <span class="n">_DEFAULT_HEIGHT</span> <span class="k">if</span> <span class="n">figure</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">figure</span><span class="o">.</span><span class="n">height</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">figure</span><span class="o">.</span><span class="n">height</span>
-    <span class="k">return</span> <span class="n">width</span><span class="p">,</span> <span class="n">height</span>
+<span class="c1"># The ways a dimension of a ``Size`` may be given: not at all, as the size of the whole figure, or as the size of its</span>
+<span class="c1"># data area.</span>
+<span class="n">_SIZE_MODES</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"auto"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"figure"</span><span class="p">,</span> <span class="s2">"figure"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"data"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">))</span>
+
+
+<span class="c1"># The numbers from which the ``dimension`` (``"width"`` or ``"height"``) of a ``Size`` starts, by the way it is given:</span>
+<span class="c1"># the sizes of the figure and of the data area of the shown ``graph``. Without a graph, both are Plotly's default size.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_size_starts</span><span class="p">(</span><span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dimension</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">default_size</span> <span class="o">=</span> <span class="n">_DEFAULT_WIDTH</span> <span class="k">if</span> <span class="n">dimension</span> <span class="o">==</span> <span class="s2">"width"</span> <span class="k">else</span> <span class="n">_DEFAULT_HEIGHT</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"figure"</span><span class="p">:</span> <span class="n">default_size</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">default_size</span><span class="p">}</span>
+    <span class="n">sizes</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">sizes</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"figure"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">sizes</span><span class="o">.</span><span class="n">figure</span><span class="p">,</span> <span class="n">dimension</span><span class="p">),</span> <span class="s2">"data"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">sizes</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">dimension</span><span class="p">)}</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_SizeDimension</span><span class="p">:</span>
+    <span class="c1"># The label, the dropdown and the field of a dimension of a ``Size``. The dropdown picks the way the dimension is</span>
+    <span class="c1"># given ("auto", "figure" or "data"). While it is given, the field is the number. Otherwise, the field is a disabled</span>
+    <span class="c1"># text marked as the default, which says "auto". Picking a way sets the number to the way's start.</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span><span class="p">,</span>
+        <span class="n">data_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span><span class="p">,</span>
+        <span class="n">starts</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_starts</span> <span class="o">=</span> <span class="n">starts</span>
+        <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">DefaultValue</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+            <span class="n">mode</span><span class="p">,</span> <span class="n">number</span> <span class="o">=</span> <span class="s2">"figure"</span><span class="p">,</span> <span class="n">size</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data_size</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+            <span class="n">mode</span><span class="p">,</span> <span class="n">number</span> <span class="o">=</span> <span class="s2">"data"</span><span class="p">,</span> <span class="n">data_size</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">mode</span><span class="p">,</span> <span class="n">number</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">,</span> <span class="n">starts</span><span class="p">[</span><span class="s2">"figure"</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">Label</span><span class="p">(</span><span class="n">description</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="n">ChoicePicker</span><span class="p">(</span><span class="n">_SIZE_MODES</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="s2">"auto"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">number</span> <span class="o">=</span> <span class="n">IntText</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">number</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="s2">"6em"</span><span class="p">))</span>
+        <span class="n">_mark_default</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">number</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_auto</span> <span class="o">=</span> <span class="n">Text</span><span class="p">(</span><span class="n">placeholder</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">disabled</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="s2">"6em"</span><span class="p">))</span>
+        <span class="n">_mark_default</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_auto</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">field</span> <span class="o">=</span> <span class="n">HBox</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_field</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_mode_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_mode_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">number</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_starts</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">value</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_field</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_field</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Show the number while the dimension is given, and the "auto" text otherwise.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">field</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_auto</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">number</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_starts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">starts</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pylint: disable=missing-function-docstring</span>
+        <span class="c1"># The numbers from which the ways start from now on.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_starts</span> <span class="o">=</span> <span class="n">starts</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">given_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">DefaultValue</span><span class="p">:</span>  <span class="c1"># pylint: disable=missing-function-docstring</span>
+        <span class="c1"># The number if the dimension is given the ``mode`` way, and ``DEFAULT`` otherwise.</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">number</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">mode</span> <span class="k">else</span> <span class="n">DEFAULT</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_SizeEditor</span><span class="p">(</span><span class="n">ArgumentsEditor</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
-    <span class="c1"># The editor of a ``Size``: a checkbox and a number for each of the width and the height. A new ``Size`` gives both,</span>
-    <span class="c1"># at the size of the shown graph (or Plotly's default size). A dimension which isn't given follows the shown graph.</span>
+    <span class="c1"># The editor of a ``Size``: for each of the width and the height, the way it is given and the number. A new ``Size``</span>
+    <span class="c1"># gives the size of the whole figure in both, as the shown graph has it (or Plotly's default size, without a graph).</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">Size</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-        <span class="n">start_width</span><span class="p">,</span> <span class="n">start_height</span> <span class="o">=</span> <span class="n">_start_size</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_width</span> <span class="o">=</span> <span class="n">_OptionalNumber</span><span class="p">(</span><span class="s2">"Width"</span><span class="p">,</span> <span class="n">start_width</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">start_width</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_height</span> <span class="o">=</span> <span class="n">_OptionalNumber</span><span class="p">(</span><span class="s2">"Height"</span><span class="p">,</span> <span class="n">start_height</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">start_height</span><span class="p">)</span>
+        <span class="n">width_starts</span> <span class="o">=</span> <span class="n">_size_starts</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"width"</span><span class="p">)</span>
+        <span class="n">height_starts</span> <span class="o">=</span> <span class="n">_size_starts</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="n">Size</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="n">width_starts</span><span class="p">[</span><span class="s2">"figure"</span><span class="p">],</span> <span class="n">height</span><span class="o">=</span><span class="n">height_starts</span><span class="p">[</span><span class="s2">"figure"</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_width</span> <span class="o">=</span> <span class="n">_SizeDimension</span><span class="p">(</span><span class="s2">"Width"</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">data_width</span><span class="p">,</span> <span class="n">width_starts</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_height</span> <span class="o">=</span> <span class="n">_SizeDimension</span><span class="p">(</span><span class="s2">"Height"</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">data_height</span><span class="p">,</span> <span class="n">height_starts</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">checkbox</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">mode</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">field</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">checkbox</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">mode</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">field</span><span class="p">,</span>
         <span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_value</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">dimension</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="p">):</span>
-            <span class="n">dimension</span><span class="o">.</span><span class="n">checkbox</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+            <span class="n">dimension</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
             <span class="n">dimension</span><span class="o">.</span><span class="n">number</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">update_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">start_width</span><span class="p">,</span> <span class="n">start_height</span> <span class="o">=</span> <span class="n">_start_size</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">set_start</span><span class="p">(</span><span class="n">start_width</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">set_start</span><span class="p">(</span><span class="n">start_height</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">set_starts</span><span class="p">(</span><span class="n">_size_starts</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"width"</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">set_starts</span><span class="p">(</span><span class="n">_size_starts</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"height"</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_value</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_value</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">Size</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">Size</span><span class="p">(</span>
+            <span class="n">width</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">given_size</span><span class="p">(</span><span class="s2">"figure"</span><span class="p">),</span>
+            <span class="n">height</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">given_size</span><span class="p">(</span><span class="s2">"figure"</span><span class="p">),</span>
+            <span class="n">data_width</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_width</span><span class="o">.</span><span class="n">given_size</span><span class="p">(</span><span class="s2">"data"</span><span class="p">),</span>
+            <span class="n">data_height</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_height</span><span class="o">.</span><span class="n">given_size</span><span class="p">(</span><span class="s2">"data"</span><span class="p">),</span>
+        <span class="p">)</span>
 
 
 <div class="viewcode-block" id="Margins">

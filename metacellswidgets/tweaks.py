@@ -44,8 +44,8 @@ A tweak without arguments, such as a template which makes graphs fit a lab's sty
 
     @mw.tweak
     def paper_figure(graph: sg.Graph, source: mw.SourceWidgets) -> None:
-        graph.configuration.figure.width = 600
-        graph.configuration.figure.height = 400
+        graph.configuration.figure.size.width = 600
+        graph.configuration.figure.size.height = 400
 
 
     form = mw.DafWidgets(daf).gene_gene(x_gene="Foxa1", y_gene="Sox2", tweaks=[paper_figure()])
@@ -279,28 +279,52 @@ class TweakPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstract-m
         return choice.editor(self._source, self._graph, current)
 
 
-# Plotly's own default size of a figure, which a new ``Size`` starts from when the graph gives no size of its own.
+# Plotly's own default size of a figure, which a new ``Size`` starts from when there is no shown graph.
 _DEFAULT_WIDTH = 700
 _DEFAULT_HEIGHT = 450
+
+# The dimensions of a figure.
+_SIZE_DIMENSIONS = ("width", "height")
 
 
 @tweak
 class Size(Tweak):
     """
-    Set the ``width`` and the ``height`` of the figure, in pixels. A dimension which is ``DEFAULT`` is left as the graph
-    has it.
+    Set the size of the figure, in pixels. Each dimension gives either the size of the whole figure (``width`` and
+    ``height``), or the size of its data area (``data_width`` and ``data_height``). The figure's size is then derived
+    from the data area's size. The data area includes the gaps between groups of entries or between sub-graphs. It
+    excludes the annotations and the dendograms beside it.
+
+    A dimension can't be given both ways. A dimension given neither way (both ``DEFAULT``) is left as the graph has it.
+    A dimension given one way clears the other way, so a later ``Size`` overrides an earlier one.
     """
 
-    def __init__(self, width: int | DefaultValue = DEFAULT, height: int | DefaultValue = DEFAULT) -> None:
+    def __init__(
+        self,
+        width: int | DefaultValue = DEFAULT,
+        height: int | DefaultValue = DEFAULT,
+        data_width: int | DefaultValue = DEFAULT,
+        data_height: int | DefaultValue = DEFAULT,
+    ) -> None:
+        for dimension, size, data_size in (("width", width, data_width), ("height", height, data_height)):
+            if not isinstance(size, DefaultValue) and not isinstance(data_size, DefaultValue):
+                raise ValueError(f"at most one of {dimension} and data_{dimension} may be given")
         self.width = width
         self.height = height
+        self.data_width = data_width
+        self.data_height = data_height
 
     def apply(self, graph: Graph, source: "SourceWidgets") -> None:  # pylint: disable=unused-argument
         figure = graph.configuration.figure
-        if not isinstance(self.width, DefaultValue):
-            figure.width = self.width
-        if not isinstance(self.height, DefaultValue):
-            figure.height = self.height
+        for dimension in _SIZE_DIMENSIONS:
+            size = getattr(self, dimension)
+            data_size = getattr(self, f"data_{dimension}")
+            if not isinstance(size, DefaultValue):
+                setattr(figure.size, dimension, size)
+                setattr(figure.data_size, dimension, None)
+            elif not isinstance(data_size, DefaultValue):
+                setattr(figure.data_size, dimension, data_size)
+                setattr(figure.size, dimension, None)
 
     @classmethod
     def editor(
@@ -314,7 +338,7 @@ class Size(Tweak):
 
 
 class _OptionalNumber:
-    # The checkbox and the field of a number which may be left to its default (such as a dimension of a ``Size``). The
+    # The checkbox and the field of a number which may be left to its default (such as an angle of ``TicksAngles``). The
     # number is given while the checkbox is checked, and the field is then the number, between the ``minimum`` and the
     # ``maximum`` (if any). While it isn't, the field is a disabled text marked as the default, which says "auto", and
     # the hidden number follows the ``start``, from which it starts when the checkbox is checked.
@@ -367,46 +391,108 @@ class _OptionalNumber:
         return int(self.number.value) if self.checkbox.value else DEFAULT
 
 
-# The width and the height of the figure of the ``graph`` (or Plotly's default size), from which a ``Size`` starts.
-def _start_size(graph: Graph | None) -> Tuple[int, int]:
-    figure = None if graph is None else graph.configuration.figure
-    width = _DEFAULT_WIDTH if figure is None or figure.width is None else figure.width
-    height = _DEFAULT_HEIGHT if figure is None or figure.height is None else figure.height
-    return width, height
+# The ways a dimension of a ``Size`` may be given: not at all, as the size of the whole figure, or as the size of its
+# data area.
+_SIZE_MODES = (("auto", "auto"), ("figure", "figure"), ("data", "data"))
+
+
+# The numbers from which the ``dimension`` (``"width"`` or ``"height"``) of a ``Size`` starts, by the way it is given:
+# the sizes of the figure and of the data area of the shown ``graph``. Without a graph, both are Plotly's default size.
+def _size_starts(graph: Graph | None, dimension: str) -> Dict[str, int]:
+    if graph is None:
+        default_size = _DEFAULT_WIDTH if dimension == "width" else _DEFAULT_HEIGHT
+        return {"figure": default_size, "data": default_size}
+    sizes = graph.sizes
+    return {"figure": getattr(sizes.figure, dimension), "data": getattr(sizes.data, dimension)}
+
+
+class _SizeDimension:
+    # The label, the dropdown and the field of a dimension of a ``Size``. The dropdown picks the way the dimension is
+    # given ("auto", "figure" or "data"). While it is given, the field is the number. Otherwise, the field is a disabled
+    # text marked as the default, which says "auto". Picking a way sets the number to the way's start.
+
+    def __init__(
+        self,
+        description: str,
+        size: int | DefaultValue,
+        data_size: int | DefaultValue,
+        starts: Dict[str, int],
+    ) -> None:
+        self._starts = starts
+        mode: str | DefaultValue
+        if not isinstance(size, DefaultValue):
+            mode, number = "figure", size
+        elif not isinstance(data_size, DefaultValue):
+            mode, number = "data", data_size
+        else:
+            mode, number = DEFAULT, starts["figure"]
+        self.label = Label(description)
+        self.mode = ChoicePicker(_SIZE_MODES, mode, "auto")
+        self.number = IntText(value=number, layout=Layout(width="6em"))
+        _mark_default(self.number, False)
+        self._auto = Text(placeholder="auto", disabled=True, layout=Layout(width="6em"))
+        _mark_default(self._auto, True)
+        self.field = HBox()
+        self._show_field()
+        self.mode.observe(self._on_mode_change, names="value")
+
+    def _on_mode_change(self, _change: Dict) -> None:
+        if not isinstance(self.mode.value, DefaultValue):
+            self.number.value = self._starts[self.mode.value]
+        self._show_field()
+
+    def _show_field(self) -> None:
+        # Show the number while the dimension is given, and the "auto" text otherwise.
+        self.field.children = [self._auto if isinstance(self.mode.value, DefaultValue) else self.number]
+
+    def set_starts(self, starts: Dict[str, int]) -> None:  # pylint: disable=missing-function-docstring
+        # The numbers from which the ways start from now on.
+        self._starts = starts
+
+    def given_size(self, mode: str) -> int | DefaultValue:  # pylint: disable=missing-function-docstring
+        # The number if the dimension is given the ``mode`` way, and ``DEFAULT`` otherwise.
+        return int(self.number.value) if self.mode.value == mode else DEFAULT
 
 
 class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
-    # The editor of a ``Size``: a checkbox and a number for each of the width and the height. A new ``Size`` gives both,
-    # at the size of the shown graph (or Plotly's default size). A dimension which isn't given follows the shown graph.
+    # The editor of a ``Size``: for each of the width and the height, the way it is given and the number. A new ``Size``
+    # gives the size of the whole figure in both, as the shown graph has it (or Plotly's default size, without a graph).
 
     def __init__(self, graph: Graph | None, current: Size | None) -> None:
         super().__init__()
-        start_width, start_height = _start_size(graph)
-        self._width = _OptionalNumber("Width", start_width if current is None else current.width, start_width)
-        self._height = _OptionalNumber("Height", start_height if current is None else current.height, start_height)
+        width_starts = _size_starts(graph, "width")
+        height_starts = _size_starts(graph, "height")
+        if current is None:
+            current = Size(width=width_starts["figure"], height=height_starts["figure"])
+        self._width = _SizeDimension("Width", current.width, current.data_width, width_starts)
+        self._height = _SizeDimension("Height", current.height, current.data_height, height_starts)
         self.children = [
-            self._width.checkbox,
             self._width.label,
+            self._width.mode,
             self._width.field,
-            self._height.checkbox,
             self._height.label,
+            self._height.mode,
             self._height.field,
         ]
         self._update_value()
         for dimension in (self._width, self._height):
-            dimension.checkbox.observe(self._on_change, names="value")
+            dimension.mode.observe(self._on_change, names="value")
             dimension.number.observe(self._on_change, names="value")
 
     def update_graph(self, graph: Any) -> None:
-        start_width, start_height = _start_size(graph)
-        self._width.set_start(start_width)
-        self._height.set_start(start_height)
+        self._width.set_starts(_size_starts(graph, "width"))
+        self._height.set_starts(_size_starts(graph, "height"))
 
     def _on_change(self, _change: Dict) -> None:
         self._update_value()
 
     def _update_value(self) -> None:
-        self.value = Size(width=self._width.value, height=self._height.value)
+        self.value = Size(
+            width=self._width.given_size("figure"),
+            height=self._height.given_size("figure"),
+            data_width=self._width.given_size("data"),
+            data_height=self._height.given_size("data"),
+        )
 
 
 @tweak

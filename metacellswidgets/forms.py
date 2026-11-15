@@ -42,6 +42,8 @@ from typing import overload
 import anywidget  # type: ignore
 import plotly  # type: ignore
 import traitlets  # type: ignore
+from dafpy.julia_import import DEFAULT
+from dafpy.julia_import import DefaultValue
 from IPython import get_ipython
 from IPython.core.formatters import format_display_data
 from IPython.display import display as display_in_cell
@@ -552,20 +554,17 @@ class _EditorFigureWidget(FigureWidget):  # pylint: disable=too-many-ancestors
         return self.drawn_request >= self.draw_request
 
 
-# The smallest size (in pixels) a drag bar may set the figure's width or height to.
-_SMALLEST_DRAGGED_SIZE = 100
-
-
 class _DragBar(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
     # A bar under the figure (for its ``height``) or to its right (for its ``width``), which reports the size the figure
-    # is dragged to (in pixels) as ``dragged``, when the mouse is released. The drag starts from the ``start`` size. Its
-    # layout alone sets its size and margins (its browser code sets only its color and pointer).
+    # is dragged to (in pixels) as ``dragged``, when the mouse is released. The drag starts from the ``start`` size, and
+    # stops at the ``smallest`` size. Its layout alone sets its size and margins (its browser code sets only its color
+    # and pointer).
 
     _esm = Path(__file__).parent / "drag_bar.js"
 
     dimension = traitlets.Unicode().tag(sync=True)
     start = traitlets.Int(0).tag(sync=True)
-    smallest = traitlets.Int(_SMALLEST_DRAGGED_SIZE).tag(sync=True)
+    smallest = traitlets.Int(1).tag(sync=True)
     dragged = traitlets.Int(0).tag(sync=True)
 
 
@@ -1221,30 +1220,36 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
 
     def _redraw(self, graph: Graph) -> None:
         # Show the redrawn ``graph``, and let the editors of the tweaks and the drag bars follow it.
-        self._draw(graph.fig)
+        self._draw(graph)
         if self._tweaks is not None:
             self._tweaks.update_graph(graph)
         self._update_drag_bars()
 
     def _update_drag_bars(self) -> None:
-        # Fit the drag bars to the figure's size: its explicit size (set by a ``Size`` tweak), or else its measured width
-        # and Plotly's default height. The figure's column is as wide as an explicit width (so the height bar under it is
-        # as long, and the width bar is next to it), or else takes all the width it can. The width bar is as tall as the
-        # figure. The drags start from the figure's size.
+        # Fit the drag bars to the shown graph's figure. If the graph gives its width (of the figure or of the data area,
+        # by a ``Size`` tweak), the figure's column is as wide as the figure (so the height bar under it is as long, and
+        # the width bar is next to it). Otherwise, the column takes all the width it can, but no less than the smallest
+        # figure's width. The width bar is as tall as the figure. The drags start from the figure's size (its measured
+        # width, if the graph doesn't give it), and stop at the smallest figure's size.
         graph = None if self._form is None else self._form._kept_graph  # pylint: disable=protected-access
-        figure = None if graph is None else graph.configuration.figure
-        width = None if figure is None else figure.width
-        height = None if figure is None else figure.height
-        if width is None:
-            self._figure_column.layout.width = None
-            self._figure_column.layout.flex = "1 1 auto"
-        else:
-            self._figure_column.layout.width = f"{int(width)}px"
+        if graph is None:
+            return
+        figure = graph.configuration.figure
+        sizes = graph.sizes
+        is_width_given = figure.size.width is not None or figure.data_size.width is not None
+        if is_width_given:
+            self._figure_column.layout.width = f"{sizes.figure.width}px"
+            self._figure_column.layout.min_width = None
             self._figure_column.layout.flex = "0 0 auto"
-        shown_height = _DEFAULT_HEIGHT if height is None else int(height)
-        self._width_bar.layout.height = f"{shown_height}px"
-        self._width_bar.start = self._width_watcher.width if width is None else int(width)
-        self._height_bar.start = shown_height
+        else:
+            self._figure_column.layout.width = None
+            self._figure_column.layout.min_width = f"{sizes.minimal.width}px"
+            self._figure_column.layout.flex = "1 1 auto"
+        self._width_bar.layout.height = f"{sizes.figure.height}px"
+        self._width_bar.start = sizes.figure.width if is_width_given else self._width_watcher.width
+        self._width_bar.smallest = sizes.minimal.width
+        self._height_bar.start = sizes.figure.height
+        self._height_bar.smallest = sizes.minimal.height
 
     def _on_drag(self, change: Dict) -> None:
         # A widget callback (on the subshell thread). Setting the size changes the editors, on the main thread.
@@ -1252,14 +1257,21 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         _on_main_thread(lambda: self._set_dragged_size(dimension, change["new"]))
 
     def _set_dragged_size(self, dimension: str, size: int) -> None:
-        # Set the ``dimension`` (``"width"`` or ``"height"``) of the last ``Size`` tweak to the dragged ``size``, adding a
-        # ``Size`` if there is none.
+        # Set the ``dimension`` (``"width"`` or ``"height"``) of the last ``Size`` tweak to the dragged figure ``size``,
+        # adding a ``Size`` if there is none. If that ``Size`` gives the data area's size in the ``dimension``, it keeps
+        # doing so, and gets the dragged size less what the shown figure spends beside its data area.
         if self._tweaks is None:
             return
+        graph = None if self._form is None else self._form._kept_graph  # pylint: disable=protected-access
+        data_dimension = f"data_{dimension}"
 
         def update(current: Tweak | None) -> Tweak:
             arguments = {} if current is None else current.arguments()
-            arguments[dimension] = size
+            if graph is None or isinstance(arguments.get(data_dimension, DEFAULT), DefaultValue):
+                arguments[dimension] = size
+            else:
+                sizes = graph.sizes
+                arguments[data_dimension] = size - getattr(sizes.figure, dimension) + getattr(sizes.data, dimension)
             return Size(**arguments)
 
         self._tweaks.update_last(lambda tweak: isinstance(tweak, Size), update)
@@ -1371,10 +1383,10 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._cancel.icon = _SPINNER_ICON if is_busy else _CANCEL_ICON
         self._cancel.style.text_color = None if is_busy else _CANCEL_COLOR
 
-    def _draw(self, figure: Figure | None) -> None:
-        # Show the ``figure`` (or hide the figure, if there is none), and report its selections to the edited form. The
-        # figure widget is made when there is first a figure to show.
-        if figure is not None and self._figure is None:
+    def _draw(self, graph: Graph | None) -> None:
+        # Show the figure of the ``graph`` (or hide the figure, if there is no graph), and report its selections to the
+        # edited form. The figure widget is made when there is first a figure to show.
+        if graph is not None and self._figure is None:
             _plotly_loader()
             self._figure = _EditorFigureWidget()
             self._figure_column.children = [
@@ -1384,9 +1396,12 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
                 self._height_bar,
             ]
         if self._figure is not None:
-            _replace_figure(self._figure, Figure() if figure is None else figure)
+            if graph is None:
+                _replace_figure(self._figure, Figure(), _DEFAULT_HEIGHT)
+            else:
+                _replace_figure(self._figure, graph.fig, graph.sizes.figure.height)
             self._figure.request_draw()
-        self._figure_box.layout.display = "none" if figure is None else None
+        self._figure_box.layout.display = "none" if graph is None else None
         self._watch_selection()
 
     def _watch_selection(self) -> None:
@@ -1407,11 +1422,11 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             form._on_deselect()  # pylint: disable=protected-access
 
 
-def _replace_figure(widget: FigureWidget, figure: Figure) -> None:
+def _replace_figure(widget: FigureWidget, figure: Figure, height: int) -> None:
     # Show the ``figure`` in the interactive figure ``widget``, replacing its traces and its layout. Replacing the layout
     # drops its ``autosize``, without which the figure takes Plotly's fixed default width instead of the cell's, so it is
     # set again. It only applies to a width or a height the figure doesn't set (e.g. by a ``Size`` tweak). It would keep
-    # the height the previous figure left, so a figure which sets no height gets Plotly's default height. The browser
+    # the height the previous figure left, so a figure which sets no height gets the given ``height``. The browser
     # merges a new layout into the shown one, so the shown one is reset first, so nothing the new figure doesn't set
     # (e.g. a title) remains.
     widget.plotly_relayout({name: None for name in widget.layout.to_plotly_json()})
@@ -1421,4 +1436,4 @@ def _replace_figure(widget: FigureWidget, figure: Figure) -> None:
         widget.layout = figure.layout
         widget.layout.autosize = True
         if figure.layout.height is None:
-            widget.layout.height = _DEFAULT_HEIGHT
+            widget.layout.height = height

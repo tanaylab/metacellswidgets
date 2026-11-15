@@ -167,8 +167,9 @@ def test_incomplete_form_hides_the_figure() -> None:
 def test_drag_bars() -> None:
     """
     Dragging a bar sets that dimension of the last ``Size`` tweak, adding one if there is none, and leaves the other
-    dimension as it was. The bars follow the figure's size: the drags start from it, and an explicit width makes the
-    figure's column (and so the height bar) that wide.
+    dimension as it was. The bars follow the figure's size: the drags start from it, and stop at the smallest figure's
+    size. An explicit width makes the figure's column (and so the height bar) that wide. Otherwise, the column is no
+    narrower than the smallest figure.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
@@ -176,8 +177,13 @@ def test_drag_bars() -> None:
     form._poll_redraw(session._redraw)
     session._width_watcher.width = 900
     session._poll_width()
+    graph = form._kept_graph
+    assert graph is not None
+    minimal = graph.sizes.minimal
     assert (session._width_bar.start, session._height_bar.start) == (900, 450)
+    assert (session._width_bar.smallest, session._height_bar.smallest) == (minimal.width, minimal.height)
     assert session._figure_column.layout.flex == "1 1 auto"
+    assert session._figure_column.layout.min_width == f"{minimal.width}px"
     assert session._width_bar.layout.height == "450px"
     assert session._height_bar in session._figure_column.children
 
@@ -189,8 +195,28 @@ def test_drag_bars() -> None:
     form._poll_redraw(session._redraw)
     assert (session._width_bar.start, session._height_bar.start) == (500, 600)
     assert session._figure_column.layout.width == "500px"
+    assert session._figure_column.layout.min_width is None
     assert session._width_bar.layout.height == "600px"
     assert session._width_bar.layout.flex == "0 0 auto"
+
+
+def test_drag_bars_keep_the_data_size() -> None:
+    """
+    Dragging a bar of a dimension which a ``Size`` gives as the data area's size keeps giving it so. It gets the dragged
+    size less what the figure spends beside its data area.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", tweaks=[mw.Size(data_width=400)])
+    session = _EditSession(form.source, form)
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    graph = form._kept_graph
+    assert graph is not None
+    sizes = graph.sizes
+    assert sizes.data.width == 400
+    assert session._figure_column.layout.width == f"{sizes.figure.width}px"
+    assert session._width_bar.start == sizes.figure.width
+    session._width_bar.dragged = sizes.figure.width + 100
+    assert form.tweaks == [mw.Size(data_width=500)]
 
 
 def test_redraw_keeps_the_full_width() -> None:
@@ -200,7 +226,7 @@ def test_redraw_keeps_the_full_width() -> None:
     widget = FigureWidget()
     widget.layout.autosize = True
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
-    _replace_figure(widget, form.fig)
+    _replace_figure(widget, form.fig, 450)
     assert widget.layout.autosize is True
 
 
@@ -211,26 +237,27 @@ def test_redraw_resets_the_shown_layout() -> None:
     """
     widget = FigureWidget()
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", tweaks=[mw.Title(text="Foo")])
-    _replace_figure(widget, form.fig)
+    _replace_figure(widget, form.fig, 450)
     sent: List[Any] = []
     widget._send_relayout_msg = lambda layout_data, source_view_id=None: sent.append(layout_data)
     form.tweaks = None
-    _replace_figure(widget, form.fig)
+    _replace_figure(widget, form.fig, 450)
     assert sent[0]["title"] is None
     assert "title" not in sent[-1]
 
 
 def test_redraw_without_height() -> None:
     """
-    Redrawing a figure which sets no height after one which does gives it Plotly's default height, not the previous one.
+    Redrawing a figure which sets no height after one which does gives it the given height (its graph's), not the
+    previous one.
     """
     widget = FigureWidget()
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", tweaks=[mw.Size(height=689)])
-    _replace_figure(widget, form.fig)
+    _replace_figure(widget, form.fig, 500)
     assert widget.layout.height == 689
     form.tweaks = None
-    _replace_figure(widget, form.fig)
-    assert widget.layout.height == 450
+    _replace_figure(widget, form.fig, 500)
+    assert widget.layout.height == 500
 
 
 def _form_and_redraws() -> Any:
