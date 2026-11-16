@@ -13,6 +13,8 @@ import pytest
 from anndata import AnnData  # type: ignore
 from dafpy.julia_import import DEFAULT
 from somegraphspy import HeatmapGraph
+from somegraphspy.julia_import import _from_julia
+from somegraphspy.julia_import import jl
 
 import metacellswidgets as mw
 from metacellswidgets.editors import ListEditor
@@ -26,6 +28,13 @@ def _list(values: Any) -> List[Any]:
     """
     assert values is not None
     return list(values)
+
+
+def _hover_texts(entities: Any) -> Any:
+    """
+    The hover text of each of the ``entities``, joined from their hover lines.
+    """
+    return _from_julia(jl.SomeGraphs.Common.hover_lines_texts(entities.jl_obj.hover_lines))
 
 
 def _daf() -> dp.DafWriter:
@@ -99,8 +108,8 @@ def test_hovers() -> None:
     graph = form.graph()
     assert not graph.data.rows.annotations
     assert not graph.data.columns.annotations
-    assert all("marker: " in hover for hover in _list(graph.data.rows.entities.hovers))
-    assert all("block: " in hover for hover in _list(graph.data.columns.entities.hovers))
+    assert all("marker: " in hover for hover in _list(_hover_texts(graph.data.rows.entities)))
+    assert all("block: " in hover for hover in _list(_hover_texts(graph.data.columns.entities)))
 
 
 def test_hovers_are_new() -> None:

@@ -21,6 +21,7 @@ from metacellswidgets.forms import _written_arguments
 from .test_anndata_widgets import _source
 from .test_daf_widgets import _full_daf
 from .test_daf_widgets import _sparse_daf
+from .test_genes_heatmap import _hover_texts
 
 
 def test_gene_gene_arguments() -> None:
@@ -203,8 +204,7 @@ def test_gene_gene_hovers() -> None:
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", colors=None, hovers=[mw.Type()])
     graph = form.graph()
     assert graph.data.points.colors.vector is None
-    assert graph.data.points.entities.hovers is not None
-    assert all("type: " in hover for hover in graph.data.points.entities.hovers)
+    assert all("type: " in hover for hover in _hover_texts(graph.data.points.entities))
 
 
 def test_gene_gene_hovers_are_new() -> None:
