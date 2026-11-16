@@ -133,7 +133,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">plotly.graph_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">Figure</span>  <span class="c1"># type: ignore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">plotly.graph_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">FigureWidget</span>  <span class="c1"># type: ignore</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">SAME_SCALE_SCRIPT</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">plotly.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_json</span>  <span class="c1"># type: ignore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">SOME_GRAPHS_SCRIPT</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Graph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">HtmlText</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">PngImage</span>
@@ -271,9 +272,17 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The graph (see :py:meth:`graph`) as a Plotly figure. A notebook shows it as an interactive figure, with an "Edit"</span>
 <span class="sd">        button (see :py:meth:`edit`).</span>
+
+<span class="sd">        In a notebook, the figure holds no hover text for the cells of a heatmap: the browser builds it once the figure</span>
+<span class="sd">        is shown, so much less is sent to it. Using the figure in any other way (e.g. its ``to_html``, ``write_html``,</span>
+<span class="sd">        ``to_json`` or ``show``) gives the full figure, hovers included. Copying it by ``Figure(...)`` or</span>
+<span class="sd">        ``FigureWidget(...)`` doesn't, so such a copy hovers only the value of a cell. Use :py:attr:`html` for a page.</span>
 <span class="sd">        """</span>
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span><span class="o">.</span><span class="n">fig</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">_is_in_notebook</span><span class="p">():</span>
+                <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span><span class="n">_scripted_figure</span><span class="p">(</span><span class="n">graph</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">graph</span><span class="o">.</span><span class="n">fig</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">fig</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">html</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HtmlText</span><span class="p">:</span>
@@ -709,16 +718,17 @@
 <span class="n">_PLOTLY_WIDGET_SHARED</span> <span class="o">=</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"plotly_widget_shared.js"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf8"</span><span class="p">)</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">_SameScaleFitter</span><span class="p">(</span><span class="n">anywidget</span><span class="o">.</span><span class="n">AnyWidget</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
-    <span class="c1"># An invisible element in the figure's box, which keeps the plot area of a same scale graph at the size the scale</span>
-    <span class="c1"># allows, with the side panel right after it, whatever the width the figure is drawn at (as SomeGraphs' HTML pages</span>
-    <span class="c1"># do). It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``. The figure is an</span>
-    <span class="c1"># ``_EditorFigureWidget`` if ``is_plotly_widget``, and else a Plotly output.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_GraphAttacher</span><span class="p">(</span><span class="n">anywidget</span><span class="o">.</span><span class="n">AnyWidget</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
+    <span class="c1"># An invisible element in the figure's box, which completes a scripted figure once the browser draws it, as</span>
+    <span class="c1"># SomeGraphs' HTML pages do (see ``SOME_GRAPHS_SCRIPT``): it keeps the plot area of a same scale graph at the size</span>
+    <span class="c1"># the scale allows, with the side panel right after it, whatever the width the figure is drawn at, and it builds the</span>
+    <span class="c1"># hovers of a heatmap's cells. It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``.</span>
+    <span class="c1"># The figure is an ``_EditorFigureWidget`` if ``is_plotly_widget``, and else a Plotly output.</span>
 
     <span class="n">_esm</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">SAME_SCALE_SCRIPT</span>
+        <span class="n">SOME_GRAPHS_SCRIPT</span>
         <span class="o">+</span> <span class="n">_PLOTLY_WIDGET_SHARED</span>
-        <span class="o">+</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"same_scale_fitter.js"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf8"</span><span class="p">)</span>
+        <span class="o">+</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"graph_attacher.js"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf8"</span><span class="p">)</span>
     <span class="p">)</span>
 
     <span class="n">is_plotly_widget</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Bool</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -860,19 +870,17 @@
 <span class="n">_EDITED_CELL</span><span class="p">:</span> <span class="n">_EditedCell</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_show_with_edit_button</span><span class="p">(</span>
-    <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shown</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_show_with_edit_button</span><span class="p">(</span><span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shown</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_scripted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="c1"># Show the ``shown`` graph, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is</span>
-    <span class="c1"># expected to have, and the code which edits the graph). If ``is_same_scale_fitted``, the graph is a Plotly figure,</span>
-    <span class="c1"># whose plot area a same scale fitter keeps at the size the scale allows, as the editor does. The graph's data is</span>
+    <span class="c1"># expected to have, and the code which edits the graph). If ``is_scripted``, the graph is a scripted Plotly figure,</span>
+    <span class="c1"># which a graph attacher completes once it is drawn, as the editor does. The graph's data is</span>
     <span class="c1"># put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure</span>
     <span class="c1"># may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its</span>
     <span class="c1"># ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.</span>
     <span class="c1"># If the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the</span>
     <span class="c1"># graph until the browser displays it.</span>
     <span class="n">spinner</span> <span class="o">=</span> <span class="n">_take_pending_spinner</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_scripted</span><span class="p">:</span>
         <span class="n">display_in_cell</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
         <span class="k">return</span>
     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"_repr_mimebundle_"</span><span class="p">):</span>
@@ -890,8 +898,8 @@
     <span class="k">if</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span> <span class="o">=</span> <span class="n">edit_texts</span>
         <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_EditButton</span><span class="p">(</span><span class="n">expected</span><span class="o">=</span><span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="n">replacement</span><span class="p">))</span>
-    <span class="k">if</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span>
-        <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_SameScaleFitter</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">is_scripted</span><span class="p">:</span>
+        <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_GraphAttacher</span><span class="p">())</span>
     <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -908,7 +916,7 @@
         <span class="p">)</span>
         <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stack</span><span class="p">)</span>
     <span class="n">box</span> <span class="o">=</span> <span class="n">VBox</span><span class="p">(</span><span class="n">children</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">is_same_scale_fitted</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">is_scripted</span><span class="p">:</span>
         <span class="n">box</span><span class="o">.</span><span class="n">add_class</span><span class="p">(</span><span class="s2">"mw-figure-box"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">display_in_cell</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
@@ -918,14 +926,36 @@
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableFigure</span><span class="p">(</span><span class="n">Figure</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors</span>
     <span class="c1"># A Plotly figure of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).</span>
+    <span class="c1"># Given a ``full_figure``, it holds the graph's scripted figure, which the box it is shown in completes once it is</span>
+    <span class="c1"># drawn. Any other use of it (e.g. ``to_html``, ``write_html``, ``to_json`` or ``show``) goes through ``to_dict``,</span>
+    <span class="c1"># which gives the full figure instead, made only then. ``Figure(figure)`` and ``FigureWidget(figure)`` copy the</span>
+    <span class="c1"># scripted figure as is.</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">figure</span><span class="p">:</span> <span class="n">Figure</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">figure</span><span class="p">:</span> <span class="n">Figure</span><span class="p">,</span>
+        <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">full_figure</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Figure</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">figure</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span> <span class="o">=</span> <span class="n">edit_texts</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_full_figure</span> <span class="o">=</span> <span class="n">full_figure</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_full_figure</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_full_figure</span><span class="p">()</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># A plain copy, since showing this figure itself would call this again.</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">Figure</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">is_same_scale_fitted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">Figure</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">is_scripted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scripted_figure</span><span class="p">(</span><span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Figure</span><span class="p">:</span>
+    <span class="c1"># The scripted Plotly figure of the ``graph`` (see ``Graph.scripted_json``), with no template, as ``Graph.fig`` is.</span>
+    <span class="n">figure</span> <span class="o">=</span> <span class="n">from_json</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">scripted_json</span><span class="p">)</span>
+    <span class="n">figure</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="s2">"none"</span>
+    <span class="k">return</span> <span class="n">figure</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableSvgImage</span><span class="p">(</span><span class="n">SvgImage</span><span class="p">):</span>
@@ -1398,7 +1428,7 @@
         <span class="c1"># are in the column from the start, so they are routed to the subshell with the editor when this is shown (see</span>
         <span class="c1"># ``_route_to_subshell``); the figure is put in its cell when it is made. The editor is busy at once if there is a</span>
         <span class="c1"># form, whose editors the first poll makes.</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_same_scale_fitter</span> <span class="o">=</span> <span class="n">_SameScaleFitter</span><span class="p">(</span><span class="n">is_plotly_widget</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_graph_attacher</span> <span class="o">=</span> <span class="n">_GraphAttacher</span><span class="p">(</span><span class="n">is_plotly_widget</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_figure_cell</span> <span class="o">=</span> <span class="n">Box</span><span class="p">(</span><span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">grid_area</span><span class="o">=</span><span class="s2">"stack"</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_busy_overlay</span> <span class="o">=</span> <span class="n">_BusyOverlay</span><span class="p">(</span><span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">grid_area</span><span class="o">=</span><span class="s2">"stack"</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_figure_stack</span> <span class="o">=</span> <span class="n">Box</span><span class="p">(</span>
@@ -1406,7 +1436,7 @@
             <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"grid"</span><span class="p">,</span> <span class="n">grid_template_areas</span><span class="o">=</span><span class="s1">'"stack"'</span><span class="p">,</span> <span class="n">grid_template_columns</span><span class="o">=</span><span class="s2">"100%"</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_figure_column</span> <span class="o">=</span> <span class="n">VBox</span><span class="p">(</span>
-            <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_same_scale_fitter</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure_stack</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_height_bar</span><span class="p">],</span>
+            <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_width_watcher</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_graph_attacher</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure_stack</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_height_bar</span><span class="p">],</span>
             <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">flex</span><span class="o">=</span><span class="s2">"1 1 auto"</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_figure_box</span> <span class="o">=</span> <span class="n">HBox</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_figure_column</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_width_bar</span><span class="p">],</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">))</span>
@@ -1764,7 +1794,7 @@
             <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">_replace_figure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="p">,</span> <span class="n">Figure</span><span class="p">(),</span> <span class="n">_DEFAULT_HEIGHT</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">_replace_figure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">fig</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">sizes</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
+                <span class="n">_replace_figure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="p">,</span> <span class="n">_scripted_figure</span><span class="p">(</span><span class="n">graph</span><span class="p">),</span> <span class="n">graph</span><span class="o">.</span><span class="n">sizes</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_figure</span><span class="o">.</span><span class="n">request_draw</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_figure_shown</span> <span class="o">=</span> <span class="n">graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_figure_box</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="s2">"none"</span> <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>

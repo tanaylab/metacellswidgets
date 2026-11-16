@@ -19,9 +19,9 @@ import metacellswidgets as mw
 from metacellswidgets import forms
 from metacellswidgets.forms import _BusyOverlay
 from metacellswidgets.forms import _EditSession
+from metacellswidgets.forms import _GraphAttacher
 from metacellswidgets.forms import _plotly_loader
 from metacellswidgets.forms import _replace_figure
-from metacellswidgets.forms import _SameScaleFitter
 from metacellswidgets.forms import _show_with_edit_button
 
 from .test_daf_widgets import _full_daf
@@ -67,37 +67,37 @@ def test_figure_follows_its_width() -> None:
     assert not session._poll_width()
 
 
-def test_same_scale_fitter() -> None:
+def test_graph_attacher() -> None:
     """
-    The figure's box holds a same scale fitter, before and after the figure is made. The fitter's browser code is
-    SomeGraphs' same scale script, applied to the figure it finds in the box (by its class).
+    The figure's box holds a graph attacher, before and after the figure is made. The attacher's browser code is
+    SomeGraphs' script, applied to the figure it finds in the box (by its class). The editor draws the scripted figure.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
     assert "mw-figure-box" in session._figure_box._dom_classes
-    assert session._same_scale_fitter in session._figure_column.children
+    assert session._graph_attacher in session._figure_column.children
     session._show_form()
     form._poll_redraw(session._redraw)
     assert session._figure is not None
-    assert session._same_scale_fitter in session._figure_column.children
-    assert "function someGraphsFitSameScale(graph, plotly" in session._same_scale_fitter._esm
-    assert 'el.closest(".mw-figure-box")' in session._same_scale_fitter._esm
-    assert session._same_scale_fitter.is_plotly_widget
+    assert session._graph_attacher in session._figure_column.children
+    assert "function someGraphsAttach(graph, plotly" in session._graph_attacher._esm
+    assert 'el.closest(".mw-figure-box")' in session._graph_attacher._esm
+    assert session._graph_attacher.is_plotly_widget
 
 
-def test_shown_figure_has_a_same_scale_fitter(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_shown_figure_has_a_graph_attacher(monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    A shown figure is in a figure box with a same scale fitter, with or without an "Edit" button. The graph is in the
+    A shown figure is in a figure box with a graph attacher, with or without an "Edit" button. The graph is in the
     state of the box's output (not only in the browser).
     """
     shown: List[Any] = []
     monkeypatch.setattr(forms, "display_in_cell", shown.append)
-    _show_with_edit_button(None, "graph", is_same_scale_fitted=True)
-    _show_with_edit_button(("expected", "replacement"), "graph", is_same_scale_fitted=True)
+    _show_with_edit_button(None, "graph", is_scripted=True)
+    _show_with_edit_button(("expected", "replacement"), "graph", is_scripted=True)
     assert len(shown) == 2
     for box in shown:
         assert "mw-figure-box" in box._dom_classes
-        assert any(isinstance(child, _SameScaleFitter) and not child.is_plotly_widget for child in box.children)
+        assert any(isinstance(child, _GraphAttacher) and not child.is_plotly_widget for child in box.children)
         output = box.children[-1]
         assert output.outputs[0]["data"]["text/plain"] == "'graph'"
 
@@ -105,7 +105,7 @@ def test_shown_figure_has_a_same_scale_fitter(monkeypatch: pytest.MonkeyPatch) -
     # gives, which outside a notebook is nothing unless one is chosen.
     monkeypatch.setattr(plotly.io.renderers, "default", "plotly_mimetype")
     shown.clear()
-    _show_with_edit_button(None, Figure(), is_same_scale_fitted=True)
+    _show_with_edit_button(None, Figure(), is_scripted=True)
     assert len(shown) == 1
     assert shown[0].children[-1].outputs[0]["data"]
 

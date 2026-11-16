@@ -1307,6 +1307,42 @@ button (see
 </a>).
 </p>
 
+<p>In a notebook, the figure holds no hover text for the cells of a heatmap: the browser builds it once the figure
+is shown, so much less is sent to it. Using the figure in any other way (e.g. its 
+<code class="docutils literal notranslate">
+<span class="pre">to_html
+</span>
+</code>, 
+<code class="docutils literal notranslate">
+<span class="pre">write_html
+</span>
+</code>,
+
+<code class="docutils literal notranslate">
+<span class="pre">to_json
+</span>
+</code> or 
+<code class="docutils literal notranslate">
+<span class="pre">show
+</span>
+</code>) gives the full figure, hovers included. Copying it by 
+<code class="docutils literal notranslate">
+<span class="pre">Figure(...)
+</span>
+</code> or
+
+<code class="docutils literal notranslate">
+<span class="pre">FigureWidget(...)
+</span>
+</code> doesn’t, so such a copy hovers only the value of a cell. Use 
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.html" title="metacellswidgets.forms.GraphForm.html">
+<code class="xref py py-attr docutils literal notranslate">
+<span class="pre">html
+</span>
+</code>
+</a> for a page.
+</p>
+
 </dd>
 </dl>
 

@@ -1,5 +1,5 @@
-// Shared by the browser code of the editor's plotly loader, figure widgets and same scale fitters (see
-// ``_PlotlyLoader``, ``_EditorFigureWidget`` and ``_SameScaleFitter`` in ``forms.py``): the promise of plotly's widget
+// Shared by the browser code of the editor's plotly loader, figure widgets and graph attachers (see
+// ``_PlotlyLoader``, ``_EditorFigureWidget`` and ``_GraphAttacher`` in ``forms.py``): the promise of plotly's widget
 // ``module`` and the copy of ``plotly`` it brings, which the loader resolves once it loads them, and the others await.
 // Whichever runs first makes it.
 //

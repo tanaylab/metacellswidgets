@@ -12,11 +12,13 @@ import pandas as pd
 import pytest
 from anndata import AnnData  # type: ignore
 from dafpy.julia_import import DEFAULT
+from plotly.graph_objects import Figure  # type: ignore
 from somegraphspy import HeatmapGraph
 from somegraphspy.julia_import import _from_julia
 from somegraphspy.julia_import import jl
 
 import metacellswidgets as mw
+from metacellswidgets import forms
 from metacellswidgets.editors import ListEditor
 
 from .test_daf_widgets import _full_daf
@@ -110,6 +112,23 @@ def test_hovers() -> None:
     assert not graph.data.columns.annotations
     assert all("marker: " in hover for hover in _list(_hover_texts(graph.data.rows.entities)))
     assert all("block: " in hover for hover in _list(_hover_texts(graph.data.columns.entities)))
+
+
+def test_scripted_fig(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    In a notebook, the figure of a heatmap holds no hover text for its cells, but what the browser builds it from. Using
+    it otherwise (e.g. as JSON) gives the full figure, while a copy of it stays scripted. Outside a notebook, the figure
+    is the full one.
+    """
+    form = mw.DafWidgets(_daf()).genes_heatmap()
+    assert form.fig.data[0].text is not None
+
+    monkeypatch.setattr(forms, "_is_in_notebook", lambda: True)
+    figure = form.fig
+    assert figure.data[0].text is None
+    assert "some_graphs_hovers" in figure.data[0].meta
+    assert '"text"' in figure.to_json()
+    assert Figure(figure).data[0].text is None
 
 
 def test_hovers_are_new() -> None:

@@ -60,7 +60,8 @@ from ipywidgets import VBox  # type: ignore
 from ipywidgets import Widget  # type: ignore
 from plotly.graph_objects import Figure  # type: ignore
 from plotly.graph_objects import FigureWidget  # type: ignore
-from somegraphspy import SAME_SCALE_SCRIPT
+from plotly.io import from_json  # type: ignore
+from somegraphspy import SOME_GRAPHS_SCRIPT
 from somegraphspy import Graph
 from somegraphspy import HtmlText
 from somegraphspy import PngImage
@@ -187,9 +188,17 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         """
         The graph (see :py:meth:`graph`) as a Plotly figure. A notebook shows it as an interactive figure, with an "Edit"
         button (see :py:meth:`edit`).
+
+        In a notebook, the figure holds no hover text for the cells of a heatmap: the browser builds it once the figure
+        is shown, so much less is sent to it. Using the figure in any other way (e.g. its ``to_html``, ``write_html``,
+        ``to_json`` or ``show``) gives the full figure, hovers included. Copying it by ``Figure(...)`` or
+        ``FigureWidget(...)`` doesn't, so such a copy hovers only the value of a cell. Use :py:attr:`html` for a page.
         """
         with _drawing_in_cell(self.tweaks):
-            return _EditableFigure(self._shown_graph().fig, self._edit_texts())
+            graph = self._shown_graph()
+            if _is_in_notebook():
+                return _EditableFigure(_scripted_figure(graph), self._edit_texts(), lambda: graph.fig)
+            return _EditableFigure(graph.fig, self._edit_texts())
 
     @property
     def html(self) -> HtmlText:
@@ -603,16 +612,17 @@ class _WidthWatcher(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,
 _PLOTLY_WIDGET_SHARED = (Path(__file__).parent / "plotly_widget_shared.js").read_text(encoding="utf8")
 
 
-class _SameScaleFitter(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
-    # An invisible element in the figure's box, which keeps the plot area of a same scale graph at the size the scale
-    # allows, with the side panel right after it, whatever the width the figure is drawn at (as SomeGraphs' HTML pages
-    # do). It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``. The figure is an
-    # ``_EditorFigureWidget`` if ``is_plotly_widget``, and else a Plotly output.
+class _GraphAttacher(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
+    # An invisible element in the figure's box, which completes a scripted figure once the browser draws it, as
+    # SomeGraphs' HTML pages do (see ``SOME_GRAPHS_SCRIPT``): it keeps the plot area of a same scale graph at the size
+    # the scale allows, with the side panel right after it, whatever the width the figure is drawn at, and it builds the
+    # hovers of a heatmap's cells. It finds the figure as the Plotly graph in its box, whose class is ``mw-figure-box``.
+    # The figure is an ``_EditorFigureWidget`` if ``is_plotly_widget``, and else a Plotly output.
 
     _esm = (
-        SAME_SCALE_SCRIPT
+        SOME_GRAPHS_SCRIPT
         + _PLOTLY_WIDGET_SHARED
-        + (Path(__file__).parent / "same_scale_fitter.js").read_text(encoding="utf8")
+        + (Path(__file__).parent / "graph_attacher.js").read_text(encoding="utf8")
     )
 
     is_plotly_widget = traitlets.Bool(False).tag(sync=True)
@@ -754,19 +764,17 @@ class _EditedCell:
 _EDITED_CELL: _EditedCell | None = None
 
 
-def _show_with_edit_button(
-    edit_texts: Tuple[str, str] | None, shown: Any, *, is_same_scale_fitted: bool = False
-) -> None:
+def _show_with_edit_button(edit_texts: Tuple[str, str] | None, shown: Any, *, is_scripted: bool = False) -> None:
     # Show the ``shown`` graph, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is
-    # expected to have, and the code which edits the graph). If ``is_same_scale_fitted``, the graph is a Plotly figure,
-    # whose plot area a same scale fitter keeps at the size the scale allows, as the editor does. The graph's data is
+    # expected to have, and the code which edits the graph). If ``is_scripted``, the graph is a scripted Plotly figure,
+    # which a graph attacher completes once it is drawn, as the editor does. The graph's data is
     # put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure
     # may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its
     # ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.
     # If the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the
     # graph until the browser displays it.
     spinner = _take_pending_spinner()
-    if spinner is None and edit_texts is None and not is_same_scale_fitted:
+    if spinner is None and edit_texts is None and not is_scripted:
         display_in_cell(shown)
         return
     if hasattr(shown, "_repr_mimebundle_"):
@@ -784,8 +792,8 @@ def _show_with_edit_button(
     if edit_texts is not None:
         expected, replacement = edit_texts
         children.append(_EditButton(expected=expected, replacement=replacement))
-    if is_same_scale_fitted:
-        children.append(_SameScaleFitter())
+    if is_scripted:
+        children.append(_GraphAttacher())
     if spinner is None:
         children.append(output)
     else:
@@ -802,7 +810,7 @@ def _show_with_edit_button(
         )
         children.append(stack)
     box = VBox(children)
-    if is_same_scale_fitted:
+    if is_scripted:
         box.add_class("mw-figure-box")
     if spinner is None:
         display_in_cell(box)
@@ -812,14 +820,36 @@ def _show_with_edit_button(
 
 class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
     # A Plotly figure of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).
+    # Given a ``full_figure``, it holds the graph's scripted figure, which the box it is shown in completes once it is
+    # drawn. Any other use of it (e.g. ``to_html``, ``write_html``, ``to_json`` or ``show``) goes through ``to_dict``,
+    # which gives the full figure instead, made only then. ``Figure(figure)`` and ``FigureWidget(figure)`` copy the
+    # scripted figure as is.
 
-    def __init__(self, figure: Figure, edit_texts: Tuple[str, str] | None) -> None:
+    def __init__(
+        self,
+        figure: Figure,
+        edit_texts: Tuple[str, str] | None,
+        full_figure: Callable[[], Figure] | None = None,
+    ) -> None:
         super().__init__(figure)
         self._edit_texts = edit_texts
+        self._full_figure = full_figure
+
+    def to_dict(self) -> Dict:
+        if self._full_figure is None:
+            return super().to_dict()
+        return self._full_figure().to_dict()
 
     def _ipython_display_(self) -> None:
         # A plain copy, since showing this figure itself would call this again.
-        _show_with_edit_button(self._edit_texts, Figure(self), is_same_scale_fitted=True)
+        _show_with_edit_button(self._edit_texts, Figure(self), is_scripted=True)
+
+
+def _scripted_figure(graph: Graph) -> Figure:
+    # The scripted Plotly figure of the ``graph`` (see ``Graph.scripted_json``), with no template, as ``Graph.fig`` is.
+    figure = from_json(graph.scripted_json)
+    figure.layout.template = "none"
+    return figure
 
 
 class _EditableSvgImage(SvgImage):
@@ -1268,7 +1298,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # are in the column from the start, so they are routed to the subshell with the editor when this is shown (see
         # ``_route_to_subshell``); the figure is put in its cell when it is made. The editor is busy at once if there is a
         # form, whose editors the first poll makes.
-        self._same_scale_fitter = _SameScaleFitter(is_plotly_widget=True)
+        self._graph_attacher = _GraphAttacher(is_plotly_widget=True)
         self._figure_cell = Box(layout=Layout(grid_area="stack"))
         self._busy_overlay = _BusyOverlay(layout=Layout(grid_area="stack"))
         self._figure_stack = Box(
@@ -1276,7 +1306,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             layout=Layout(display="grid", grid_template_areas='"stack"', grid_template_columns="100%"),
         )
         self._figure_column = VBox(
-            [self._width_watcher, self._same_scale_fitter, self._figure_stack, self._height_bar],
+            [self._width_watcher, self._graph_attacher, self._figure_stack, self._height_bar],
             layout=Layout(flex="1 1 auto"),
         )
         self._figure_box = HBox([self._figure_column, self._width_bar], layout=Layout(display="none"))
@@ -1634,7 +1664,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             if graph is None:
                 _replace_figure(self._figure, Figure(), _DEFAULT_HEIGHT)
             else:
-                _replace_figure(self._figure, graph.fig, graph.sizes.figure.height)
+                _replace_figure(self._figure, _scripted_figure(graph), graph.sizes.figure.height)
             self._figure.request_draw()
         self._is_figure_shown = graph is not None
         self._figure_box.layout.display = "none" if graph is None else None

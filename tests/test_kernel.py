@@ -356,26 +356,26 @@ def _is_edit_button(state: Dict[str, Any]) -> bool:
     return "expected" in state and "replacement" in state
 
 
-def _is_same_scale_fitter(state: Dict[str, Any]) -> bool:
-    # Whether the widget state is of a same scale fitter.
-    return "function someGraphsFitSameScale(graph, plotly" in str(state.get("_esm", ""))
+def _is_graph_attacher(state: Dict[str, Any]) -> bool:
+    # Whether the widget state is of a graph attacher.
+    return "function someGraphsAttach(graph, plotly" in str(state.get("_esm", ""))
 
 
 def test_shown_graph_has_an_edit_button(kernel: Tuple[Any, Any]) -> None:
     """
     A graph shown as the value of a cell has an "Edit" button, which expects the cell's code and adds an edit call after
-    the form's call. It also has a same scale fitter.
+    the form's call. It also has a graph attacher.
     """
     _, client = kernel
     _execute(client, _DAF_SETUP)
 
     cell = "form = mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene='B')\nform.fig"
     client.execute(cell)
-    widgets = _opened_widgets(client, lambda state: _is_edit_button(state) or _is_same_scale_fitter(state), 2)
+    widgets = _opened_widgets(client, lambda state: _is_edit_button(state) or _is_graph_attacher(state), 2)
     edit_button = next(widget for widget in widgets if _is_edit_button(widget))
     assert edit_button["expected"] == cell
     assert edit_button["replacement"] == cell.replace("y_gene='B')", "y_gene='B').edit()")
-    assert any(_is_same_scale_fitter(widget) for widget in widgets)
+    assert any(_is_graph_attacher(widget) for widget in widgets)
 
 
 def test_cancelled_edit_reruns_the_cell(kernel: Tuple[Any, Any]) -> None:
@@ -567,7 +567,7 @@ def test_graph_of_another_cell_has_no_edit_button(kernel: Tuple[Any, Any]) -> No
             if message["parent_header"].get("msg_id") == message_id:
                 break
     assert not [state for state in opened if _is_edit_button(state)]
-    assert [state for state in opened if _is_same_scale_fitter(state)]
+    assert [state for state in opened if _is_graph_attacher(state)]
 
 
 def _is_cancel_button(state: Dict[str, Any]) -> bool:
