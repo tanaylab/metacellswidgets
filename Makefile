@@ -56,7 +56,7 @@ TODO = todo$()x
 
 pc: $(TODO) ci staged  ## check everything before commit
 
-ci: format smells pytest docs dist  ## check everything in a CI server
+ci: format smells pytest browser-tests docs dist  ## check everything in a CI server
 
 # In a full build, the check that everything is staged runs after the docs, which write files into the repository.
 # This lets the stages run in parallel (`make -j pc`). A stage run by itself is not affected.
@@ -139,7 +139,7 @@ fstrings: .make.fstrings  ## check f-strings in Python code
 isort: .make.isort  ## check imports with isort
 
 .make.isort: $(PY_SOURCE_FILES)
-	isort --line-length $(MAX_LINE_LENGTH) --force-single-line-imports --check $(NAME) tests
+	isort --line-length $(MAX_LINE_LENGTH) --force-single-line-imports --check $(NAME) tests browser_tests
 	touch $@
 
 $(TODO): .make.$(TODO)  ## check there are no leftover TODO-X
@@ -157,13 +157,13 @@ $(TODO): .make.$(TODO)  ## check there are no leftover TODO-X
 black: .make.black  ## check format with black
 
 .make.black: $(PY_SOURCE_FILES)
-	black --line-length $(MAX_LINE_LENGTH) --target-version py311 --check $(NAME) tests
+	black --line-length $(MAX_LINE_LENGTH) --target-version py311 --check $(NAME) tests browser_tests
 	touch $@
 
 flake8: .make.flake8  ## check format with flake8
 
 .make.flake8: $(PY_SOURCE_FILES)
-	flake8 --max-line-length $(MAX_LINE_LENGTH) --ignore F401,E402,F403,W503,E704,E722,E501 $(NAME) tests
+	flake8 --max-line-length $(MAX_LINE_LENGTH) --ignore F401,E402,F403,W503,E704,E722,E501 $(NAME) tests browser_tests
 	touch $@
 
 JL_SOURCE_FILES = $(filter %.jl, $(ALL_SOURCE_FILES))
@@ -191,10 +191,10 @@ stripspaces:  # strip trailing spaces
 	done
 
 isortify:  ## sort imports with isort
-	isort --line-length $(MAX_LINE_LENGTH) --force-single-line-imports $(NAME) tests
+	isort --line-length $(MAX_LINE_LENGTH) --force-single-line-imports $(NAME) tests browser_tests
 
 blackify:  ## reformat with black
-	black --line-length $(MAX_LINE_LENGTH) --target-version py311 $(NAME) tests
+	black --line-length $(MAX_LINE_LENGTH) --target-version py311 $(NAME) tests browser_tests
 
 juliaformatify:  ## reformat Julia code with JuliaFormatter
 	$(JULIA_FORMAT) 'using JuliaFormatter; format("$(NAME)/julia")'
@@ -204,13 +204,13 @@ smells: mypy pylint  ## check for code smells
 pylint: .make.pylint  ## check code with pylint
 
 .make.pylint: $(PY_SOURCE_FILES)
-	pylint --good-names=X --disable=fixme,protected-access,wrong-import-position,no-name-in-module,too-many-arguments,too-many-locals,too-many-public-methods,too-few-public-methods,bare-except,line-too-long $(NAME) tests
+	pylint --good-names=X --disable=fixme,protected-access,wrong-import-position,no-name-in-module,too-many-arguments,too-many-locals,too-many-public-methods,too-few-public-methods,bare-except,line-too-long $(NAME) tests browser_tests
 	touch $@
 
 mypy: .make.mypy  ## check code with mypy
 
 .make.mypy: $(PY_SOURCE_FILES)
-	mypy $(NAME) tests
+	mypy $(NAME) tests browser_tests
 	touch $@
 
 pytest: .make.pytest  ## run tests on the active Python with pytest
@@ -219,6 +219,13 @@ pytest: .make.pytest  ## run tests on the active Python with pytest
 # threads. This is unrelated to the tests themselves, which all pass before the crash.
 .make.pytest: $(PY_SOURCE_FILES)
 	PYTHON_JULIACALL_THREADS=1 `which pytest` -vv -s --cov=$(NAME) --cov-report=html --cov-report=term --no-cov-on-fail --maxfail=1 tests
+	touch $@
+
+browser-tests: .make.browser-tests  ## run the notebook tests in JupyterLab and a headless browser
+
+# These need Playwright's Chromium, and the system libraries it uses (see `browser_tests/conftest.py`).
+.make.browser-tests: $(PY_SOURCE_FILES) $(filter %.js, $(ALL_SOURCE_FILES))
+	`which pytest` -vv -s --maxfail=1 browser_tests
 	touch $@
 
 .PHONY: docs
