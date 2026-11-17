@@ -179,6 +179,68 @@
 choices back into the notebook cell, so running the notebook again gives the same figure and the same selection.
 </p>
 
+<section id="jupyter-settings">
+
+<h2>Jupyter settings
+<a class="headerlink" href="#jupyter-settings" title="Link to this heading">
+</a>
+</h2>
+
+<p>The figure of a large graph (e.g., a heatmap of many metacells) sends about a megabyte to the browser. The Jupyter
+server can compress what it sends, which makes such figures a few times smaller. This helps over a slow connection.
+It is off by default. To turn it on, add this line to 
+<code class="docutils literal notranslate">
+<span class="pre">jupyter_server_config.py
+</span>
+</code> (in the directory which
+
+<code class="docutils literal notranslate">
+<span class="pre">jupyter
+</span> 
+<span class="pre">--config-dir
+</span>
+</code> prints, usually 
+<code class="docutils literal notranslate">
+<span class="pre">~/.jupyter
+</span>
+</code>):
+</p>
+
+<div class="highlight-python notranslate">
+<div class="highlight">
+<pre>
+<span>
+</span>
+<span class="n">c
+</span>
+<span class="o">.
+</span>
+<span class="n">ServerApp
+</span>
+<span class="o">.
+</span>
+<span class="n">websocket_compression_options
+</span> 
+<span class="o">=
+</span> 
+<span class="p">{}
+</span>
+
+</pre>
+</div>
+
+</div>
+
+<p>Or start Jupyter with 
+<code class="docutils literal notranslate">
+<span class="pre">--ServerApp.websocket_compression_options={}
+</span>
+</code>. If someone else runs your Jupyter server (e.g.,
+JupyterHub), ask them to set it.
+</p>
+
+</section>
+
 <section id="license-mit">
 
 <h2>License (MIT)
