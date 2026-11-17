@@ -18,6 +18,11 @@ window.browserTests = {
     return notebook.widgets.length - 1;
   },
 
+  // The code of the cell at the `index`.
+  cellSource(index) {
+    return window.jupyterapp.shell.currentWidget.content.widgets[index].model.sharedModel.getSource();
+  },
+
   // Whether the cell at the `index` was run and the kernel is done with it.
   isCellDone(index) {
     const cell = window.jupyterapp.shell.currentWidget.content.widgets[index];

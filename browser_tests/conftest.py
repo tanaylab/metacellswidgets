@@ -127,11 +127,35 @@ def run_cell(notebook: Page, source: str) -> Locator:
     Append a cell with the ``source`` code to the ``notebook``, run it, wait until the kernel is done with it, and return
     the cell (whose outputs may still be drawn by the browser).
     """
-    index = notebook.evaluate("(source) => window.browserTests.runCell(source)", source)
+    index = start_cell(notebook, source)
+    return wait_for_cell(notebook, index)
+
+
+def start_cell(notebook: Page, source: str) -> int:
+    """
+    Append a cell with the ``source`` code to the ``notebook``, and start running it, without waiting for it (e.g. it
+    opens an editor, which runs until it is done). Give its index, for :py:func:`wait_for_cell`.
+    """
+    return int(notebook.evaluate("(source) => window.browserTests.runCell(source)", source))
+
+
+def wait_for_cell(notebook: Page, index: int) -> Locator:
+    """
+    Wait until the kernel is done with the cell at the ``index`` of the ``notebook``, check it didn't fail, and return
+    it.
+    """
     notebook.wait_for_function("(index) => window.browserTests.isCellDone(index)", arg=index, timeout=_TIMEOUT)
-    errors = notebook.locator(".jp-Cell").nth(index).locator(".jp-OutputArea-output[data-mime-type*='error']")
-    assert errors.count() == 0, f"the cell failed:\n{source}\n{errors.first.inner_text()}"
-    return notebook.locator(".jp-Cell").nth(index)
+    cell = notebook.locator(".jp-Cell").nth(index)
+    errors = cell.locator(".jp-OutputArea-output[data-mime-type*='error']")
+    assert errors.count() == 0, f"the cell failed:\n{errors.first.inner_text()}"
+    return cell
+
+
+def cell_source(notebook: Page, index: int) -> str:
+    """
+    The code of the cell at the ``index`` of the ``notebook``, as it is now (e.g. after an editor rewrote it).
+    """
+    return str(notebook.evaluate("(index) => window.browserTests.cellSource(index)", index))
 
 
 def hover_labels(notebook: Page, graph: Locator, fractions: Any) -> Iterator[str]:
@@ -139,6 +163,8 @@ def hover_labels(notebook: Page, graph: Locator, fractions: Any) -> Iterator[str
     Hover the largest plot area of a Plotly ``graph`` at each of the ``fractions`` (pairs of fractions of its width and
     height), and give the text of the hover label shown at each (empty if none).
     """
+    # The mouse moves within the page as shown, so the graph is scrolled into it first.
+    graph.scroll_into_view_if_needed()
     areas = [area.bounding_box() for area in graph.locator(".nsewdrag").all()]
     area = max((area for area in areas if area is not None), key=lambda area: area["width"] * area["height"])
     for fraction_x, fraction_y in fractions:
