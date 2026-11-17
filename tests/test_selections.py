@@ -23,8 +23,9 @@ from .test_daf_widgets import _full_daf
 def _form(**keywords: Any) -> mw.GeneGene:
     """
     A gene-gene form of the full data set, where gene ``A`` is 0.1, 0.2 and 0.3 in the three metacells, and gene ``B`` is
-    0.2 in all of them.
+    0.2 in all of them. Its axes span the data, unless the ``keywords`` say otherwise.
     """
+    keywords.setdefault("maximum_fraction", None)
     return mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", **keywords)
 
 
@@ -39,12 +40,13 @@ def _graph(form: mw.GeneGene) -> PointsGraph:
 
 def test_scales() -> None:
     """
-    A data value converts to the coordinate it is plotted at, and back, on a log scale of either base (with its
-    regularization), with or without percents, and on a linear percent scale.
+    A data value converts to the coordinate it is plotted at, and the value Plotly reports converts back to it, on a log
+    scale of either base (with its regularization), with or without percents, and on a linear percent scale. On a log10
+    scale Plotly reports the value it holds, not its logarithm.
     """
     scale = _graph(_form()).configuration.x_axis.scale
     assert _plotted(scale, 0.25) == pytest.approx(math.log10((0.25 + scale.log_regularization) * 100))
-    assert _data_value(scale, _plotted(scale, 0.25)) == pytest.approx(0.25)
+    assert _data_value(scale, (0.25 + scale.log_regularization) * 100) == pytest.approx(0.25)
     scale = _graph(_form(log_base=mw.LogBase.Log2Base, percent=False)).configuration.x_axis.scale
     assert _plotted(scale, 0.25) == pytest.approx(math.log2(0.25 + scale.log_regularization))
     assert _data_value(scale, _plotted(scale, 0.25)) == pytest.approx(0.25)
@@ -78,6 +80,15 @@ def test_selected_names() -> None:
     assert _form(selected_lasso=lasso).selected_names() == ["M2", "M3"]
     with pytest.raises(ValueError):
         _form(selected_box=(0.15, 0.35, 0.1, 0.3), selected_lasso=lasso)
+
+
+def test_clamped_points_are_selected_where_drawn() -> None:
+    """
+    A point outside an axis' explicit range is drawn at its edge, so it is selected by a box around that edge, and not
+    by a box around its value.
+    """
+    assert _form(maximum_fraction=0.01, selected_box=(0.005, 0.01, 0.005, 0.01)).selected_names() == ["M1", "M2", "M3"]
+    assert not _form(maximum_fraction=0.01, selected_box=(0.15, 0.35, 0.1, 0.3)).selected_names()
 
 
 def test_selected_names_use_the_shown_graph(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -119,14 +130,15 @@ def test_look_keeps_the_selection() -> None:
 
 def test_selecting_in_the_figure() -> None:
     """
-    A box or a lasso selected in the shown figure is stored in data units, rounded; deselecting clears it.
+    A box or a lasso selected in the shown figure is stored in data units, rounded; deselecting clears it. The axes are
+    log10 percents, so Plotly reports the values it holds.
     """
     form = _form()
     graph = _graph(form)
-    x_scale = graph.configuration.x_axis.scale
-    y_scale = graph.configuration.y_axis.scale
-    x_range = [_plotted(x_scale, 0.15), _plotted(x_scale, 0.35)]
-    y_range = [_plotted(y_scale, 0.1), _plotted(y_scale, 0.3)]
+    x_regularization = graph.configuration.x_axis.scale.log_regularization
+    y_regularization = graph.configuration.y_axis.scale.log_regularization
+    x_range = [(0.15 + x_regularization) * 100, (0.35 + x_regularization) * 100]
+    y_range = [(0.1 + y_regularization) * 100, (0.3 + y_regularization) * 100]
     form._on_selection(BoxSelector(xrange=x_range, yrange=y_range))  # pylint: disable=protected-access
     assert form.selected_box == (0.15, 0.35, 0.1, 0.3)
     assert form.selected_names() == ["M2", "M3"]

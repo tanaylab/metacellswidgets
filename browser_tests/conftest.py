@@ -22,6 +22,7 @@ from typing import Iterator
 import pytest
 from playwright.sync_api import Locator  # type: ignore
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
 
 # The token of the server, which the tests pass in their requests.
@@ -101,7 +102,8 @@ def page_fixture() -> Iterator[Page]:
 @pytest.fixture(name="notebook", scope="session")
 def notebook_fixture(server: str, page: Page) -> Page:
     """
-    An empty notebook open in the ``page``, whose kernel is idle.
+    A notebook open in the ``page``, whose kernel holds ``mw`` (``metacellswidgets``) and ``source`` (the widgets of the
+    tests' full ``daf``), and is idle.
     """
     notebook = {
         "cells": [],
@@ -119,6 +121,12 @@ def notebook_fixture(server: str, page: Page) -> Page:
         pass
     page.goto(f"{server}/lab/tree/tests.ipynb?token={_TOKEN}")
     page.wait_for_function("() => window.browserTests.isKernelIdle()", timeout=_TIMEOUT)
+    run_cell(
+        page,
+        "import metacellswidgets as mw\n"
+        "from tests.test_daf_widgets import _full_daf\n"
+        "source = mw.DafWidgets(_full_daf())",
+    )
     return page
 
 
@@ -149,6 +157,38 @@ def wait_for_cell(notebook: Page, index: int) -> Locator:
     errors = cell.locator(".jp-OutputArea-output[data-mime-type*='error']")
     assert errors.count() == 0, f"the cell failed:\n{errors.first.inner_text()}"
     return cell
+
+
+def open_editor(notebook: Page, edit: str) -> int:
+    """
+    Open an editor by the ``edit`` code (e.g. ``source.gene_gene(x_gene='A', y_gene='B').edit().fig``) in a new cell of
+    the ``notebook``. Wait until it has drawn its figure, and give the cell's index.
+    """
+    index = start_cell(notebook, edit)
+    cell = notebook.locator(".jp-Cell").nth(index)
+    try:
+        # The kernel's Julia already started (see the notebook), so this is the editor's own first draw.
+        cell.locator(".js-plotly-plot").wait_for(timeout=180_000)
+    except PlaywrightTimeoutError:
+        raise AssertionError(f"no editor for:\n{edit}\nthe cell shows:\n{cell.inner_text()}") from None
+    cell.locator("button:has(i.fa-check):not([disabled])").wait_for()
+    cell.scroll_into_view_if_needed()
+    return index
+
+
+def pick_independent_scales(notebook: Page, cell: Locator) -> None:
+    """
+    In the editor of a gene-gene graph in the ``cell`` of the ``notebook``, pick independent scales for the axes, and
+    wait until the figure is redrawn without the same scale.
+    """
+    cell.locator("select", has=notebook.locator("option", has_text="Independent scales")).select_option(
+        label="Independent scales"
+    )
+    notebook.wait_for_function(
+        "(graph) => graph.layout.yaxis.scaleanchor === undefined",
+        arg=cell.locator(".js-plotly-plot").element_handle(),
+        timeout=60_000,
+    )
 
 
 def cell_source(notebook: Page, index: int) -> str:

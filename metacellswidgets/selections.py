@@ -5,11 +5,18 @@ A selection is a box or a lasso (a polygon), stored in the units of the graph's 
 ``selection`` (see ``somegraphspy.SelectionData``). Its values are rounded to 4 significant digits, and a lasso is
 thinned to at most 40 vertices, so they read well in the code of a cell.
 
-Plotly reports a selection in plotted coordinates, which differ from the data units on a scaled axis (e.g. a log scale).
-The conversion is the inverse of how SomeGraphs plots an axis value: ``log_b((value + regularization) * scale)`` with a
-log base, and otherwise ``value * scale + regularization``, where ``scale`` is 100 for a percent axis and 1 otherwise.
+Plotly reports a selection in the values it holds, which differ from the data units on a scaled axis. Here ``scale`` is
+100 for a percent axis and 1 otherwise. SomeGraphs gives Plotly:
 
-Which points are selected is computed in plotted coordinates, since the edges of a lasso are straight on the screen.
+- ``(value + regularization) * scale`` on a log10 axis. This is a Plotly log axis.
+- ``log2((value + regularization) * scale)`` on a log2 axis.
+- ``value * scale + regularization`` otherwise.
+
+The conversion is the inverse of this.
+
+Which points are selected is computed in plotted coordinates, since the edges of a lasso are straight on the screen. On
+a log10 axis these are ``log10((value + regularization) * scale)``. A point outside an axis' explicit range is drawn at
+its edge, so it is tested there.
 """
 
 import math
@@ -45,14 +52,23 @@ def _plotted(scale: ScaleConfiguration, value: float) -> float:
     return value * factor + scale.log_regularization
 
 
-def _data_value(scale: ScaleConfiguration, plotted: float) -> float:
-    # The data value plotted at the ``plotted`` coordinate along an axis of the ``scale``.
+def _data_value(scale: ScaleConfiguration, reported: float) -> float:
+    # The data value of a ``reported`` Plotly value along an axis of the ``scale``.
     factor = 100.0 if scale.percent else 1.0
     if scale.log_base == LogBase.Log10Base:
-        return 10.0**plotted / factor - scale.log_regularization
+        return reported / factor - scale.log_regularization
     if scale.log_base == LogBase.Log2Base:
-        return 2.0**plotted / factor - scale.log_regularization
-    return (plotted - scale.log_regularization) / factor
+        return 2.0**reported / factor - scale.log_regularization
+    return (reported - scale.log_regularization) / factor
+
+
+def _clamped(scale: ScaleConfiguration, value: float) -> float:
+    # The data ``value`` clamped to the explicit range of the ``scale``, where SomeGraphs draws it.
+    if scale.minimum is not None:
+        value = max(value, scale.minimum)
+    if scale.maximum is not None:
+        value = min(value, scale.maximum)
+    return value
 
 
 def _rounded(value: float) -> float:
@@ -61,16 +77,16 @@ def _rounded(value: float) -> float:
 
 
 def _box_of(graph: PointsGraph, x_range: Sequence[float], y_range: Sequence[float]) -> _Box:
-    # The box selected in the ``graph`` by plotly's plotted ``x_range`` and ``y_range``, in data units.
+    # The box selected in the ``graph`` by plotly's reported ``x_range`` and ``y_range``, in data units.
     x_scale = graph.configuration.x_axis.scale
     y_scale = graph.configuration.y_axis.scale
-    x_values = sorted(_rounded(_data_value(x_scale, plotted)) for plotted in x_range)
-    y_values = sorted(_rounded(_data_value(y_scale, plotted)) for plotted in y_range)
+    x_values = sorted(_rounded(_data_value(x_scale, reported)) for reported in x_range)
+    y_values = sorted(_rounded(_data_value(y_scale, reported)) for reported in y_range)
     return (x_values[0], x_values[-1], y_values[0], y_values[-1])
 
 
 def _lasso_of(graph: PointsGraph, xs: Sequence[float], ys: Sequence[float]) -> _Lasso:
-    # The lasso selected in the ``graph`` by plotly's plotted vertices ``xs`` and ``ys``, in data units, thinned to at
+    # The lasso selected in the ``graph`` by plotly's reported vertices ``xs`` and ``ys``, in data units, thinned to at
     # most ``_MAX_LASSO_VERTICES`` evenly spaced vertices.
     x_scale = graph.configuration.x_axis.scale
     y_scale = graph.configuration.y_axis.scale
@@ -125,8 +141,8 @@ def _selected_names(graph: PointsGraph, box: _Box | None, lasso: Sequence[Tuple[
     x_scale = graph.configuration.x_axis.scale
     y_scale = graph.configuration.y_axis.scale
     data_xs, data_ys, names, mask = _points_of(graph)
-    xs = [_plotted(x_scale, value) for value in data_xs]
-    ys = [_plotted(y_scale, value) for value in data_ys]
+    xs = [_plotted(x_scale, _clamped(x_scale, value)) for value in data_xs]
+    ys = [_plotted(y_scale, _clamped(y_scale, value)) for value in data_ys]
     if box is not None:
         x_min, x_max = sorted((_plotted(x_scale, box[0]), _plotted(x_scale, box[1])))
         y_min, y_max = sorted((_plotted(y_scale, box[2]), _plotted(y_scale, box[3])))

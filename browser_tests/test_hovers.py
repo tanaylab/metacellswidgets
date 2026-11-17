@@ -16,12 +16,7 @@ def test_genes_heatmap_cell_hovers(notebook: Page) -> None:
     A genes heatmap's figure in a cell holds no hover text for its cells. The browser builds it, and hovering a cell
     shows its full label: its value, its gene's lines and its metacell's lines.
     """
-    run_cell(
-        notebook,
-        "import metacellswidgets as mw\n"
-        "from tests.test_genes_heatmap import _daf\n"
-        "form = mw.DafWidgets(_daf()).genes_heatmap()",
-    )
+    run_cell(notebook, "from tests.test_genes_heatmap import _daf\nform = mw.DafWidgets(_daf()).genes_heatmap()")
     cell = run_cell(notebook, "form.fig")
     notebook.wait_for_function(
         "(cell) => window.browserTests.isFirstTraceHoverBuilt(cell)", arg=cell.element_handle(), timeout=60_000

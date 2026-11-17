@@ -8,14 +8,19 @@ window.browserTests = {
     return Boolean(session && session.kernel && session.kernel.status === "idle");
   },
 
-  // Append a cell with the `source` code to the notebook, start running it, and give its index.
-  runCell(source) {
+  // Append a cell with the `source` code to the notebook, start running it, and give its index. The notebook makes the
+  // new cell's widget a little after the cell is inserted, so this waits for it, lest it run the previous cell.
+  async runCell(source) {
     const notebook = window.jupyterapp.shell.currentWidget.content;
     const model = notebook.model.sharedModel;
-    model.insertCell(model.cells.length, { cell_type: "code", source });
-    notebook.activeCellIndex = notebook.widgets.length - 1;
+    const index = model.cells.length;
+    model.insertCell(index, { cell_type: "code", source });
+    while (notebook.widgets.length <= index) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    notebook.activeCellIndex = index;
     window.jupyterapp.commands.execute("notebook:run-cell");
-    return notebook.widgets.length - 1;
+    return index;
   },
 
   // The code of the cell at the `index`.
@@ -27,6 +32,19 @@ window.browserTests = {
   isCellDone(index) {
     const cell = window.jupyterapp.shell.currentWidget.content.widgets[index];
     return cell.model.executionCount !== null && this.isKernelIdle();
+  },
+
+  // Whether a unit is as many pixels along both axes of the drawn Plotly `graph` (within 1%).
+  isSameScale(graph) {
+    const pixelsPerUnit = (axis) => axis._length / Math.abs(axis.range[1] - axis.range[0]);
+    const xPixels = pixelsPerUnit(graph._fullLayout.xaxis);
+    const yPixels = pixelsPerUnit(graph._fullLayout.yaxis);
+    return Math.abs(xPixels - yPixels) <= 0.01 * yPixels;
+  },
+
+  // The number of points of the drawn Plotly `graph` which a selection (a box or a lasso) selected.
+  nSelectedPoints(graph) {
+    return graph.data.reduce((count, trace) => count + (trace.selectedpoints ? trace.selectedpoints.length : 0), 0);
   },
 
   // Whether the Plotly graph in the `cell` element is drawn, and the hovers of its first trace are built.
