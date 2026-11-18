@@ -1,11 +1,12 @@
-// The browser code of the editor's busy overlay (see ``_BusyOverlay`` in ``forms.py``): while ``is_busy``, a translucent
-// layer which dims the shown figure, with a spinning ring and a "Drawing..." label at its center. The overlay shares
-// the figure's grid cell, so it covers the figure; this code only fills the cell. If ``is_until_displayed``, the layer
-// also hides itself once the content beside it is displayed (for a graph shown by a cell, outside the editor).
+// The browser code of the editor's busy overlay (see ``_BusyOverlay`` in ``forms.py``): while ``is_busy``, a
+// translucent layer which dims the shown figure, with a spinning ring and a "Drawing..." label at its center. The
+// overlay shares the figure's grid cell, so it covers the figure; this code only fills the cell. If
+// ``is_until_displayed``, the layer also hides itself once the content beside it is displayed (for a graph shown by a
+// cell, outside the editor).
 
 const STYLE_ID = "mw-busy-overlay-style";
 
-function addStyle() {
+function add_style() {
   // The ring's spinning, defined once per page.
   if (document.getElementById(STYLE_ID)) {
     return;
@@ -17,7 +18,7 @@ function addStyle() {
 }
 
 function render({ model, el }) {
-  addStyle();
+  add_style();
   // The widget's element gets only what its ipywidgets ``Layout`` doesn't manage (applying the layout resets the
   // others, e.g. ``display``), and passes the mouse through to the figure. The visible layer is an element of its own.
   el.style.position = "relative";
@@ -55,7 +56,7 @@ function render({ model, el }) {
   show();
   model.on("change:is_busy", show);
   if (model.get("is_until_displayed")) {
-    hideWhenDisplayed(el, layer);
+    hide_when_displayed(el, layer);
   }
   return () => model.off("change:is_busy", show);
 }
@@ -63,24 +64,26 @@ function render({ model, el }) {
 // The time (in milliseconds) the content must stay unchanged to count as displayed.
 const SETTLED_MILLISECONDS = 500;
 
-function hideWhenDisplayed(el, layer) {
+function hide_when_displayed(el, layer) {
   // Hide the ``layer`` once the content beside the overlay in its box (the overlay's parent) is displayed: it has
   // something of a non-zero size, and neither it nor its size changed for a while. The same test serves every kind of
   // content (an interactive figure, an image, a page).
   const box = el.parentElement;
   if (!box) {
-    requestAnimationFrame(() => hideWhenDisplayed(el, layer));
+    requestAnimationFrame(() => hide_when_displayed(el, layer));
     return;
   }
   let timer = null;
-  const isShown = () =>
-    [...box.children].some((child) => child !== el && child.getBoundingClientRect().height > 0 && child.querySelector("*"));
+  const is_shown = () =>
+    [...box.children].some(
+      (child) => child !== el && child.getBoundingClientRect().height > 0 && child.querySelector("*"),
+    );
   const mutations = new MutationObserver(() => settle());
   const resizes = new ResizeObserver(() => settle());
   const settle = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (isShown()) {
+      if (is_shown()) {
         layer.style.visibility = "hidden";
         box.style.minHeight = "";
         mutations.disconnect();

@@ -6,8 +6,8 @@
 // everywhere, not that of whatever is under it.
 
 function render({ model, el }) {
-  const isWidth = model.get("dimension") === "width";
-  const cursor = isWidth ? "ew-resize" : "ns-resize";
+  const is_width = model.get("dimension") === "width";
+  const cursor = is_width ? "ew-resize" : "ns-resize";
   el.style.background = "#bbb";
   el.style.cursor = cursor;
   el.addEventListener("selectstart", (event) => event.preventDefault());
@@ -15,19 +15,19 @@ function render({ model, el }) {
   el.addEventListener("pointerdown", (down) => {
     el.setPointerCapture(down.pointerId);
     const start = model.get("start");
-    const from = isWidth ? down.clientX : down.clientY;
-    const draggingCursor = document.createElement("style");
-    draggingCursor.textContent = `* { cursor: ${cursor} !important; }`;
-    document.head.appendChild(draggingCursor);
+    const from = is_width ? down.clientX : down.clientY;
+    const dragging_cursor = document.createElement("style");
+    dragging_cursor.textContent = `* { cursor: ${cursor} !important; }`;
+    document.head.appendChild(dragging_cursor);
     const up = (event) => {
       el.releasePointerCapture(event.pointerId);
-      const to = isWidth ? event.clientX : event.clientY;
+      const to = is_width ? event.clientX : event.clientY;
       model.set("dragged", Math.max(model.get("smallest"), Math.round(start + to - from)));
       model.save_changes();
     };
     // Also follows a cancelled drag, which has no ``pointerup``.
     const lost = () => {
-      draggingCursor.remove();
+      dragging_cursor.remove();
       el.removeEventListener("pointerup", up);
       el.removeEventListener("lostpointercapture", lost);
     };

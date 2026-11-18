@@ -4,13 +4,14 @@
 // or it doesn't load), it asks the kernel for the code, by setting ``is_bundle_needed``, and loads it from the gzipped
 // ``bundle`` the kernel then sends.
 //
-// The module brings its own copy of Plotly, which sets the global ``Plotly``. A page may already hold another copy (e.g.
-// the one which draws Plotly outputs), so this keeps the module's copy with the module, and restores the previous one.
+// The module brings its own copy of Plotly, which sets the global ``Plotly``. A page may already hold another copy
+// (e.g. the one which draws Plotly outputs), so this keeps the module's copy with the module, and restores the previous
+// one.
 
 // How long to wait for the response to start before asking the kernel for the code instead.
 const RESPONSE_TIMEOUT_MILLISECONDS = 10000;
 
-async function fetchedCode(url, size) {
+async function fetched_code(url, size) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), RESPONSE_TIMEOUT_MILLISECONDS);
   try {
@@ -29,7 +30,7 @@ async function fetchedCode(url, size) {
   }
 }
 
-function kernelCode(model) {
+function kernel_code(model) {
   return new Promise((resolve) => {
     model.on("change:bundle", async () => {
       const compressed = new Blob([model.get("bundle")]).stream();
@@ -40,16 +41,16 @@ function kernelCode(model) {
   });
 }
 
-async function loadedModule(code) {
+async function loaded_module(code) {
   const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-  const previousPlotly = window.Plotly;
+  const previous_plotly = window.Plotly;
   try {
     const module = await import(url);
     return { module, plotly: window.Plotly };
   } finally {
     URL.revokeObjectURL(url);
-    if (previousPlotly) {
-      window.Plotly = previousPlotly;
+    if (previous_plotly) {
+      window.Plotly = previous_plotly;
     }
   }
 }
@@ -58,11 +59,11 @@ export default {
   async initialize({ model }) {
     let loaded = null;
     try {
-      loaded = await loadedModule(await fetchedCode(model.get("url"), model.get("code_size")));
+      loaded = await loaded_module(await fetched_code(model.get("url"), model.get("code_size")));
     } catch (error) {
       console.warn("metacellswidgets: loading plotly's widget code from the kernel:", error);
-      loaded = await loadedModule(await kernelCode(model));
+      loaded = await loaded_module(await kernel_code(model));
     }
-    plotlyWidgetModule().resolve(loaded);
+    plotly_widget_module().resolve(loaded);
   },
 };

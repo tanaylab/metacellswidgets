@@ -19,7 +19,7 @@ def test_genes_heatmap_cell_hovers(notebook: Page) -> None:
     run_cell(notebook, "from tests.test_genes_heatmap import _daf\nform = mw.DafWidgets(_daf()).genes_heatmap()")
     cell = run_cell(notebook, "form.fig")
     notebook.wait_for_function(
-        "(cell) => window.browserTests.isFirstTraceHoverBuilt(cell)", arg=cell.element_handle(), timeout=60_000
+        "(cell) => window.browser_tests.is_first_trace_hover_built(cell)", arg=cell.element_handle(), timeout=60_000
     )
     labels = [label for label in hover_labels(notebook, cell.locator(".js-plotly-plot"), _FRACTIONS) if label]
     assert labels

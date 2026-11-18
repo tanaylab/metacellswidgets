@@ -120,7 +120,7 @@ def notebook_fixture(server: str, page: Page) -> Page:
     with _LOCAL.open(request, timeout=30):
         pass
     page.goto(f"{server}/lab/tree/tests.ipynb?token={_TOKEN}")
-    page.wait_for_function("() => window.browserTests.isKernelIdle()", timeout=_TIMEOUT)
+    page.wait_for_function("() => window.browser_tests.is_kernel_idle()", timeout=_TIMEOUT)
     run_cell(
         page,
         "import metacellswidgets as mw\n"
@@ -144,7 +144,7 @@ def start_cell(notebook: Page, source: str) -> int:
     Append a cell with the ``source`` code to the ``notebook``, and start running it, without waiting for it (e.g. it
     opens an editor, which runs until it is done). Give its index, for :py:func:`wait_for_cell`.
     """
-    return int(notebook.evaluate("(source) => window.browserTests.runCell(source)", source))
+    return int(notebook.evaluate("(source) => window.browser_tests.run_cell(source)", source))
 
 
 def wait_for_cell(notebook: Page, index: int) -> Locator:
@@ -152,7 +152,7 @@ def wait_for_cell(notebook: Page, index: int) -> Locator:
     Wait until the kernel is done with the cell at the ``index`` of the ``notebook``, check it didn't fail, and return
     it.
     """
-    notebook.wait_for_function("(index) => window.browserTests.isCellDone(index)", arg=index, timeout=_TIMEOUT)
+    notebook.wait_for_function("(index) => window.browser_tests.is_cell_done(index)", arg=index, timeout=_TIMEOUT)
     cell = notebook.locator(".jp-Cell").nth(index)
     errors = cell.locator(".jp-OutputArea-output[data-mime-type*='error']")
     assert errors.count() == 0, f"the cell failed:\n{errors.first.inner_text()}"
@@ -195,7 +195,7 @@ def cell_source(notebook: Page, index: int) -> str:
     """
     The code of the cell at the ``index`` of the ``notebook``, as it is now (e.g. after an editor rewrote it).
     """
-    return str(notebook.evaluate("(index) => window.browserTests.cellSource(index)", index))
+    return str(notebook.evaluate("(index) => window.browser_tests.cell_source(index)", index))
 
 
 def hover_labels(notebook: Page, graph: Locator, fractions: Any) -> Iterator[str]:

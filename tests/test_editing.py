@@ -80,7 +80,7 @@ def test_graph_attacher() -> None:
     form._poll_redraw(session._redraw)
     assert session._figure is not None
     assert session._graph_attacher in session._figure_column.children
-    assert "function someGraphsAttach(graph, plotly" in session._graph_attacher._esm
+    assert "function some_graphs_attach(graph, plotly" in session._graph_attacher._esm
     assert 'el.closest(".mw-figure-box")' in session._graph_attacher._esm
     assert session._graph_attacher.is_plotly_widget
 

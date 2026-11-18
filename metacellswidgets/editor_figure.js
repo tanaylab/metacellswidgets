@@ -3,7 +3,7 @@
 // its draws. The kernel sends a new ``draw_request`` after each change of the figure. One change may make plotly draw
 // several times, so once plotly has drawn nothing for a while after a new request, this sets ``drawn_request`` to it.
 
-const plotlyWidget = (await plotlyWidgetModule().promise).module;
+const plotly_widget = (await plotly_widget_module().promise).module;
 
 const DRAW_EVENTS = ["plotly_afterplot", "plotly_relayout", "plotly_restyle", "plotly_update"];
 
@@ -11,13 +11,13 @@ const DRAW_EVENTS = ["plotly_afterplot", "plotly_relayout", "plotly_restyle", "p
 const QUIET_MILLISECONDS = 200;
 
 export default () => {
-  const widget = plotlyWidget.default();
+  const widget = plotly_widget.default();
   return {
     initialize: widget.initialize,
     render(context) {
       const { model, el } = context;
       let timer = null;
-      const reportWhenQuiet = () => {
+      const report_when_quiet = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
           if (model.get("drawn_request") !== model.get("draw_request")) {
@@ -26,21 +26,21 @@ export default () => {
           }
         }, QUIET_MILLISECONDS);
       };
-      model.on("change:draw_request", reportWhenQuiet);
+      model.on("change:draw_request", report_when_quiet);
       // Plotly's events are available only once plotly has made the figure, which it announces on the document.
-      const onFirstRender = (event) => {
+      const on_first_render = (event) => {
         if (event.detail.element === el) {
-          document.removeEventListener("plotlywidget-after-render", onFirstRender);
-          DRAW_EVENTS.forEach((name) => el.on(name, reportWhenQuiet));
-          reportWhenQuiet();
+          document.removeEventListener("plotlywidget-after-render", on_first_render);
+          DRAW_EVENTS.forEach((name) => el.on(name, report_when_quiet));
+          report_when_quiet();
         }
       };
-      document.addEventListener("plotlywidget-after-render", onFirstRender);
+      document.addEventListener("plotlywidget-after-render", on_first_render);
       const remove = widget.render(context);
       return () => {
         clearTimeout(timer);
-        model.off("change:draw_request", reportWhenQuiet);
-        document.removeEventListener("plotlywidget-after-render", onFirstRender);
+        model.off("change:draw_request", report_when_quiet);
+        document.removeEventListener("plotlywidget-after-render", on_first_render);
         remove();
       };
     },

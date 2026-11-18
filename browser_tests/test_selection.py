@@ -47,7 +47,9 @@ def _select(notebook: Page, tool: str, arguments: str) -> None:
         corners = [(left, top), (right, top), (right, bottom), (left, bottom), (left, top + 1)]
         _drag(notebook, [{"x": x, "y": y} for x, y in corners])
     notebook.wait_for_timeout(1000)
-    n_selected = int(cell.locator(".js-plotly-plot").evaluate("(graph) => window.browserTests.nSelectedPoints(graph)"))
+    n_selected = int(
+        cell.locator(".js-plotly-plot").evaluate("(graph) => window.browser_tests.n_selected_points(graph)")
+    )
     assert n_selected > 0
     cell.locator("button:has(i.fa-check)").click()
     wait_for_cell(notebook, index)

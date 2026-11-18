@@ -358,7 +358,7 @@ def _is_edit_button(state: Dict[str, Any]) -> bool:
 
 def _is_graph_attacher(state: Dict[str, Any]) -> bool:
     # Whether the widget state is of a graph attacher.
-    return "function someGraphsAttach(graph, plotly" in str(state.get("_esm", ""))
+    return "function some_graphs_attach(graph, plotly" in str(state.get("_esm", ""))
 
 
 def test_shown_graph_has_an_edit_button(kernel: Tuple[Any, Any]) -> None:

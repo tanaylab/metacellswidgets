@@ -80,12 +80,12 @@ def test_same_scale_stays_square(notebook: Page) -> None:
     """
     index = open_editor(notebook, _EDIT)
     cell = notebook.locator(".jp-Cell").nth(index)
-    assert cell.locator(".js-plotly-plot").evaluate("(graph) => window.browserTests.isSameScale(graph)")
+    assert cell.locator(".js-plotly-plot").evaluate("(graph) => window.browser_tests.is_same_scale(graph)")
     width, _ = _drawn_size(cell)
     _widen_window(
         notebook,
         cell,
-        "([graph, width]) => graph._fullLayout.width >= width + 200 && window.browserTests.isSameScale(graph)",
+        "([graph, width]) => graph._fullLayout.width >= width + 200 && window.browser_tests.is_same_scale(graph)",
         width,
     )
     cell.locator("button:has(i.fa-times)").click()

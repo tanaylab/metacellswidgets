@@ -6,9 +6,9 @@
 // It lives on ``window``, which outlives a kernel restart, so a page may hold one made by older code. Its name changes
 // whenever what it holds changes, so older code's value is never read as this code's.
 
-const PLOTLY_WIDGET_MODULE_NAME = "metacellsWidgetsPlotly2";
+const PLOTLY_WIDGET_MODULE_NAME = "metacells_widgets_plotly_2";
 
-function plotlyWidgetModule() {
+function plotly_widget_module() {
   if (!window[PLOTLY_WIDGET_MODULE_NAME]) {
     let resolve = null;
     const promise = new Promise((resolver) => {
