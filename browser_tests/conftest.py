@@ -191,6 +191,20 @@ def pick_independent_scales(notebook: Page, cell: Locator) -> None:
     )
 
 
+def open_server_file(notebook: Page, server: str, path: str) -> Page:
+    """
+    Open the file at the ``path`` in the ``server``'s directory (the kernel's working directory) in a new page of the
+    ``notebook``'s browser, of the same size. The caller closes it.
+    """
+    browser = notebook.context.browser
+    assert browser is not None
+    viewport = notebook.viewport_size
+    assert viewport is not None
+    page = browser.new_page(viewport=viewport)
+    page.goto(f"{server}/files/{path}?token={_TOKEN}")
+    return page
+
+
 def cell_source(notebook: Page, index: int) -> str:
     """
     The code of the cell at the ``index`` of the ``notebook``, as it is now (e.g. after an editor rewrote it).

@@ -1423,30 +1423,23 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         return [editor, self._tweaks]
 
     def _on_width_change(self, change: Dict) -> None:
-        # The figure's box got a width (or a new one); the poll lays the figure out at it (or makes it measure it) again.
+        # The figure's box got a width (or a new one); the poll fits the figure to it.
         if change["new"] > 0:
             self._is_resize_due = True
 
     def _poll_width(self) -> bool:
-        # If the figure's box got a new width, lay the shown graph out at it again (if the graph doesn't give its width),
-        # or else make the figure measure its box again. If the figure is shown too long without any width after the
-        # browser first drew it, report that its width watcher failed. Before that the browser may still be loading
-        # plotly's widget code. Returns whether the figure is shown and still waits for its width.
+        # If the figure's box got a new width, fit the figure to it. If the figure is shown too long without any width
+        # after the browser first drew it, report that its width watcher failed. Before that the browser may still be
+        # loading plotly's widget code. Returns whether the figure is shown and still waits for its width.
         if self._is_resize_due and self._figure is not None:
             self._is_resize_due = False
             graph = None if self._form is None else self._form._kept_graph  # pylint: disable=protected-access
             if self._is_width_automatic and graph is not None:
-                with self._showing_spinner():
-                    try:
-                        self._lay_out_at_shown_width(graph)
-                        self._draw(graph)
-                    except Exception:  # pylint: disable=broad-except
-                        with self._errors:
-                            traceback.print_exc()
+                self._show_at_box_width(graph)
             else:
                 self._figure.layout.autosize = False
                 self._figure.layout.autosize = True
-                self._figure.request_draw()
+            self._figure.request_draw()
             self._update_drag_bars()
         is_waiting = (
             self._figure_box.layout.display != "none" and self._width_watcher.width == 0 and not self._has_width_failed
@@ -1472,23 +1465,23 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
 
     def _redraw(self, graph: Graph) -> None:
         # Show the redrawn ``graph``, and let the editors of the tweaks and the drag bars follow it. If the graph doesn't
-        # give its width, it is laid out at the width its box shows.
+        # give its width, the figure is fitted to its box.
         figure = graph.configuration.figure
         self._is_width_automatic = figure.size.width is None and figure.data_size.width is None
-        if self._is_width_automatic:
-            self._lay_out_at_shown_width(graph)
         self._draw(graph)
+        if self._is_width_automatic:
+            self._show_at_box_width(graph)
         if self._tweaks is not None:
             self._tweaks.update_graph(graph)
         self._update_drag_bars()
 
-    def _lay_out_at_shown_width(self, graph: Graph) -> None:
-        # Set the width of a ``graph`` which doesn't give its own to the width its box shows, so its pixel sizes (e.g.
-        # gaps) are exact as shown, and aren't stretched from an estimated width. It is no less than the smallest
-        # figure's width, which a first layout of the graph gives (it doesn't depend on the figure's width). Before the
-        # box is measured, the graph keeps its estimated width.
-        if self._width_watcher.width > 0:
-            graph.configuration.figure.size.width = max(self._width_watcher.width, graph.sizes.minimal.width)
+    def _show_at_box_width(self, graph: Graph) -> None:
+        # Draw the figure of a ``graph`` which doesn't give its width as wide as its box, but no narrower than its smallest
+        # figure (Plotly's autosize keeps a figure widget at its default width). Only the shown figure gets this width,
+        # not the graph: the browser's script keeps the graph's pixel sizes (e.g. gaps) exact at it. Before the box is
+        # measured, the figure keeps its automatic width.
+        if self._figure is not None and self._width_watcher.width > 0:
+            self._figure.layout.width = max(self._width_watcher.width, graph.sizes.minimal.width)
 
     def _update_drag_bars(self) -> None:
         # Fit the drag bars to the shown graph's figure. If the graph gives its width (of the figure or of the data area,

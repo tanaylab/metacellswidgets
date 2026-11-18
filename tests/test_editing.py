@@ -31,9 +31,9 @@ def test_figure_follows_its_width() -> None:
     """
     The editor starts without the form's editors and figure, which its first poll makes and draws. It shows its busy
     overlay first, at the figure's height to be, so it waits for its width from the start. A shown figure waits for its
-    width watcher to report a width (the editor shows its spinner meanwhile). Each width it reports makes the figure
-    measure its box again. If none arrives in time after the figure is first drawn, the editor reports that the watcher
-    failed and stops waiting.
+    width watcher to report a width (the editor shows its spinner meanwhile). Each width it reports fits the figure to
+    its box. If none arrives in time after the figure is first drawn, the editor reports that the watcher failed and
+    stops waiting.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
@@ -47,10 +47,9 @@ def test_figure_follows_its_width() -> None:
     form._poll_redraw(session._redraw)
     assert session._poll_width()
     assert session._figure is not None
-    session._figure.layout.autosize = None
     session._width_watcher.width = 1000
     assert not session._poll_width()
-    assert session._figure.layout.autosize is True
+    assert session._figure.layout.width == 1000
 
     session = _EditSession(form.source, form)
     session._show_form()
@@ -280,11 +279,11 @@ def test_drag_bars() -> None:
     assert session._width_bar.layout.flex == "0 0 auto"
 
 
-def test_automatic_width_is_laid_out_as_shown() -> None:
+def test_automatic_width_follows_the_box() -> None:
     """
-    A graph which doesn't give its width is laid out at the width its box shows, but no narrower than its smallest
-    figure. A new width lays the shown graph out again, without building it again. A redraw lays the new graph out at
-    the shown width at once. Nothing of this is written into the cell.
+    A graph which doesn't give its width keeps it automatic. Its figure is drawn as wide as its box, but no narrower than
+    its smallest figure, without building or laying out the graph again (the browser's script keeps its pixel sizes
+    exact). Nothing of this is written into the graph or the cell.
     """
     form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
     session = _EditSession(form.source, form)
@@ -292,24 +291,17 @@ def test_automatic_width_is_laid_out_as_shown() -> None:
     form._poll_redraw(session._redraw)
     graph = form._kept_graph
     assert graph is not None
-    assert graph.configuration.figure.size.width is None
 
     session._width_watcher.width = 900
     session._poll_width()
     assert form._kept_graph is graph
-    assert (graph.configuration.figure.size.width, graph.sizes.figure.width) == (900, 900)
+    assert graph.configuration.figure.size.width is None
     assert session._figure is not None and session._figure.layout.width == 900
 
     session._width_watcher.width = 10
     session._poll_width()
-    assert graph.configuration.figure.size.width == graph.sizes.minimal.width
-
-    session._width_watcher.width = 800
-    form.request_redraw()
-    form._poll_redraw(session._redraw)
-    redrawn = form._kept_graph
-    assert redrawn is not None and redrawn is not graph
-    assert redrawn.configuration.figure.size.width == 800
+    assert session._figure.layout.width == graph.sizes.minimal.width
+    assert graph.configuration.figure.size.width is None
     assert "Size" not in repr(form)
 
 
