@@ -33,6 +33,24 @@ def test_done_writes_the_change(notebook: Page) -> None:
     assert cell_source(notebook, index) == "source.gene_gene(x_gene='A', y_gene='B', same_scale=False).fig"
 
 
+def test_figure_sends_no_deltas(notebook: Page) -> None:
+    """
+    The editor's figure reports its draws, but never sends plotly's deltas (the figure's data and layout, as the browser
+    completed them) back to the kernel: for a large figure such a message exceeds the server's limit and is dropped, and
+    then no later message of the figure arrives.
+    """
+    notebook.evaluate("() => window.browser_tests.record_sent_updates()")
+    index = open_editor(notebook, _EDIT)
+    cell = notebook.locator(".jp-Cell").nth(index)
+    notebook.wait_for_function(
+        "() => window.browser_tests.sent_update_names().includes('drawn_request')", timeout=60_000
+    )
+    names = notebook.evaluate("() => window.browser_tests.sent_update_names()")
+    assert not [name for name in names if name.startswith("_js2py_") and name.endswith(("Delta", "Deltas"))]
+    cell.locator("button:has(i.fa-times)").click()
+    wait_for_cell(notebook, index)
+
+
 def test_cancel_keeps_the_cell(notebook: Page) -> None:
     """
     "Cancel" ends the editor without writing the change into the cell.

@@ -1322,6 +1322,12 @@ button (see
 <span class="pre">edit()
 </span>
 </code>
+</a>) and a download button (see 
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
 </a>).
 </p>
 
@@ -1410,6 +1416,12 @@ plotly.js from the internet. It is the HTML text, which a notebook shows as the 
 <span class="pre">edit()
 </span>
 </code>
+</a>) and a download button (see 
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
 </a>).
 </p>
 
@@ -1460,6 +1472,12 @@ page, with an “Edit” button (see
 <a class="reference internal" href="#metacellswidgets.forms.GraphForm.edit" title="metacellswidgets.forms.GraphForm.edit">
 <code class="xref py py-meth docutils literal notranslate">
 <span class="pre">edit()
+</span>
+</code>
+</a>) and a download button (see 
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
 </span>
 </code>
 </a>).
@@ -1513,6 +1531,13 @@ notebook shows as the image, with an “Edit” button (see
 <span class="pre">edit()
 </span>
 </code>
+</a>) and a download button (see
+
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
 </a>).
 </p>
 
@@ -1564,6 +1589,13 @@ a notebook shows as the image, with an “Edit” button (see
 <span class="pre">edit()
 </span>
 </code>
+</a>) and a download button (see
+
+<a class="reference internal" href="#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
 </a>).
 </p>
 
@@ -1609,6 +1641,28 @@ the graph (e.g.
 <span class="pre">gene_gene
 </span>
 </code>). A graph may override this to name its file by its arguments.
+</p>
+
+<p>In a notebook, a shown graph and the editor have a download button. It opens a menu of the formats: a PNG image,
+an SVG image, a small HTML page (which loads plotly.js from the internet), and a standalone HTML page. Picking one
+downloads the graph in that format to the browser’s machine, as a file of this name with the format’s suffix
+(
+<code class="docutils literal notranslate">
+<span class="pre">.png
+</span>
+</code>, 
+<code class="docutils literal notranslate">
+<span class="pre">.svg
+</span>
+</code>, 
+<code class="docutils literal notranslate">
+<span class="pre">.html
+</span>
+</code> or 
+<code class="docutils literal notranslate">
+<span class="pre">.standalone.html
+</span>
+</code>).
 </p>
 
 <dl class="field-list simple">

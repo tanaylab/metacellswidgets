@@ -272,7 +272,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">fig</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Figure</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The graph (see :py:meth:`graph`) as a Plotly figure. A notebook shows it as an interactive figure, with an "Edit"</span>
-<span class="sd">        button (see :py:meth:`edit`).</span>
+<span class="sd">        button (see :py:meth:`edit`) and a download button (see :py:meth:`file_name`).</span>
 
 <span class="sd">        In a notebook, the figure holds no hover text for the cells of a heatmap: the browser builds it once the figure</span>
 <span class="sd">        is shown, so much less is sent to it. Using the figure in any other way (e.g. its ``to_html``, ``write_html``,</span>
@@ -282,46 +282,54 @@
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
             <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">_is_in_notebook</span><span class="p">():</span>
-                <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span><span class="n">_scripted_figure</span><span class="p">(</span><span class="n">graph</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">graph</span><span class="o">.</span><span class="n">fig</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">fig</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+                <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span>
+                    <span class="n">_scripted_figure</span><span class="p">(</span><span class="n">graph</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_name</span><span class="p">(),</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">graph</span><span class="o">.</span><span class="n">fig</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="n">_EditableFigure</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">fig</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_name</span><span class="p">())</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">html</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HtmlText</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The graph (see :py:meth:`graph`) as an HTML page, which shows the interactive Plotly figure. The page loads</span>
 <span class="sd">        plotly.js from the internet. It is the HTML text, which a notebook shows as the page, with an "Edit" button (see</span>
-<span class="sd">        :py:meth:`edit`).</span>
+<span class="sd">        :py:meth:`edit`) and a download button (see :py:meth:`file_name`).</span>
 <span class="sd">        """</span>
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">_EditableHtmlText</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span><span class="o">.</span><span class="n">html</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">_EditableHtmlText</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">html</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_name</span><span class="p">())</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">standalone_html</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HtmlText</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The graph (see :py:meth:`graph`) as a standalone HTML page, which shows the interactive Plotly figure. The page</span>
 <span class="sd">        includes plotly.js (a few megabytes), so it works offline. It is the HTML text, which a notebook shows as the</span>
-<span class="sd">        page, with an "Edit" button (see :py:meth:`edit`).</span>
+<span class="sd">        page, with an "Edit" button (see :py:meth:`edit`) and a download button (see :py:meth:`file_name`).</span>
 <span class="sd">        """</span>
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">_EditableHtmlText</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span><span class="o">.</span><span class="n">standalone_html</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">_EditableHtmlText</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">standalone_html</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_name</span><span class="p">())</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">svg</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SvgImage</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The graph (see :py:meth:`graph`) as a static SVG image, which obeys the graph's size. It is the SVG text, which a</span>
-<span class="sd">        notebook shows as the image, with an "Edit" button (see :py:meth:`edit`).</span>
+<span class="sd">        notebook shows as the image, with an "Edit" button (see :py:meth:`edit`) and a download button (see</span>
+<span class="sd">        :py:meth:`file_name`).</span>
 <span class="sd">        """</span>
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">_EditableSvgImage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span><span class="o">.</span><span class="n">svg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">_EditableSvgImage</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">svg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_name</span><span class="p">())</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">png</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PngImage</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The graph (see :py:meth:`graph`) as a static PNG image, which obeys the graph's size. It is the PNG bytes, which</span>
-<span class="sd">        a notebook shows as the image, with an "Edit" button (see :py:meth:`edit`).</span>
+<span class="sd">        a notebook shows as the image, with an "Edit" button (see :py:meth:`edit`) and a download button (see</span>
+<span class="sd">        :py:meth:`file_name`).</span>
 <span class="sd">        """</span>
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">_EditablePngImage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span><span class="o">.</span><span class="n">png</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+            <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">_EditablePngImage</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">png</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">(),</span> <span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_name</span><span class="p">())</span>
 
 <div class="viewcode-block" id="GraphForm.file_name">
 <a class="viewcode-back" href="../../forms.html#metacellswidgets.forms.GraphForm.file_name">[docs]</a>
@@ -330,6 +338,11 @@
 <span class="sd">        The name of a file holding the graph, without the suffix of its format (e.g. ``.png``). It ends with the axis</span>
 <span class="sd">        of the entries, if the graph has one (e.g. ``.metacells``). By default it is the name of the method which offers</span>
 <span class="sd">        the graph (e.g. ``gene_gene``). A graph may override this to name its file by its arguments.</span>
+
+<span class="sd">        In a notebook, a shown graph and the editor have a download button. It opens a menu of the formats: a PNG image,</span>
+<span class="sd">        an SVG image, a small HTML page (which loads plotly.js from the internet), and a standalone HTML page. Picking one</span>
+<span class="sd">        downloads the graph in that format to the browser's machine, as a file of this name with the format's suffix</span>
+<span class="sd">        (``.png``, ``.svg``, ``.html`` or ``.standalone.html``).</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">_safe_file_name</span><span class="p">(</span><span class="n">_method_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axis_file_name_part</span><span class="p">())</span></div>
 
@@ -611,9 +624,10 @@
 <span class="c1"># The icon of an editor's "Cancel" button.</span>
 <span class="n">_CANCEL_ICON</span> <span class="o">=</span> <span class="s2">"times"</span>
 
-<span class="c1"># The muted colors of the icons of an editor's "Cancel", "Revert" and "Done" buttons.</span>
+<span class="c1"># The muted colors of the icons of an editor's "Cancel", "Revert", "Download" and "Done" buttons.</span>
 <span class="n">_CANCEL_COLOR</span> <span class="o">=</span> <span class="s2">"#b05050"</span>
 <span class="n">_REVERT_COLOR</span> <span class="o">=</span> <span class="s2">"#3b5d93"</span>
+<span class="n">_DOWNLOAD_COLOR</span> <span class="o">=</span> <span class="s2">"#6a5a8a"</span>
 <span class="n">_DONE_COLOR</span> <span class="o">=</span> <span class="s2">"#4a8a4a"</span>
 
 
@@ -691,7 +705,7 @@
 
 
 <span class="c1"># The spinner of the graph the running cell is drawing, which the graph replaces when it is shown (see</span>
-<span class="c1"># ``_show_with_edit_button``), or which is emptied when the cell ends without showing it.</span>
+<span class="c1"># ``_show_with_buttons``), or which is emptied when the cell ends without showing it.</span>
 <span class="n">_PENDING_SPINNER</span><span class="p">:</span> <span class="n">_PendingSpinner</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="n">_IS_SPINNER_CLEANUP_REGISTERED</span> <span class="o">=</span> <span class="kc">False</span>
 
@@ -716,7 +730,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_drawing_in_cell</span><span class="p">(</span><span class="n">tweaks</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Tweak</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
     <span class="c1"># In a notebook, show the busy spinner in the cell's output while a graph with the ``tweaks`` is drawn, at the size</span>
     <span class="c1"># its figure is expected to get. It stays until the graph is shown in its place and the browser displays it (see</span>
-    <span class="c1"># ``_show_with_edit_button``). If the cell ends without showing the graph, it is emptied. Elsewhere (e.g. a script),</span>
+    <span class="c1"># ``_show_with_buttons``). If the cell ends without showing the graph, it is emptied. Elsewhere (e.g. a script),</span>
     <span class="c1"># nothing is shown.</span>
     <span class="k">global</span> <span class="n">_PENDING_SPINNER</span><span class="p">,</span> <span class="n">_IS_SPINNER_CLEANUP_REGISTERED</span>  <span class="c1"># pylint: disable=global-statement</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_in_notebook</span><span class="p">():</span>
@@ -875,14 +889,65 @@
     <span class="n">dragged</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Int</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">_EditButton</span><span class="p">(</span><span class="n">anywidget</span><span class="o">.</span><span class="n">AnyWidget</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
-    <span class="c1"># The "Edit" button of a shown graph, on top of its top left corner. Clicking it replaces the code of its cell, if</span>
-    <span class="c1"># the cell still has the ``expected`` code, by the ``replacement`` code, which edits the graph, and runs the cell.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_GraphButtons</span><span class="p">(</span><span class="n">anywidget</span><span class="o">.</span><span class="n">AnyWidget</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
+    <span class="c1"># The buttons of a shown graph, on top of its top left corner: "Edit" if ``is_editable``, then download. Clicking</span>
+    <span class="c1"># "Edit" replaces the code of its cell, if the cell still has the ``expected`` code, by the ``replacement`` code,</span>
+    <span class="c1"># which edits the graph, and runs the cell. Clicking download calls ``on_download``.</span>
 
-    <span class="n">_esm</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"edit_button.js"</span>
+    <span class="n">_esm</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"graph_buttons.js"</span>
 
+    <span class="n">is_editable</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Bool</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">expected</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Unicode</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">replacement</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Unicode</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">on_download</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">on_msg</span><span class="p">(</span><span class="k">lambda</span> <span class="n">_widget</span><span class="p">,</span> <span class="n">_content</span><span class="p">,</span> <span class="n">_buffers</span><span class="p">:</span> <span class="n">on_download</span><span class="p">())</span>
+
+
+<span class="c1"># The formats a graph may be downloaded in: the label of each in the download menu, the property of a ``Graph`` which</span>
+<span class="c1"># renders it, and the suffix of its file's name.</span>
+<span class="n">_DOWNLOAD_FORMATS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"PNG"</span><span class="p">,</span> <span class="s2">"png"</span><span class="p">,</span> <span class="s2">".png"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"SVG"</span><span class="p">,</span> <span class="s2">"svg"</span><span class="p">,</span> <span class="s2">".svg"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"HTML (small)"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">,</span> <span class="s2">".html"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"HTML (standalone)"</span><span class="p">,</span> <span class="s2">"standalone_html"</span><span class="p">,</span> <span class="s2">".standalone.html"</span><span class="p">),</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_downloaded_file</span><span class="p">(</span><span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">download_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+    <span class="c1"># The name and the bytes of the file of the ``graph`` in the ``download_format`` (the property which renders it, see</span>
+    <span class="c1"># ``_DOWNLOAD_FORMATS``). The ``file_name`` is the name without the suffix of the format.</span>
+    <span class="n">suffixes</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">suffix</span> <span class="k">for</span> <span class="n">_label</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">_DOWNLOAD_FORMATS</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">download_format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">suffixes</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown download format: </span><span class="si">{</span><span class="n">download_format</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">download_format</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">file_name</span> <span class="o">+</span> <span class="n">suffixes</span><span class="p">[</span><span class="n">download_format</span><span class="p">],</span> <span class="n">data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_DownloadMenu</span><span class="p">(</span><span class="n">anywidget</span><span class="o">.</span><span class="n">AnyWidget</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
+    <span class="c1"># The menu of the formats to download a graph in, floating over the figure while ``is_open``, which the kernel sets</span>
+    <span class="c1"># when a download button is clicked. Picking a format calls ``on_pick`` with it (see ``_DOWNLOAD_FORMATS``); then</span>
+    <span class="c1"># ``send_file`` sends the file, which the browser downloads. If ``is_at_corner``, the menu floats under the buttons at</span>
+    <span class="c1"># the top left corner of a shown graph; otherwise it floats under its place in a row (the editor's toolbar).</span>
+
+    <span class="n">_esm</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"download_menu.js"</span>
+
+    <span class="n">is_open</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Bool</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">is_at_corner</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">Bool</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">entries</span> <span class="o">=</span> <span class="n">traitlets</span><span class="o">.</span><span class="n">List</span><span class="p">([[</span><span class="n">label</span><span class="p">,</span> <span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">_suffix</span> <span class="ow">in</span> <span class="n">_DOWNLOAD_FORMATS</span><span class="p">])</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="n">sync</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">on_pick</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">on_msg</span><span class="p">(</span><span class="k">lambda</span> <span class="n">_widget</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">_buffers</span><span class="p">:</span> <span class="n">on_pick</span><span class="p">(</span><span class="n">content</span><span class="p">[</span><span class="s2">"format"</span><span class="p">]))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">open_menu</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pylint: disable=missing-function-docstring</span>
+        <span class="c1"># Show the menu.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_open</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">send_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># pylint: disable=missing-function-docstring</span>
+        <span class="c1"># Send the file's name and its ``data`` to the browser, which downloads it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">({</span><span class="s2">"file_name"</span><span class="p">:</span> <span class="n">file_name</span><span class="p">},</span> <span class="n">buffers</span><span class="o">=</span><span class="p">[</span><span class="n">data</span><span class="p">])</span>
 
 
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -900,17 +965,21 @@
 <span class="n">_EDITED_CELL</span><span class="p">:</span> <span class="n">_EditedCell</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_show_with_edit_button</span><span class="p">(</span><span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shown</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_scripted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="c1"># Show the ``shown`` graph, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is</span>
-    <span class="c1"># expected to have, and the code which edits the graph). If ``is_scripted``, the graph is a scripted Plotly figure,</span>
-    <span class="c1"># which a graph attacher completes once it is drawn, as the editor does. The graph's data is</span>
-    <span class="c1"># put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure</span>
-    <span class="c1"># may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its</span>
-    <span class="c1"># ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.</span>
-    <span class="c1"># If the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the</span>
-    <span class="c1"># graph until the browser displays it.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_show_with_buttons</span><span class="p">(</span>
+    <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">shown</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_scripted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="c1"># In a notebook, show the ``shown`` form of the ``graph``, with buttons on top of it: "Edit" if there are</span>
+    <span class="c1"># ``edit_texts`` (the code the cell is expected to have, and the code which edits the graph), then download, which</span>
+    <span class="c1"># downloads the ``graph`` in a format picked from a menu, as a file named ``file_name`` (with the format's suffix).</span>
+    <span class="c1"># The busy overlay covers the graph while the file is rendered. If ``is_scripted``, the graph is a scripted Plotly</span>
+    <span class="c1"># figure, which a graph attacher completes once it is drawn, as the editor does. The graph's data is put into the</span>
+    <span class="c1"># state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure may then</span>
+    <span class="c1"># disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its</span>
+    <span class="c1"># ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box. If</span>
+    <span class="c1"># the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the</span>
+    <span class="c1"># graph until the browser displays it. Elsewhere (e.g. a plain IPython shell), the ``shown`` graph is shown as is.</span>
     <span class="n">spinner</span> <span class="o">=</span> <span class="n">_take_pending_spinner</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_scripted</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_in_notebook</span><span class="p">():</span>
         <span class="n">display_in_cell</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
         <span class="k">return</span>
     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"_repr_mimebundle_"</span><span class="p">):</span>
@@ -922,29 +991,38 @@
         <span class="n">mime_type</span><span class="p">:</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
         <span class="k">for</span> <span class="n">mime_type</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="p">}</span>
-    <span class="n">output</span> <span class="o">=</span> <span class="n">Output</span><span class="p">()</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="n">Output</span><span class="p">(</span><span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">grid_area</span><span class="o">=</span><span class="s2">"stack"</span><span class="p">))</span>
     <span class="n">output</span><span class="o">.</span><span class="n">outputs</span> <span class="o">=</span> <span class="p">({</span><span class="s2">"output_type"</span><span class="p">:</span> <span class="s2">"display_data"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">:</span> <span class="p">{}},)</span>
-    <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">if</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span> <span class="o">=</span> <span class="n">edit_texts</span>
-        <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_EditButton</span><span class="p">(</span><span class="n">expected</span><span class="o">=</span><span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="n">replacement</span><span class="p">))</span>
+    <span class="n">overlay</span> <span class="o">=</span> <span class="n">_BusyOverlay</span><span class="p">(</span>
+        <span class="n">is_busy</span><span class="o">=</span><span class="n">spinner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span> <span class="n">is_until_displayed</span><span class="o">=</span><span class="n">spinner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">grid_area</span><span class="o">=</span><span class="s2">"stack"</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="n">Box</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">output</span><span class="p">,</span> <span class="n">overlay</span><span class="p">],</span>
+        <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span>
+            <span class="n">display</span><span class="o">=</span><span class="s2">"grid"</span><span class="p">,</span>
+            <span class="n">grid_template_areas</span><span class="o">=</span><span class="s1">'"stack"'</span><span class="p">,</span>
+            <span class="n">grid_template_columns</span><span class="o">=</span><span class="s2">"100%"</span><span class="p">,</span>
+            <span class="n">min_height</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">spinner</span><span class="o">.</span><span class="n">height</span><span class="si">}</span><span class="s2">px"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">download</span><span class="p">(</span><span class="n">download_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">overlay</span><span class="o">.</span><span class="n">is_busy</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">menu</span><span class="o">.</span><span class="n">send_file</span><span class="p">(</span><span class="o">*</span><span class="n">_downloaded_file</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">file_name</span><span class="p">,</span> <span class="n">download_format</span><span class="p">))</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">overlay</span><span class="o">.</span><span class="n">is_busy</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># A widget callback, which may run on a subshell thread. Rendering the file runs Julia, on the main thread.</span>
+    <span class="n">menu</span> <span class="o">=</span> <span class="n">_DownloadMenu</span><span class="p">(</span><span class="k">lambda</span> <span class="n">download_format</span><span class="p">:</span> <span class="n">_on_main_thread</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">download</span><span class="p">(</span><span class="n">download_format</span><span class="p">)),</span> <span class="n">is_at_corner</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span> <span class="o">=</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">if</span> <span class="n">edit_texts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">edit_texts</span>
+    <span class="n">buttons</span> <span class="o">=</span> <span class="n">_GraphButtons</span><span class="p">(</span>
+        <span class="n">menu</span><span class="o">.</span><span class="n">open_menu</span><span class="p">,</span> <span class="n">is_editable</span><span class="o">=</span><span class="n">edit_texts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span> <span class="n">expected</span><span class="o">=</span><span class="n">expected</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="n">replacement</span>
+    <span class="p">)</span>
+    <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">buttons</span><span class="p">,</span> <span class="n">menu</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">is_scripted</span><span class="p">:</span>
         <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_GraphAttacher</span><span class="p">())</span>
-    <span class="k">if</span> <span class="n">spinner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">output</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">grid_area</span> <span class="o">=</span> <span class="s2">"stack"</span>
-        <span class="n">overlay</span> <span class="o">=</span> <span class="n">_BusyOverlay</span><span class="p">(</span><span class="n">is_busy</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">is_until_displayed</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">grid_area</span><span class="o">=</span><span class="s2">"stack"</span><span class="p">))</span>
-        <span class="n">stack</span> <span class="o">=</span> <span class="n">Box</span><span class="p">(</span>
-            <span class="p">[</span><span class="n">output</span><span class="p">,</span> <span class="n">overlay</span><span class="p">],</span>
-            <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span>
-                <span class="n">display</span><span class="o">=</span><span class="s2">"grid"</span><span class="p">,</span>
-                <span class="n">grid_template_areas</span><span class="o">=</span><span class="s1">'"stack"'</span><span class="p">,</span>
-                <span class="n">grid_template_columns</span><span class="o">=</span><span class="s2">"100%"</span><span class="p">,</span>
-                <span class="n">min_height</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">spinner</span><span class="o">.</span><span class="n">height</span><span class="si">}</span><span class="s2">px"</span><span class="p">,</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
-        <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stack</span><span class="p">)</span>
+    <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stack</span><span class="p">)</span>
     <span class="n">box</span> <span class="o">=</span> <span class="n">VBox</span><span class="p">(</span><span class="n">children</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">is_scripted</span><span class="p">:</span>
         <span class="n">box</span><span class="o">.</span><span class="n">add_class</span><span class="p">(</span><span class="s2">"mw-figure-box"</span><span class="p">)</span>
@@ -955,20 +1033,25 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableFigure</span><span class="p">(</span><span class="n">Figure</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors</span>
-    <span class="c1"># A Plotly figure of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).</span>
+    <span class="c1"># A Plotly figure of a form's ``graph``, which a notebook shows with an "Edit" button (see</span>
+    <span class="c1"># ``GraphForm._edit_texts``) and a download button (of a file named ``file_name``, see ``_show_with_buttons``).</span>
     <span class="c1"># Given a ``full_figure``, it holds the graph's scripted figure, which the box it is shown in completes once it is</span>
     <span class="c1"># drawn. Any other use of it (e.g. ``to_html``, ``write_html``, ``to_json`` or ``show``) goes through ``to_dict``,</span>
     <span class="c1"># which gives the full figure instead, made only then. ``Figure(figure)`` and ``FigureWidget(figure)`` copy the</span>
     <span class="c1"># scripted figure as is.</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>  <span class="c1"># pylint: disable=too-many-arguments,too-many-positional-arguments</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">figure</span><span class="p">:</span> <span class="n">Figure</span><span class="p">,</span>
         <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span>
+        <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">full_figure</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Figure</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">figure</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span> <span class="o">=</span> <span class="n">edit_texts</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span> <span class="o">=</span> <span class="n">graph</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_file_name</span> <span class="o">=</span> <span class="n">file_name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_full_figure</span> <span class="o">=</span> <span class="n">full_figure</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
@@ -978,7 +1061,7 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># A plain copy, since showing this figure itself would call this again.</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">Figure</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">is_scripted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">_show_with_buttons</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">Figure</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file_name</span><span class="p">,</span> <span class="n">is_scripted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_scripted_figure</span><span class="p">(</span><span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Figure</span><span class="p">:</span>
@@ -989,45 +1072,66 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableSvgImage</span><span class="p">(</span><span class="n">SvgImage</span><span class="p">):</span>
-    <span class="c1"># An SVG image of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).</span>
+    <span class="c1"># An SVG image of a form's ``graph``, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``)</span>
+    <span class="c1"># and a download button (of a file named ``file_name``, see ``_show_with_buttons``).</span>
 
     <span class="n">_edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">_graph</span><span class="p">:</span> <span class="n">Graph</span>
+    <span class="n">_file_name</span><span class="p">:</span> <span class="nb">str</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_EditableSvgImage"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_EditableSvgImage"</span><span class="p">:</span>
         <span class="n">image</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
         <span class="n">image</span><span class="o">.</span><span class="n">_edit_texts</span> <span class="o">=</span> <span class="n">edit_texts</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">_graph</span> <span class="o">=</span> <span class="n">graph</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">_file_name</span> <span class="o">=</span> <span class="n">file_name</span>
         <span class="k">return</span> <span class="n">image</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">SvgImage</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+        <span class="n">_show_with_buttons</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">SvgImage</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file_name</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditablePngImage</span><span class="p">(</span><span class="n">PngImage</span><span class="p">):</span>
-    <span class="c1"># A PNG image of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).</span>
+    <span class="c1"># A PNG image of a form's ``graph``, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``)</span>
+    <span class="c1"># and a download button (of a file named ``file_name``, see ``_show_with_buttons``).</span>
 
     <span class="n">_edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">_graph</span><span class="p">:</span> <span class="n">Graph</span>
+    <span class="n">_file_name</span><span class="p">:</span> <span class="nb">str</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_EditablePngImage"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_EditablePngImage"</span><span class="p">:</span>
         <span class="n">image</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
         <span class="n">image</span><span class="o">.</span><span class="n">_edit_texts</span> <span class="o">=</span> <span class="n">edit_texts</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">_graph</span> <span class="o">=</span> <span class="n">graph</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">_file_name</span> <span class="o">=</span> <span class="n">file_name</span>
         <span class="k">return</span> <span class="n">image</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">PngImage</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+        <span class="n">_show_with_buttons</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">PngImage</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file_name</span><span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditableHtmlText</span><span class="p">(</span><span class="n">HtmlText</span><span class="p">):</span>
-    <span class="c1"># The HTML page of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).</span>
+    <span class="c1"># The HTML page of a form's ``graph``, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``)</span>
+    <span class="c1"># and a download button (of a file named ``file_name``, see ``_show_with_buttons``).</span>
 
     <span class="n">_edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">_graph</span><span class="p">:</span> <span class="n">Graph</span>
+    <span class="n">_file_name</span><span class="p">:</span> <span class="nb">str</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_EditableHtmlText"</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">edit_texts</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">graph</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_EditableHtmlText"</span><span class="p">:</span>
         <span class="n">page</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
         <span class="n">page</span><span class="o">.</span><span class="n">_edit_texts</span> <span class="o">=</span> <span class="n">edit_texts</span>
+        <span class="n">page</span><span class="o">.</span><span class="n">_graph</span> <span class="o">=</span> <span class="n">graph</span>
+        <span class="n">page</span><span class="o">.</span><span class="n">_file_name</span> <span class="o">=</span> <span class="n">file_name</span>
         <span class="k">return</span> <span class="n">page</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_ipython_display_</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_show_with_edit_button</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">HtmlText</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+        <span class="n">_show_with_buttons</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">,</span> <span class="n">HtmlText</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file_name</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="Branch">
@@ -1387,8 +1491,8 @@
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_EditSession</span><span class="p">:</span>  <span class="c1"># pylint: disable=too-many-instance-attributes</span>
     <span class="c1"># The editor of a form (or, with no form, of a graph to choose), shown until "Done" is clicked, or "Cancel", which</span>
-    <span class="c1"># discards the editing. Its top row has the small "Cancel", "Revert" and "Done" buttons. With a ``tree``, the menu</span>
-    <span class="c1"># of its graphs follows them. The figure is hidden while there is no graph to show. Choosing a graph in the menu</span>
+    <span class="c1"># discards the editing. Its top row has the small "Cancel", "Revert", "Download" and "Done" buttons. With a ``tree``,</span>
+    <span class="c1"># the menu of its graphs follows them. "Download" downloads the shown graph, in a format picked from a menu. The figure is hidden while there is no graph to show. Choosing a graph in the menu</span>
     <span class="c1"># replaces the edited form with one of the chosen graph (see ``_switched_form``). The session pools the values of</span>
     <span class="c1"># the arguments of the forms it leaves, so values set in one graph reach any later graph which has them, and going</span>
     <span class="c1"># back to a graph restores them. "Revert" goes back to the graph and the arguments the session started with (or to</span>
@@ -1420,6 +1524,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_revert_button</span> <span class="o">=</span> <span class="n">Button</span><span class="p">(</span><span class="n">icon</span><span class="o">=</span><span class="s2">"undo"</span><span class="p">,</span> <span class="n">tooltip</span><span class="o">=</span><span class="s2">"Revert"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">_SMALL_BUTTON_LAYOUT</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_revert_button</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">text_color</span> <span class="o">=</span> <span class="n">_REVERT_COLOR</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_revert_button</span><span class="o">.</span><span class="n">on_click</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_revert</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_download_button</span> <span class="o">=</span> <span class="n">Button</span><span class="p">(</span><span class="n">icon</span><span class="o">=</span><span class="s2">"download"</span><span class="p">,</span> <span class="n">tooltip</span><span class="o">=</span><span class="s2">"Download"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">_SMALL_BUTTON_LAYOUT</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_download_button</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">text_color</span> <span class="o">=</span> <span class="n">_DOWNLOAD_COLOR</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_download_menu</span> <span class="o">=</span> <span class="n">_DownloadMenu</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_download_pick</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_download_button</span><span class="o">.</span><span class="n">on_click</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_download</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_cancel</span> <span class="o">=</span> <span class="n">Button</span><span class="p">(</span><span class="n">icon</span><span class="o">=</span><span class="n">_CANCEL_ICON</span><span class="p">,</span> <span class="n">tooltip</span><span class="o">=</span><span class="s2">"Cancel"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">_SMALL_BUTTON_LAYOUT</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_cancel</span><span class="o">.</span><span class="n">style</span><span class="o">.</span><span class="n">text_color</span> <span class="o">=</span> <span class="n">_CANCEL_COLOR</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_busy</span> <span class="o">=</span> <span class="mi">0</span>
@@ -1474,14 +1582,23 @@
         <span class="c1"># Whether a figure is shown (rather than hidden, or only the busy overlay before there is a figure to show).</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_figure_shown</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_show_busy</span><span class="p">(</span><span class="n">form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">toolbar</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_cancel</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_revert_button</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_done</span><span class="p">]</span>
+        <span class="n">toolbar</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cancel</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_revert_button</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_download_button</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_download_menu</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_done</span><span class="p">,</span>
+        <span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_menu</span><span class="p">:</span> <span class="n">GraphMenu</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="n">visible</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">tree</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">tree</span><span class="o">.</span><span class="n">visible</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">tree</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">visible</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">_path_to</span><span class="p">(</span><span class="n">visible</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">form</span><span class="p">))):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_menu</span> <span class="o">=</span> <span class="n">GraphMenu</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">tree</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">type</span><span class="p">(</span><span class="n">form</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_menu</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_menu_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
             <span class="n">toolbar</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_menu</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_editor</span> <span class="o">=</span> <span class="n">VBox</span><span class="p">([</span><span class="n">HBox</span><span class="p">(</span><span class="n">toolbar</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_body</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure_box</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">])</span>
+        <span class="c1"># The download menu floats below the toolbar, which would clip it (as every box does by default).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_editor</span> <span class="o">=</span> <span class="n">VBox</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">HBox</span><span class="p">(</span><span class="n">toolbar</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="n">Layout</span><span class="p">(</span><span class="n">overflow</span><span class="o">=</span><span class="s2">"visible"</span><span class="p">)),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_body</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_figure_box</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">]</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_watch_selection</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_buttons</span><span class="p">()</span>
 
@@ -1711,9 +1828,10 @@
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_buttons</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># "Done" needs a complete form, and "Revert" a change.</span>
+        <span class="c1"># "Done" needs a complete form, "Revert" a change, and "Download" a shown graph.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_done</span><span class="o">.</span><span class="n">disabled</span> <span class="o">=</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_complete</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_revert_button</span><span class="o">.</span><span class="n">disabled</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_original</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_download_button</span><span class="o">.</span><span class="n">disabled</span> <span class="o">=</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_figure_shown</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_menu_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_reverting</span><span class="p">:</span>
@@ -1721,6 +1839,26 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_revert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_button</span><span class="p">:</span> <span class="n">Button</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">_on_main_thread</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_revert</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_download</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_button</span><span class="p">:</span> <span class="n">Button</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_download_menu</span><span class="o">.</span><span class="n">open_menu</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_download_pick</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">download_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># A widget callback (on the subshell thread). Rendering the file runs Julia, on the main thread.</span>
+        <span class="n">_on_main_thread</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_download</span><span class="p">(</span><span class="n">download_format</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_download</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">download_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Download the shown graph in the ``download_format``, named by the edited form (see ``GraphForm.file_name``).</span>
+        <span class="n">form</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_form</span>
+        <span class="n">graph</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">form</span><span class="o">.</span><span class="n">_kept_graph</span>  <span class="c1"># pylint: disable=protected-access</span>
+        <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_figure_shown</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_showing_spinner</span><span class="p">():</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_download_menu</span><span class="o">.</span><span class="n">send_file</span><span class="p">(</span><span class="o">*</span><span class="n">_downloaded_file</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">form</span><span class="o">.</span><span class="n">file_name</span><span class="p">(),</span> <span class="n">download_format</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pylint: disable=broad-except</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="p">:</span>
+                <span class="n">traceback</span><span class="o">.</span><span class="n">print_exc</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_revert</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># Edit a form of the graph and the arguments the session started with (or no form), with an empty pool.</span>

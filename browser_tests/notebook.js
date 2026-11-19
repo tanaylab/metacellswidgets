@@ -52,4 +52,26 @@ window.browser_tests = {
     const graph = cell.querySelector(".js-plotly-plot");
     return Boolean(graph && graph.data && graph.data[0].text !== undefined);
   },
+
+  // Start recording the names of the attributes in each widget update the page sends to the kernel (see
+  // `sent_update_names`). Recording again starts afresh.
+  record_sent_updates() {
+    const kernel = window.jupyterapp.shell.currentWidget.sessionContext.session.kernel;
+    this.sent_updates = [];
+    if (!kernel.browser_tests_send) {
+      kernel.browser_tests_send = kernel.sendShellMessage.bind(kernel);
+      kernel.sendShellMessage = (message, ...rest) => {
+        const data = message.header.msg_type === "comm_msg" ? message.content.data : null;
+        if (data && data.method === "update") {
+          this.sent_updates.push(...Object.keys(data.state || {}));
+        }
+        return kernel.browser_tests_send(message, ...rest);
+      };
+    }
+  },
+
+  // The names of the attributes in the widget updates sent since `record_sent_updates`.
+  sent_update_names() {
+    return this.sent_updates;
+  },
 };

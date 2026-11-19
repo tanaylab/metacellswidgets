@@ -18,11 +18,14 @@ from somegraphspy import PngImage
 import metacellswidgets as mw
 from metacellswidgets import forms
 from metacellswidgets.forms import _BusyOverlay
+from metacellswidgets.forms import _downloaded_file
+from metacellswidgets.forms import _DownloadMenu
 from metacellswidgets.forms import _EditSession
 from metacellswidgets.forms import _GraphAttacher
+from metacellswidgets.forms import _GraphButtons
 from metacellswidgets.forms import _plotly_loader
 from metacellswidgets.forms import _replace_figure
-from metacellswidgets.forms import _show_with_edit_button
+from metacellswidgets.forms import _show_with_buttons
 
 from .test_daf_widgets import _full_daf
 
@@ -84,6 +87,13 @@ def test_graph_attacher() -> None:
     assert session._graph_attacher.is_plotly_widget
 
 
+def _shown_output(box: Any) -> Any:
+    """
+    The output holding the graph in the ``box`` of a shown graph: the first of the stack at its end.
+    """
+    return box.children[-1].children[0]
+
+
 def test_shown_figure_has_a_graph_attacher(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     A shown figure is in a figure box with a graph attacher, with or without an "Edit" button. The graph is in the
@@ -91,22 +101,23 @@ def test_shown_figure_has_a_graph_attacher(monkeypatch: pytest.MonkeyPatch) -> N
     """
     shown: List[Any] = []
     monkeypatch.setattr(forms, "display_in_cell", shown.append)
-    _show_with_edit_button(None, "graph", is_scripted=True)
-    _show_with_edit_button(("expected", "replacement"), "graph", is_scripted=True)
+    monkeypatch.setattr(forms, "_is_in_notebook", lambda: True)
+    graph = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B").graph()
+    _show_with_buttons(None, "graph", graph, "file", is_scripted=True)
+    _show_with_buttons(("expected", "replacement"), "graph", graph, "file", is_scripted=True)
     assert len(shown) == 2
     for box in shown:
         assert "mw-figure-box" in box._dom_classes
         assert any(isinstance(child, _GraphAttacher) and not child.is_plotly_widget for child in box.children)
-        output = box.children[-1]
-        assert output.outputs[0]["data"]["text/plain"] == "'graph'"
+        assert _shown_output(box).outputs[0]["data"]["text/plain"] == "'graph'"
 
     # A Plotly figure goes into the box too, rather than showing itself beside it. Its data is what plotly's renderer
     # gives, which outside a notebook is nothing unless one is chosen.
     monkeypatch.setattr(plotly.io.renderers, "default", "plotly_mimetype")
     shown.clear()
-    _show_with_edit_button(None, Figure(), is_scripted=True)
+    _show_with_buttons(None, Figure(), graph, "file", is_scripted=True)
     assert len(shown) == 1
-    assert shown[0].children[-1].outputs[0]["data"]
+    assert _shown_output(shown[0]).outputs[0]["data"]
 
 
 def test_shown_png_is_base64(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -115,9 +126,101 @@ def test_shown_png_is_base64(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     shown: List[Any] = []
     monkeypatch.setattr(forms, "display_in_cell", shown.append)
-    _show_with_edit_button(("expected", "replacement"), PngImage(b"abc"))
+    monkeypatch.setattr(forms, "_is_in_notebook", lambda: True)
+    graph = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B").graph()
+    _show_with_buttons(("expected", "replacement"), PngImage(b"abc"), graph, "file")
     assert len(shown) == 1
-    assert shown[0].children[-1].outputs[0]["data"]["image/png"] == "YWJj"
+    assert _shown_output(shown[0]).outputs[0]["data"]["image/png"] == "YWJj"
+
+
+def test_shown_graph_outside_a_notebook(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Outside a notebook (e.g. a plain IPython shell), a shown graph is shown as is, without buttons.
+    """
+    shown: List[Any] = []
+    monkeypatch.setattr(forms, "display_in_cell", shown.append)
+    graph = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B").graph()
+    _show_with_buttons(("expected", "replacement"), "graph", graph, "file")
+    assert shown == ["graph"]
+
+
+def test_downloaded_files() -> None:
+    """
+    A graph is downloaded in each format as a file named by the format's suffix, holding what the graph's property of
+    the format gives (text as UTF-8).
+    """
+    graph = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B").graph()
+    name, data = _downloaded_file(graph, "A_vs_B.metacells", "png")
+    assert name == "A_vs_B.metacells.png" and data[:8] == b"\x89PNG\r\n\x1a\n"
+    name, data = _downloaded_file(graph, "A_vs_B.metacells", "svg")
+    assert name == "A_vs_B.metacells.svg" and data.startswith(b"<svg")
+    name, data = _downloaded_file(graph, "A_vs_B.metacells", "html")
+    assert name == "A_vs_B.metacells.html" and b'<script src="https://cdn.plot.ly' in data
+    name, data = _downloaded_file(graph, "A_vs_B.metacells", "standalone_html")
+    assert name == "A_vs_B.metacells.standalone.html" and b"plotly.js v4.1.1" in data
+    with pytest.raises(ValueError, match="unknown download format: jpeg"):
+        _downloaded_file(graph, "A_vs_B.metacells", "jpeg")
+
+
+def test_shown_graph_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A shown graph has a download button, after the "Edit" button if it has one. Clicking it opens the menu of the
+    formats. Picking one sends the file of the graph to the browser, while the busy overlay covers the graph.
+    """
+    shown: List[Any] = []
+    monkeypatch.setattr(forms, "display_in_cell", shown.append)
+    monkeypatch.setattr(forms, "_is_in_notebook", lambda: True)
+    sent: List[Any] = []
+    graph = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B").graph()
+    _show_with_buttons(None, "graph", graph, "A_vs_B.metacells")
+    _show_with_buttons(("expected", "replacement"), "graph", graph, "A_vs_B.metacells")
+    for box, is_editable in zip(shown, (False, True)):
+        buttons, menu = box.children[:2]
+        assert isinstance(buttons, _GraphButtons) and buttons.is_editable == is_editable
+        assert isinstance(menu, _DownloadMenu) and menu.is_at_corner and not menu.is_open
+        overlay = box.children[-1].children[1]
+        assert isinstance(overlay, _BusyOverlay) and not overlay.is_busy
+
+        # The overlay is bound by a default, as pylint requires of a function defined in a loop (``cell-var-from-loop``).
+        def send(content: Any, buffers: Any, overlay: _BusyOverlay = overlay) -> None:
+            sent.append((content, len(buffers[0]), overlay.is_busy))
+
+        monkeypatch.setattr(menu, "send", send)
+        buttons._handle_custom_msg({"request": "download"}, [])
+        assert menu.is_open
+        menu._handle_custom_msg({"format": "svg"}, [])
+        assert sent[-1][0] == {"file_name": "A_vs_B.metacells.svg"}
+        assert sent[-1][1] > 0 and sent[-1][2]
+        assert not overlay.is_busy
+
+
+def test_editor_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    The editor's "Download" button is between "Revert" and "Done", and is disabled while no graph is shown. Clicking it
+    opens the menu of the formats. Picking one sends the file of the shown graph, named by the form, to the browser.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B")
+    session = _EditSession(form.source, form)
+    toolbar = session._editor.children[0].children
+    assert list(toolbar[:5]) == [
+        session._cancel,
+        session._revert_button,
+        session._download_button,
+        session._download_menu,
+        session._done,
+    ]
+    assert session._download_button.disabled
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    session._update_buttons()
+    assert not session._download_button.disabled
+    session._on_download(session._download_button)
+    assert session._download_menu.is_open
+    sent: List[Any] = []
+    monkeypatch.setattr(session._download_menu, "send", lambda content, buffers: sent.append((content, buffers)))
+    session._download("png")
+    assert sent[0][0] == {"file_name": "A_vs_B.metacells.png"}
+    assert sent[0][1][0][:8] == b"\x89PNG\r\n\x1a\n"
 
 
 def test_spinner_follows_the_draws() -> None:

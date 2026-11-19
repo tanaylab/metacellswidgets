@@ -188,7 +188,7 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
     def fig(self) -> Figure:
         """
         The graph (see :py:meth:`graph`) as a Plotly figure. A notebook shows it as an interactive figure, with an "Edit"
-        button (see :py:meth:`edit`).
+        button (see :py:meth:`edit`) and a download button (see :py:meth:`file_name`).
 
         In a notebook, the figure holds no hover text for the cells of a heatmap: the browser builds it once the figure
         is shown, so much less is sent to it. Using the figure in any other way (e.g. its ``to_html``, ``write_html``,
@@ -198,52 +198,65 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         with _drawing_in_cell(self.tweaks):
             graph = self._shown_graph()
             if _is_in_notebook():
-                return _EditableFigure(_scripted_figure(graph), self._edit_texts(), lambda: graph.fig)
-            return _EditableFigure(graph.fig, self._edit_texts())
+                return _EditableFigure(
+                    _scripted_figure(graph), self._edit_texts(), graph, self.file_name(), lambda: graph.fig
+                )
+            return _EditableFigure(graph.fig, self._edit_texts(), graph, self.file_name())
 
     @property
     def html(self) -> HtmlText:
         """
         The graph (see :py:meth:`graph`) as an HTML page, which shows the interactive Plotly figure. The page loads
         plotly.js from the internet. It is the HTML text, which a notebook shows as the page, with an "Edit" button (see
-        :py:meth:`edit`).
+        :py:meth:`edit`) and a download button (see :py:meth:`file_name`).
         """
         with _drawing_in_cell(self.tweaks):
-            return _EditableHtmlText(self._shown_graph().html, self._edit_texts())
+            graph = self._shown_graph()
+            return _EditableHtmlText(graph.html, self._edit_texts(), graph, self.file_name())
 
     @property
     def standalone_html(self) -> HtmlText:
         """
         The graph (see :py:meth:`graph`) as a standalone HTML page, which shows the interactive Plotly figure. The page
         includes plotly.js (a few megabytes), so it works offline. It is the HTML text, which a notebook shows as the
-        page, with an "Edit" button (see :py:meth:`edit`).
+        page, with an "Edit" button (see :py:meth:`edit`) and a download button (see :py:meth:`file_name`).
         """
         with _drawing_in_cell(self.tweaks):
-            return _EditableHtmlText(self._shown_graph().standalone_html, self._edit_texts())
+            graph = self._shown_graph()
+            return _EditableHtmlText(graph.standalone_html, self._edit_texts(), graph, self.file_name())
 
     @property
     def svg(self) -> SvgImage:
         """
         The graph (see :py:meth:`graph`) as a static SVG image, which obeys the graph's size. It is the SVG text, which a
-        notebook shows as the image, with an "Edit" button (see :py:meth:`edit`).
+        notebook shows as the image, with an "Edit" button (see :py:meth:`edit`) and a download button (see
+        :py:meth:`file_name`).
         """
         with _drawing_in_cell(self.tweaks):
-            return _EditableSvgImage(self._shown_graph().svg, self._edit_texts())
+            graph = self._shown_graph()
+            return _EditableSvgImage(graph.svg, self._edit_texts(), graph, self.file_name())
 
     @property
     def png(self) -> PngImage:
         """
         The graph (see :py:meth:`graph`) as a static PNG image, which obeys the graph's size. It is the PNG bytes, which
-        a notebook shows as the image, with an "Edit" button (see :py:meth:`edit`).
+        a notebook shows as the image, with an "Edit" button (see :py:meth:`edit`) and a download button (see
+        :py:meth:`file_name`).
         """
         with _drawing_in_cell(self.tweaks):
-            return _EditablePngImage(self._shown_graph().png, self._edit_texts())
+            graph = self._shown_graph()
+            return _EditablePngImage(graph.png, self._edit_texts(), graph, self.file_name())
 
     def file_name(self) -> str:
         """
         The name of a file holding the graph, without the suffix of its format (e.g. ``.png``). It ends with the axis
         of the entries, if the graph has one (e.g. ``.metacells``). By default it is the name of the method which offers
         the graph (e.g. ``gene_gene``). A graph may override this to name its file by its arguments.
+
+        In a notebook, a shown graph and the editor have a download button. It opens a menu of the formats: a PNG image,
+        an SVG image, a small HTML page (which loads plotly.js from the internet), and a standalone HTML page. Picking one
+        downloads the graph in that format to the browser's machine, as a file of this name with the format's suffix
+        (``.png``, ``.svg``, ``.html`` or ``.standalone.html``).
         """
         return _safe_file_name(_method_name(self.source, type(self)) + self._axis_file_name_part())
 
@@ -499,9 +512,10 @@ _WIDTH_TIMEOUT_SECONDS = 10.0
 # The icon of an editor's "Cancel" button.
 _CANCEL_ICON = "times"
 
-# The muted colors of the icons of an editor's "Cancel", "Revert" and "Done" buttons.
+# The muted colors of the icons of an editor's "Cancel", "Revert", "Download" and "Done" buttons.
 _CANCEL_COLOR = "#b05050"
 _REVERT_COLOR = "#3b5d93"
+_DOWNLOAD_COLOR = "#6a5a8a"
 _DONE_COLOR = "#4a8a4a"
 
 
@@ -579,7 +593,7 @@ class _PendingSpinner:
 
 
 # The spinner of the graph the running cell is drawing, which the graph replaces when it is shown (see
-# ``_show_with_edit_button``), or which is emptied when the cell ends without showing it.
+# ``_show_with_buttons``), or which is emptied when the cell ends without showing it.
 _PENDING_SPINNER: _PendingSpinner | None = None
 _IS_SPINNER_CLEANUP_REGISTERED = False
 
@@ -604,7 +618,7 @@ def _take_pending_spinner() -> _PendingSpinner | None:
 def _drawing_in_cell(tweaks: Sequence[Tweak] | None) -> Iterator[None]:
     # In a notebook, show the busy spinner in the cell's output while a graph with the ``tweaks`` is drawn, at the size
     # its figure is expected to get. It stays until the graph is shown in its place and the browser displays it (see
-    # ``_show_with_edit_button``). If the cell ends without showing the graph, it is emptied. Elsewhere (e.g. a script),
+    # ``_show_with_buttons``). If the cell ends without showing the graph, it is emptied. Elsewhere (e.g. a script),
     # nothing is shown.
     global _PENDING_SPINNER, _IS_SPINNER_CLEANUP_REGISTERED  # pylint: disable=global-statement
     if not _is_in_notebook():
@@ -763,14 +777,65 @@ class _DragBar(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstr
     dragged = traitlets.Int(0).tag(sync=True)
 
 
-class _EditButton(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
-    # The "Edit" button of a shown graph, on top of its top left corner. Clicking it replaces the code of its cell, if
-    # the cell still has the ``expected`` code, by the ``replacement`` code, which edits the graph, and runs the cell.
+class _GraphButtons(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
+    # The buttons of a shown graph, on top of its top left corner: "Edit" if ``is_editable``, then download. Clicking
+    # "Edit" replaces the code of its cell, if the cell still has the ``expected`` code, by the ``replacement`` code,
+    # which edits the graph, and runs the cell. Clicking download calls ``on_download``.
 
-    _esm = Path(__file__).parent / "edit_button.js"
+    _esm = Path(__file__).parent / "graph_buttons.js"
 
+    is_editable = traitlets.Bool(False).tag(sync=True)
     expected = traitlets.Unicode("").tag(sync=True)
     replacement = traitlets.Unicode("").tag(sync=True)
+
+    def __init__(self, on_download: Callable[[], None], **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.on_msg(lambda _widget, _content, _buffers: on_download())
+
+
+# The formats a graph may be downloaded in: the label of each in the download menu, the property of a ``Graph`` which
+# renders it, and the suffix of its file's name.
+_DOWNLOAD_FORMATS: Tuple[Tuple[str, str, str], ...] = (
+    ("PNG", "png", ".png"),
+    ("SVG", "svg", ".svg"),
+    ("HTML (small)", "html", ".html"),
+    ("HTML (standalone)", "standalone_html", ".standalone.html"),
+)
+
+
+def _downloaded_file(graph: Graph, file_name: str, download_format: str) -> Tuple[str, bytes]:
+    # The name and the bytes of the file of the ``graph`` in the ``download_format`` (the property which renders it, see
+    # ``_DOWNLOAD_FORMATS``). The ``file_name`` is the name without the suffix of the format.
+    suffixes = {name: suffix for _label, name, suffix in _DOWNLOAD_FORMATS}
+    if download_format not in suffixes:
+        raise ValueError(f"unknown download format: {download_format}")
+    data = getattr(graph, download_format)
+    return file_name + suffixes[download_format], data if isinstance(data, bytes) else data.encode("utf-8")
+
+
+class _DownloadMenu(anywidget.AnyWidget):  # pylint: disable=too-many-ancestors,abstract-method
+    # The menu of the formats to download a graph in, floating over the figure while ``is_open``, which the kernel sets
+    # when a download button is clicked. Picking a format calls ``on_pick`` with it (see ``_DOWNLOAD_FORMATS``); then
+    # ``send_file`` sends the file, which the browser downloads. If ``is_at_corner``, the menu floats under the buttons at
+    # the top left corner of a shown graph; otherwise it floats under its place in a row (the editor's toolbar).
+
+    _esm = Path(__file__).parent / "download_menu.js"
+
+    is_open = traitlets.Bool(False).tag(sync=True)
+    is_at_corner = traitlets.Bool(False).tag(sync=True)
+    entries = traitlets.List([[label, name] for label, name, _suffix in _DOWNLOAD_FORMATS]).tag(sync=True)
+
+    def __init__(self, on_pick: Callable[[str], None], **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.on_msg(lambda _widget, content, _buffers: on_pick(content["format"]))
+
+    def open_menu(self) -> None:  # pylint: disable=missing-function-docstring
+        # Show the menu.
+        self.is_open = True
+
+    def send_file(self, file_name: str, data: bytes) -> None:  # pylint: disable=missing-function-docstring
+        # Send the file's name and its ``data`` to the browser, which downloads it.
+        self.send({"file_name": file_name}, buffers=[data])
 
 
 @dataclass(frozen=True)
@@ -788,17 +853,21 @@ class _EditedCell:
 _EDITED_CELL: _EditedCell | None = None
 
 
-def _show_with_edit_button(edit_texts: Tuple[str, str] | None, shown: Any, *, is_scripted: bool = False) -> None:
-    # Show the ``shown`` graph, with an "Edit" button on top of it if there are ``edit_texts`` (the code the cell is
-    # expected to have, and the code which edits the graph). If ``is_scripted``, the graph is a scripted Plotly figure,
-    # which a graph attacher completes once it is drawn, as the editor does. The graph's data is
-    # put into the state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure
-    # may then disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its
-    # ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box.
-    # If the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the
-    # graph until the browser displays it.
+def _show_with_buttons(
+    edit_texts: Tuple[str, str] | None, shown: Any, graph: Graph, file_name: str, *, is_scripted: bool = False
+) -> None:
+    # In a notebook, show the ``shown`` form of the ``graph``, with buttons on top of it: "Edit" if there are
+    # ``edit_texts`` (the code the cell is expected to have, and the code which edits the graph), then download, which
+    # downloads the ``graph`` in a format picked from a menu, as a file named ``file_name`` (with the format's suffix).
+    # The busy overlay covers the graph while the file is rendered. If ``is_scripted``, the graph is a scripted Plotly
+    # figure, which a graph attacher completes once it is drawn, as the editor does. The graph's data is put into the
+    # state of an ``Output`` beside them: displayed into it instead, only the browser holds it, and a figure may then
+    # disappear right after it is shown (as a genes heatmap did). A Plotly figure's data comes from its
+    # ``_repr_mimebundle_``, since formatting it would call its ``_ipython_display_``, which shows it outside the box. If
+    # the cell shows the busy spinner while the graph was drawn, the graph replaces it, with the spinner on top of the
+    # graph until the browser displays it. Elsewhere (e.g. a plain IPython shell), the ``shown`` graph is shown as is.
     spinner = _take_pending_spinner()
-    if spinner is None and edit_texts is None and not is_scripted:
+    if not _is_in_notebook():
         display_in_cell(shown)
         return
     if hasattr(shown, "_repr_mimebundle_"):
@@ -810,29 +879,38 @@ def _show_with_edit_button(edit_texts: Tuple[str, str] | None, shown: Any, *, is
         mime_type: base64.b64encode(value).decode("ascii") if isinstance(value, bytes) else value
         for mime_type, value in data.items()
     }
-    output = Output()
+    output = Output(layout=Layout(grid_area="stack"))
     output.outputs = ({"output_type": "display_data", "data": data, "metadata": {}},)
-    children: List[Widget] = []
-    if edit_texts is not None:
-        expected, replacement = edit_texts
-        children.append(_EditButton(expected=expected, replacement=replacement))
+    overlay = _BusyOverlay(
+        is_busy=spinner is not None, is_until_displayed=spinner is not None, layout=Layout(grid_area="stack")
+    )
+    stack = Box(
+        [output, overlay],
+        layout=Layout(
+            display="grid",
+            grid_template_areas='"stack"',
+            grid_template_columns="100%",
+            min_height=None if spinner is None else f"{spinner.height}px",
+        ),
+    )
+
+    def download(download_format: str) -> None:
+        overlay.is_busy = True
+        try:
+            menu.send_file(*_downloaded_file(graph, file_name, download_format))
+        finally:
+            overlay.is_busy = False
+
+    # A widget callback, which may run on a subshell thread. Rendering the file runs Julia, on the main thread.
+    menu = _DownloadMenu(lambda download_format: _on_main_thread(lambda: download(download_format)), is_at_corner=True)
+    expected, replacement = ("", "") if edit_texts is None else edit_texts
+    buttons = _GraphButtons(
+        menu.open_menu, is_editable=edit_texts is not None, expected=expected, replacement=replacement
+    )
+    children: List[Widget] = [buttons, menu]
     if is_scripted:
         children.append(_GraphAttacher())
-    if spinner is None:
-        children.append(output)
-    else:
-        output.layout.grid_area = "stack"
-        overlay = _BusyOverlay(is_busy=True, is_until_displayed=True, layout=Layout(grid_area="stack"))
-        stack = Box(
-            [output, overlay],
-            layout=Layout(
-                display="grid",
-                grid_template_areas='"stack"',
-                grid_template_columns="100%",
-                min_height=f"{spinner.height}px",
-            ),
-        )
-        children.append(stack)
+    children.append(stack)
     box = VBox(children)
     if is_scripted:
         box.add_class("mw-figure-box")
@@ -843,20 +921,25 @@ def _show_with_edit_button(edit_texts: Tuple[str, str] | None, shown: Any, *, is
 
 
 class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
-    # A Plotly figure of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).
+    # A Plotly figure of a form's ``graph``, which a notebook shows with an "Edit" button (see
+    # ``GraphForm._edit_texts``) and a download button (of a file named ``file_name``, see ``_show_with_buttons``).
     # Given a ``full_figure``, it holds the graph's scripted figure, which the box it is shown in completes once it is
     # drawn. Any other use of it (e.g. ``to_html``, ``write_html``, ``to_json`` or ``show``) goes through ``to_dict``,
     # which gives the full figure instead, made only then. ``Figure(figure)`` and ``FigureWidget(figure)`` copy the
     # scripted figure as is.
 
-    def __init__(
+    def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
         figure: Figure,
         edit_texts: Tuple[str, str] | None,
+        graph: Graph,
+        file_name: str,
         full_figure: Callable[[], Figure] | None = None,
     ) -> None:
         super().__init__(figure)
         self._edit_texts = edit_texts
+        self._graph = graph
+        self._file_name = file_name
         self._full_figure = full_figure
 
     def to_dict(self) -> Dict:
@@ -866,7 +949,7 @@ class _EditableFigure(Figure):  # pylint: disable=too-many-ancestors
 
     def _ipython_display_(self) -> None:
         # A plain copy, since showing this figure itself would call this again.
-        _show_with_edit_button(self._edit_texts, Figure(self), is_scripted=True)
+        _show_with_buttons(self._edit_texts, Figure(self), self._graph, self._file_name, is_scripted=True)
 
 
 def _scripted_figure(graph: Graph) -> Figure:
@@ -877,45 +960,66 @@ def _scripted_figure(graph: Graph) -> Figure:
 
 
 class _EditableSvgImage(SvgImage):
-    # An SVG image of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).
+    # An SVG image of a form's ``graph``, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``)
+    # and a download button (of a file named ``file_name``, see ``_show_with_buttons``).
 
     _edit_texts: Tuple[str, str] | None
+    _graph: Graph
+    _file_name: str
 
-    def __new__(cls, text: str, edit_texts: Tuple[str, str] | None) -> "_EditableSvgImage":
+    def __new__(
+        cls, text: str, edit_texts: Tuple[str, str] | None, graph: Graph, file_name: str
+    ) -> "_EditableSvgImage":
         image = super().__new__(cls, text)
         image._edit_texts = edit_texts
+        image._graph = graph
+        image._file_name = file_name
         return image
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, SvgImage(self))
+        _show_with_buttons(self._edit_texts, SvgImage(self), self._graph, self._file_name)
 
 
 class _EditablePngImage(PngImage):
-    # A PNG image of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).
+    # A PNG image of a form's ``graph``, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``)
+    # and a download button (of a file named ``file_name``, see ``_show_with_buttons``).
 
     _edit_texts: Tuple[str, str] | None
+    _graph: Graph
+    _file_name: str
 
-    def __new__(cls, data: bytes, edit_texts: Tuple[str, str] | None) -> "_EditablePngImage":
+    def __new__(
+        cls, data: bytes, edit_texts: Tuple[str, str] | None, graph: Graph, file_name: str
+    ) -> "_EditablePngImage":
         image = super().__new__(cls, data)
         image._edit_texts = edit_texts
+        image._graph = graph
+        image._file_name = file_name
         return image
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, PngImage(self))
+        _show_with_buttons(self._edit_texts, PngImage(self), self._graph, self._file_name)
 
 
 class _EditableHtmlText(HtmlText):
-    # The HTML page of a form's graph, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``).
+    # The HTML page of a form's ``graph``, which a notebook shows with an "Edit" button (see ``GraphForm._edit_texts``)
+    # and a download button (of a file named ``file_name``, see ``_show_with_buttons``).
 
     _edit_texts: Tuple[str, str] | None
+    _graph: Graph
+    _file_name: str
 
-    def __new__(cls, text: str, edit_texts: Tuple[str, str] | None) -> "_EditableHtmlText":
+    def __new__(
+        cls, text: str, edit_texts: Tuple[str, str] | None, graph: Graph, file_name: str
+    ) -> "_EditableHtmlText":
         page = super().__new__(cls, text)
         page._edit_texts = edit_texts
+        page._graph = graph
+        page._file_name = file_name
         return page
 
     def _ipython_display_(self) -> None:
-        _show_with_edit_button(self._edit_texts, HtmlText(self))
+        _show_with_buttons(self._edit_texts, HtmlText(self), self._graph, self._file_name)
 
 
 @dataclass(frozen=True)
@@ -1251,8 +1355,8 @@ _KEPT_EDIT_STATES: Dict[str, _KeptEditState] = {}
 
 class _EditSession:  # pylint: disable=too-many-instance-attributes
     # The editor of a form (or, with no form, of a graph to choose), shown until "Done" is clicked, or "Cancel", which
-    # discards the editing. Its top row has the small "Cancel", "Revert" and "Done" buttons. With a ``tree``, the menu
-    # of its graphs follows them. The figure is hidden while there is no graph to show. Choosing a graph in the menu
+    # discards the editing. Its top row has the small "Cancel", "Revert", "Download" and "Done" buttons. With a ``tree``,
+    # the menu of its graphs follows them. "Download" downloads the shown graph, in a format picked from a menu. The figure is hidden while there is no graph to show. Choosing a graph in the menu
     # replaces the edited form with one of the chosen graph (see ``_switched_form``). The session pools the values of
     # the arguments of the forms it leaves, so values set in one graph reach any later graph which has them, and going
     # back to a graph restores them. "Revert" goes back to the graph and the arguments the session started with (or to
@@ -1284,6 +1388,10 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._revert_button = Button(icon="undo", tooltip="Revert", layout=_SMALL_BUTTON_LAYOUT)
         self._revert_button.style.text_color = _REVERT_COLOR
         self._revert_button.on_click(self._on_revert)
+        self._download_button = Button(icon="download", tooltip="Download", layout=_SMALL_BUTTON_LAYOUT)
+        self._download_button.style.text_color = _DOWNLOAD_COLOR
+        self._download_menu = _DownloadMenu(self._on_download_pick)
+        self._download_button.on_click(self._on_download)
         self._cancel = Button(icon=_CANCEL_ICON, tooltip="Cancel", layout=_SMALL_BUTTON_LAYOUT)
         self._cancel.style.text_color = _CANCEL_COLOR
         self._busy = 0
@@ -1338,14 +1446,23 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         # Whether a figure is shown (rather than hidden, or only the busy overlay before there is a figure to show).
         self._is_figure_shown = False
         self._show_busy(form is not None)
-        toolbar: List[Widget] = [self._cancel, self._revert_button, self._done]
+        toolbar: List[Widget] = [
+            self._cancel,
+            self._revert_button,
+            self._download_button,
+            self._download_menu,
+            self._done,
+        ]
         self._menu: GraphMenu | None = None
         visible = None if tree is None else tree.visible(source)
         if tree is not None and visible is not None and (form is None or _path_to(visible, type(form))):
             self._menu = GraphMenu(source, tree, None if form is None else type(form))
             self._menu.observe(self._on_menu_change, names="value")
             toolbar.append(self._menu)
-        self._editor = VBox([HBox(toolbar), self._body, self._figure_box, self._errors])
+        # The download menu floats below the toolbar, which would clip it (as every box does by default).
+        self._editor = VBox(
+            [HBox(toolbar, layout=Layout(overflow="visible")), self._body, self._figure_box, self._errors]
+        )
         self._watch_selection()
         self._update_buttons()
 
@@ -1575,9 +1692,10 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         )
 
     def _update_buttons(self) -> None:
-        # "Done" needs a complete form, and "Revert" a change.
+        # "Done" needs a complete form, "Revert" a change, and "Download" a shown graph.
         self._done.disabled = not self._is_complete()
         self._revert_button.disabled = self._is_original()
+        self._download_button.disabled = not self._is_figure_shown
 
     def _on_menu_change(self, change: Dict) -> None:
         if not self._is_reverting:
@@ -1585,6 +1703,26 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
 
     def _on_revert(self, _button: Button) -> None:
         _on_main_thread(self._revert)
+
+    def _on_download(self, _button: Button) -> None:
+        self._download_menu.open_menu()
+
+    def _on_download_pick(self, download_format: str) -> None:
+        # A widget callback (on the subshell thread). Rendering the file runs Julia, on the main thread.
+        _on_main_thread(lambda: self._download(download_format))
+
+    def _download(self, download_format: str) -> None:
+        # Download the shown graph in the ``download_format``, named by the edited form (see ``GraphForm.file_name``).
+        form = self._form
+        graph = None if form is None else form._kept_graph  # pylint: disable=protected-access
+        if form is None or graph is None or not self._is_figure_shown:
+            return
+        try:
+            with self._showing_spinner():
+                self._download_menu.send_file(*_downloaded_file(graph, form.file_name(), download_format))
+        except Exception:  # pylint: disable=broad-except
+            with self._errors:
+                traceback.print_exc()
 
     def _revert(self) -> None:
         # Edit a form of the graph and the arguments the session started with (or no form), with an empty pool.

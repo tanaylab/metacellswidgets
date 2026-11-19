@@ -56,7 +56,7 @@ function render({ model, el }) {
   show();
   model.on("change:is_busy", show);
   if (model.get("is_until_displayed")) {
-    hide_when_displayed(el, layer);
+    hide_when_displayed(model, el);
   }
   return () => model.off("change:is_busy", show);
 }
@@ -64,13 +64,14 @@ function render({ model, el }) {
 // The time (in milliseconds) the content must stay unchanged to count as displayed.
 const SETTLED_MILLISECONDS = 500;
 
-function hide_when_displayed(el, layer) {
-  // Hide the ``layer`` once the content beside the overlay in its box (the overlay's parent) is displayed: it has
+function hide_when_displayed(model, el) {
+  // Stop being busy once the content beside the overlay in its box (the overlay's parent) is displayed: it has
   // something of a non-zero size, and neither it nor its size changed for a while. The same test serves every kind of
-  // content (an interactive figure, an image, a page).
+  // content (an interactive figure, an image, a page). The kernel learns of it, so it can show the overlay again later
+  // (e.g. while it renders a file to download).
   const box = el.parentElement;
   if (!box) {
-    requestAnimationFrame(() => hide_when_displayed(el, layer));
+    requestAnimationFrame(() => hide_when_displayed(model, el));
     return;
   }
   let timer = null;
@@ -84,7 +85,8 @@ function hide_when_displayed(el, layer) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (is_shown()) {
-        layer.style.visibility = "hidden";
+        model.set("is_busy", false);
+        model.save_changes();
         box.style.minHeight = "";
         mutations.disconnect();
         resizes.disconnect();

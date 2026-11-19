@@ -351,9 +351,14 @@ def test_edit_rewrites_the_cell(kernel: Tuple[Any, Any]) -> None:
     assert edit_button["replacement"] == rewritten.replace(").fig", ").edit().fig")
 
 
+def _is_graph_buttons(state: Dict[str, Any]) -> bool:
+    # Whether the widget state is of the buttons of a shown graph.
+    return "is_editable" in state and "expected" in state and "replacement" in state
+
+
 def _is_edit_button(state: Dict[str, Any]) -> bool:
-    # Whether the widget state is of the "Edit" button of a shown graph.
-    return "expected" in state and "replacement" in state
+    # Whether the widget state is of the buttons of a shown graph which include the "Edit" button.
+    return _is_graph_buttons(state) and state["is_editable"]
 
 
 def _is_graph_attacher(state: Dict[str, Any]) -> bool:
@@ -550,8 +555,8 @@ def test_menu_rewrites_the_cell(kernel: Tuple[Any, Any]) -> None:
 
 def test_graph_of_another_cell_has_no_edit_button(kernel: Tuple[Any, Any]) -> None:
     """
-    A graph of a form created in another cell has no "Edit" button, since editing can't rewrite that cell. It still has a
-    same scale fitter.
+    A graph of a form created in another cell has no "Edit" button, since editing can't rewrite that cell. It still has
+    the download button, and a graph attacher.
     """
     _, client = kernel
     _execute(client, _DAF_SETUP)
@@ -567,7 +572,41 @@ def test_graph_of_another_cell_has_no_edit_button(kernel: Tuple[Any, Any]) -> No
             if message["parent_header"].get("msg_id") == message_id:
                 break
     assert not [state for state in opened if _is_edit_button(state)]
+    assert [state for state in opened if _is_graph_buttons(state)]
     assert [state for state in opened if _is_graph_attacher(state)]
+
+
+def _is_download_menu(state: Dict[str, Any]) -> bool:
+    # Whether the widget state is of the menu of the formats to download a graph in.
+    return "is_open" in state and "entries" in state
+
+
+def test_shown_graph_downloads(kernel: Tuple[Any, Any]) -> None:
+    """
+    Picking a format in the download menu of a shown graph sends the graph's file back to the browser: its name, and
+    its bytes as a buffer.
+    """
+    _, client = kernel
+    _execute(client, _DAF_SETUP)
+
+    client.execute("mw.DafWidgets(daf).gene_gene(x_gene='A', y_gene='B').fig")
+    menu = _opened_widgets(client, _is_download_menu, 1)[0]
+    pick = {"comm_id": menu["comm_id"], "data": {"method": "custom", "content": {"format": "png"}}}
+    client.shell_channel.send(client.session.msg("comm_msg", pick))
+    deadline = time.time() + 300
+    while True:
+        message = client.get_iopub_msg(timeout=max(deadline - time.time(), 0.1))
+        if message["msg_type"] == "error":
+            raise AssertionError("\n".join(message["content"]["traceback"]))
+        content = message["content"]
+        if (
+            message["msg_type"] == "comm_msg"
+            and content["comm_id"] == menu["comm_id"]
+            and content["data"].get("method") == "custom"
+        ):
+            break
+    assert content["data"]["content"] == {"file_name": "A_vs_B.metacells.png"}
+    assert bytes(message["buffers"][0])[:8] == b"\x89PNG\r\n\x1a\n"
 
 
 def _is_cancel_button(state: Dict[str, Any]) -> bool:

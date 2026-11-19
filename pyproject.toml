@@ -67,15 +67,16 @@ exclude = ["htmlcov"]
 # along with it. The same holds for `julia/MetacellsWidgetsPy`, the Julia package which caches the code our calls
 # compile. `width_watcher.js`, `graph_attacher.js`, `drag_bar.js` and `busy_overlay.js` are the browser code of the
 # editor's width watcher, graph attacher, drag bars and busy overlay, `plotly_loader.js`, `editor_figure.js` and
-# `plotly_widget_shared.js` of its plotly loader and figure widget, and `edit_button.js` of the "Edit" button of a shown
-# graph.
+# `plotly_widget_shared.js` of its plotly loader and figure widget, `graph_buttons.js` of the "Edit" and download buttons
+# of a shown graph, and `download_menu.js` of the menu of the formats to download.
 [tool.setuptools.package-data]
 metacellswidgets = [
     "busy_overlay.js",
+    "download_menu.js",
     "drag_bar.js",
-    "edit_button.js",
     "editor_figure.js",
     "graph_attacher.js",
+    "graph_buttons.js",
     "juliapkg.json",
     "plotly_loader.js",
     "plotly_widget_shared.js",

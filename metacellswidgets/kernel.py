@@ -243,9 +243,29 @@ _SERVING_JOBS: _MainThreadJobs | None = None
 
 def _on_main_thread(function: Callable[[], T]) -> T:
     # Run the function on the main thread and return its result. A widget callback which may call Julia (e.g. through a
-    # data source) runs its work through this, since widget callbacks run on the subshell thread while an editor serves
-    # its jobs. When no editor is serving (e.g. in tests), run it directly.
-    jobs = _SERVING_JOBS
-    if jobs is None:
+    # data source) runs its work through this, since widget callbacks may run on a subshell thread: an editor routes its
+    # widgets to one, and ``ipykernel`` routes a widget's messages to the subshell its last message came from. While an
+    # editor serves its jobs, the editor runs the function. Otherwise, the main thread's event loop runs it once the main
+    # thread is idle (e.g. after the running cell), while this waits. On the main thread (e.g. in tests), or outside a
+    # kernel, it runs directly.
+    shell = get_ipython()
+    if threading.current_thread() is threading.main_thread() or shell is None or not hasattr(shell, "kernel"):
         return function()
-    return jobs.run(function)
+    jobs = _SERVING_JOBS
+    if jobs is not None:
+        return jobs.run(function)
+    outcome: Dict[str, Any] = {}
+    is_done = threading.Event()
+
+    def run() -> None:
+        try:
+            outcome["result"] = function()
+        except BaseException as error:  # pylint: disable=broad-except
+            outcome["error"] = error
+        is_done.set()
+
+    shell.kernel.io_loop.add_callback(run)
+    is_done.wait()
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["result"]
