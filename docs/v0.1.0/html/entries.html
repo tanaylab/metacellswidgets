@@ -194,6 +194,15 @@
 </a>
 </li>
 
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.EntryFilter.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">EntryFilter.file_name_part()
+</span>
+</code>
+</a>
+</li>
+
 </ul>
 
 </li>
@@ -215,6 +224,15 @@
 </code>
 </a>
 <ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.GeneList.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">GeneList.file_name_part()
+</span>
+</code>
+</a>
+</li>
 
 <li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.entries.GeneList.editor">
@@ -283,6 +301,15 @@
 </a>
 </li>
 
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.GeneSelection.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">GeneSelection.file_name_part()
+</span>
+</code>
+</a>
+</li>
+
 </ul>
 
 </li>
@@ -304,6 +331,15 @@
 </code>
 </a>
 <ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.InEnvironment.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">InEnvironment.file_name_part()
+</span>
+</code>
+</a>
+</li>
 
 <li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.entries.InEnvironment.editor">
@@ -355,6 +391,15 @@
 <ul>
 
 <li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.InNeighborhood.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">InNeighborhood.file_name_part()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.entries.InNeighborhood.editor">
 <code class="docutils literal notranslate">
 <span class="pre">InNeighborhood.editor()
@@ -393,6 +438,15 @@
 </code>
 </a>
 <ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.OfTypes.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">OfTypes.file_name_part()
+</span>
+</code>
+</a>
+</li>
 
 <li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.entries.OfTypes.editor">
@@ -464,6 +518,15 @@
 </code>
 </a>
 <ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.entries.TopMarkers.file_name_part">
+<code class="docutils literal notranslate">
+<span class="pre">TopMarkers.file_name_part()
+</span>
+</code>
+</a>
+</li>
 
 <li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.entries.TopMarkers.editor">
@@ -1234,6 +1297,63 @@ there, and nothing otherwise.
 </dl>
 
 
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.entries.EntryFilter.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#EntryFilter.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.EntryFilter.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the filter (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case.
+A filter may override this to include its arguments (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">in_neighborhood_B12
+</span>
+</code>).
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
 </dd>
 </dl>
 
@@ -1458,6 +1578,63 @@ neighborhood on the block axis).
 </dd>
 
 </dl>
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.entries.GeneList.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#GeneList.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.GeneList.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the selection (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case
+(e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">skeleton_genes
+</span>
+</code>). A selection may override this to include its arguments.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
 
 <dl class="py method">
 
@@ -2148,6 +2325,63 @@ implements this for the selections it supports; for any other, this is an error.
 </dl>
 
 
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.entries.GeneSelection.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#GeneSelection.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.GeneSelection.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the selection (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case
+(e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">skeleton_genes
+</span>
+</code>). A selection may override this to include its arguments.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
 </dd>
 </dl>
 
@@ -2369,6 +2603,63 @@ the source has. While the
 </dd>
 
 </dl>
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.entries.InEnvironment.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#InEnvironment.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.InEnvironment.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the filter (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case.
+A filter may override this to include its arguments (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">in_neighborhood_B12
+</span>
+</code>).
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
 
 <dl class="py method">
 
@@ -2922,6 +3213,63 @@ it supports; for any other, this is an error.
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.entries.InNeighborhood.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#InNeighborhood.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.InNeighborhood.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the filter (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case.
+A filter may override this to include its arguments (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">in_neighborhood_B12
+</span>
+</code>).
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.entries.InNeighborhood.editor">
 
 <span class="property">
@@ -3373,6 +3721,63 @@ it supports; for any other, this is an error.
 </dd>
 
 </dl>
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.entries.OfTypes.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#OfTypes.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.OfTypes.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the filter (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case.
+A filter may override this to include its arguments (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">in_neighborhood_B12
+</span>
+</code>).
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
 
 <dl class="py method">
 
@@ -4121,6 +4526,63 @@ implements this for the selections it supports; for any other, this is an error.
 </dd>
 
 </dl>
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.entries.TopMarkers.file_name_part">
+
+<span class="sig-name descname">
+<span class="pre">file_name_part
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/entries.html#TopMarkers.file_name_part">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.entries.TopMarkers.file_name_part" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The part of the file name of a graph which names the selection (see
+
+<a class="reference internal" href="forms.html#metacellswidgets.forms.GraphForm.file_name" title="metacellswidgets.forms.GraphForm.file_name">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">file_name()
+</span>
+</code>
+</a>). By default it is the name of the class in snake case
+(e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">skeleton_genes
+</span>
+</code>). A selection may override this to include its arguments.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>str
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
 
 <dl class="py method">
 

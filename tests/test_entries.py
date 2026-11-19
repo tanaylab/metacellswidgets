@@ -147,3 +147,17 @@ def test_anndata_entries(tmp_path: Path) -> None:
     assert list(mw.TopMarkers(count=1).genes(source)) == [2]
     assert not mw.InNeighborhood.exists(source, "metacell")
     assert not mw.SkeletonGenes.exists(source)
+
+
+def test_default_file_name_parts() -> None:
+    """
+    By default, a selection or a filter names its part of a file name by its class name, in snake case.
+    """
+
+    class NearBlocks(mw.EntryFilter):  # pylint: disable=too-few-public-methods
+        """
+        A filter without its own file name part.
+        """
+
+    assert mw.SkeletonGenes().file_name_part() == "skeleton_genes"
+    assert NearBlocks().file_name_part() == "near_blocks"

@@ -30,6 +30,7 @@ from ipywidgets import Widget  # type: ignore
 
 from .common import Arguments
 from .common import _give_own_dispatchers
+from .common import _snake_case
 from .editors import ArgumentsEditor
 from .editors import AxisPicker
 from .editors import ClassPicker
@@ -115,6 +116,14 @@ class GeneSelection(Arguments):
         """
         raise TypeError(f"{type(self).__name__}.genes is not implemented for: {type(source).__name__}")
 
+    def file_name_part(self) -> str:
+        """
+        The part of the file name of a graph which names the selection (see
+        :py:meth:`~metacellswidgets.forms.GraphForm.file_name`). By default it is the name of the class in snake case
+        (e.g. ``skeleton_genes``). A selection may override this to include its arguments.
+        """
+        return _snake_case(type(self).__name__)
+
 
 class EntryFilter(Arguments):
     """
@@ -159,6 +168,14 @@ class EntryFilter(Arguments):
         """
         return self if type(self).exists(source, axis) else None
 
+    def file_name_part(self) -> str:
+        """
+        The part of the file name of a graph which names the filter (see
+        :py:meth:`~metacellswidgets.forms.GraphForm.file_name`). By default it is the name of the class in snake case.
+        A filter may override this to include its arguments (e.g. ``in_neighborhood_B12``).
+        """
+        return _snake_case(type(self).__name__)
+
 
 class TopMarkers(GeneSelection):
     """
@@ -167,6 +184,9 @@ class TopMarkers(GeneSelection):
 
     def __init__(self, count: int = mg.TOP_MARKERS_COUNT_FOR_GRAPHS) -> None:
         self.count = count
+
+    def file_name_part(self) -> str:
+        return f"top_{self.count}_markers"
 
     @classmethod
     def editor(cls, source: SourceWidgets, current: GeneSelection | None) -> Widget:
@@ -213,6 +233,9 @@ class GeneList(GeneSelection):
 
     def __init__(self, names: Sequence[str]) -> None:
         self.names = list(names)
+
+    def file_name_part(self) -> str:
+        return "listed_genes"
 
     @classmethod
     def editor(cls, source: SourceWidgets, current: GeneSelection | None) -> Widget:
@@ -262,6 +285,12 @@ class OfTypes(EntryFilter):
     def __init__(self, types: Sequence[str]) -> None:
         self.types = list(types)
 
+    def file_name_part(self) -> str:
+        # Up to two types are named; more are counted.
+        if len(self.types) <= 2:
+            return "of_" + "_".join(self.types)
+        return f"of_{len(self.types)}_types"
+
     @classmethod
     def editor(cls, source: SourceWidgets, current: EntryFilter | None) -> Widget:
         assert current is None or isinstance(current, OfTypes)
@@ -282,6 +311,9 @@ class InNeighborhood(EntryFilter):
     def __init__(self, block: str) -> None:
         self.block = block
 
+    def file_name_part(self) -> str:
+        return f"in_neighborhood_{self.block}"
+
     @classmethod
     def editor(cls, source: SourceWidgets, current: EntryFilter | None) -> Widget:
         assert current is None or isinstance(current, InNeighborhood)
@@ -299,6 +331,9 @@ class InEnvironment(EntryFilter):
 
     def __init__(self, block: str) -> None:
         self.block = block
+
+    def file_name_part(self) -> str:
+        return f"in_environment_{self.block}"
 
     @classmethod
     def editor(cls, source: SourceWidgets, current: EntryFilter | None) -> Widget:

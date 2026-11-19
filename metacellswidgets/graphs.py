@@ -29,6 +29,7 @@ from somegraphspy import HeatmapGraph
 from somegraphspy import LogBase
 from somegraphspy import PointsGraph
 
+from .common import _safe_file_name
 from .editors import _PERCENT
 from .editors import AxisPicker
 from .editors import ChoicePicker
@@ -198,6 +199,13 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
         """
         return _shown_axis(self.axis, mg.gene_gene_graph)
 
+    def file_name(self) -> str:
+        """
+        The name of a file holding the graph: the genes and the axis (e.g. ``Foxa2_vs_Eomes.metacells``), without the
+        suffix of its format.
+        """
+        return _safe_file_name(f"{self.x_gene}_vs_{self.y_gene}" + self._axis_file_name_part())
+
     def editor(self) -> Widget:
         # Every kind of data source offering this graph has genes to pick from.
         genes = cast(GeneChoices, self.source)
@@ -354,6 +362,17 @@ class GenesHeatmap(GraphForm):  # pylint: disable=too-many-instance-attributes
         The ``axis``, or the default axis if it is left out.
         """
         return _shown_axis(self.axis, mg.genes_heatmap_graph)
+
+    def file_name(self) -> str:
+        """
+        The name of a file holding the graph: the selection of the genes, the filters of the entries, and the axis (e.g.
+        ``top_100_markers_heatmap_in_neighborhood_B12.blocks``), without the suffix of its format.
+        """
+        genes = TopMarkers() if isinstance(self.genes, DefaultValue) else self.genes
+        parts = [genes.file_name_part(), "heatmap"] + [
+            entry_filter.file_name_part() for entry_filter in self.entries or []
+        ]
+        return _safe_file_name("_".join(parts) + self._axis_file_name_part())
 
     def selected_genes(self) -> Entries:
         """

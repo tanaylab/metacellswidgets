@@ -5,6 +5,7 @@ code of a cell, and methods implemented separately for each type of their first 
 
 import functools
 import inspect
+import re
 from typing import Any
 from typing import Callable
 from typing import ClassVar
@@ -118,3 +119,14 @@ def _name_order(name: str) -> Tuple[str, str]:
     # The key which sorts the names of the data (genes, types, ...) ignoring case. Names which differ only in case are
     # then sorted by case, so the order is always the same.
     return (name.casefold(), name)
+
+
+def _safe_file_name(text: str) -> str:
+    # The ``text`` as part of a file name: each character other than an ASCII letter, a digit, ``_``, ``.`` or ``-``
+    # becomes ``_`` (e.g. the ``/`` of a gene name).
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", text)
+
+
+def _snake_case(name: str) -> str:
+    # The class ``name`` in snake case (e.g. ``in_neighborhood`` for ``InNeighborhood``).
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()

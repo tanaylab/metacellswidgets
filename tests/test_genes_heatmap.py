@@ -87,6 +87,37 @@ def test_explicit() -> None:
     assert [annotation.colors.title for annotation in graph.data.columns.annotations] == ["block"]
 
 
+def test_file_names() -> None:
+    """
+    The file name names the selection of the genes, each filter of the entries, and the axis.
+    """
+    source = mw.DafWidgets(_daf())
+    assert source.genes_heatmap().file_name() == "top_100_markers_heatmap.metacells"
+    assert (
+        source.genes_heatmap(genes=mw.TopMarkers(count=7), axis="block").file_name() == "top_7_markers_heatmap.blocks"
+    )
+    assert source.genes_heatmap(genes=mw.SkeletonGenes()).file_name() == "skeleton_genes_heatmap.metacells"
+    assert source.genes_heatmap(genes=mw.GeneList(names=["C", "A"])).file_name() == "listed_genes_heatmap.metacells"
+    assert (
+        source.genes_heatmap(
+            entries=[mw.OfTypes(types=["T1"]), mw.InNeighborhood(block="B1"), mw.InEnvironment(block="B2")]
+        ).file_name()
+        == "top_100_markers_heatmap_of_T1_in_neighborhood_B1_in_environment_B2.metacells"
+    )
+    assert (
+        source.genes_heatmap(entries=[mw.OfTypes(types=["T1", "T2"])]).file_name()
+        == "top_100_markers_heatmap_of_T1_T2.metacells"
+    )
+    assert (
+        source.genes_heatmap(entries=[mw.OfTypes(types=["T1", "T2", "T3"])]).file_name()
+        == "top_100_markers_heatmap_of_3_types.metacells"
+    )
+    assert (
+        source.genes_heatmap(entries=[mw.OfTypes(types=["T 1/a"])]).file_name()
+        == "top_100_markers_heatmap_of_T_1_a.metacells"
+    )
+
+
 def test_column_annotations_read_top_to_bottom() -> None:
     """
     The column annotations are filled in reverse, since their strips are drawn upward from the first, so they read top

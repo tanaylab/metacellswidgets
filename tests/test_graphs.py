@@ -59,6 +59,18 @@ def test_gene_gene_repr() -> None:
     assert form.shown_axis() == "metacell"
 
 
+def test_gene_gene_file_name() -> None:
+    """
+    The file name names the genes and the axis. A gene's characters which don't fit a file name become ``_``. By
+    default, a graph's file name is the name of its method and the axis.
+    """
+    source = mw.DafWidgets(_full_daf())
+    assert source.gene_gene(x_gene="A", y_gene="B").file_name() == "A_vs_B.metacells"
+    assert source.gene_gene(x_gene="A", y_gene="B", axis="block").file_name() == "A_vs_B.blocks"
+    assert source.gene_gene(x_gene="A/1", y_gene="B 2").file_name() == "A_1_vs_B_2.metacells"
+    assert mw.GraphForm.file_name(source.gene_gene(x_gene="A", y_gene="B")) == "gene_gene.metacells"
+
+
 def test_form_formats() -> None:
     """
     A form gives its graph as the JSON text of a Plotly figure, as a Plotly figure, as an HTML page, as a standalone HTML

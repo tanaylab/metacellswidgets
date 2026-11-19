@@ -69,6 +69,7 @@ from somegraphspy import SvgImage
 
 from .common import Arguments
 from .common import _give_own_dispatchers
+from .common import _safe_file_name
 from .editors import _SMALL_BUTTON_LAYOUT
 from .editors import ArgumentsEditor
 from .editors import ListEditor
@@ -237,6 +238,29 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         """
         with _drawing_in_cell(self.tweaks):
             return _EditablePngImage(self._shown_graph().png, self._edit_texts())
+
+    def file_name(self) -> str:
+        """
+        The name of a file holding the graph, without the suffix of its format (e.g. ``.png``). It ends with the axis
+        of the entries, if the graph has one (e.g. ``.metacells``). By default it is the name of the method which offers
+        the graph (e.g. ``gene_gene``). A graph may override this to name its file by its arguments.
+        """
+        return _safe_file_name(_method_name(self.source, type(self)) + self._axis_file_name_part())
+
+    def shown_axis(self) -> str | None:
+        """
+        The axis of the entries the graph shows, or ``None`` if it has none. A graph with an ``axis`` argument overrides
+        this.
+        """
+        return None
+
+    def _axis_file_name_part(self) -> str:
+        # The end of the file name of the graph naming the axis of its entries (e.g. ``.metacells``), or nothing if the
+        # graph has no axis.
+        axis = self.shown_axis()  # pylint: disable=assignment-from-none
+        if axis is None:
+            return ""
+        return f".{axis}s"
 
     def _edit_texts(self) -> Tuple[str, str] | None:
         # The code the running cell is expected to have, and the code which edits this form, for the "Edit" button of

@@ -142,6 +142,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arguments</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">_give_own_dispatchers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">_safe_file_name</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">_SMALL_BUTTON_LAYOUT</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArgumentsEditor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListEditor</span>
@@ -321,6 +322,35 @@
 <span class="sd">        """</span>
         <span class="k">with</span> <span class="n">_drawing_in_cell</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tweaks</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">_EditablePngImage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown_graph</span><span class="p">()</span><span class="o">.</span><span class="n">png</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_edit_texts</span><span class="p">())</span>
+
+<div class="viewcode-block" id="GraphForm.file_name">
+<a class="viewcode-back" href="../../forms.html#metacellswidgets.forms.GraphForm.file_name">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The name of a file holding the graph, without the suffix of its format (e.g. ``.png``). It ends with the axis</span>
+<span class="sd">        of the entries, if the graph has one (e.g. ``.metacells``). By default it is the name of the method which offers</span>
+<span class="sd">        the graph (e.g. ``gene_gene``). A graph may override this to name its file by its arguments.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_safe_file_name</span><span class="p">(</span><span class="n">_method_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axis_file_name_part</span><span class="p">())</span></div>
+
+
+<div class="viewcode-block" id="GraphForm.shown_axis">
+<a class="viewcode-back" href="../../forms.html#metacellswidgets.forms.GraphForm.shown_axis">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">shown_axis</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The axis of the entries the graph shows, or ``None`` if it has none. A graph with an ``axis`` argument overrides</span>
+<span class="sd">        this.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_axis_file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="c1"># The end of the file name of the graph naming the axis of its entries (e.g. ``.metacells``), or nothing if the</span>
+        <span class="c1"># graph has no axis.</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shown_axis</span><span class="p">()</span>  <span class="c1"># pylint: disable=assignment-from-none</span>
+        <span class="k">if</span> <span class="n">axis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">""</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">s"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_edit_texts</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># The code the running cell is expected to have, and the code which edits this form, for the "Edit" button of</span>

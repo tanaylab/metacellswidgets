@@ -103,6 +103,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">Arguments</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">_give_own_dispatchers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">_snake_case</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArgumentsEditor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">AxisPicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassPicker</span>
@@ -209,6 +210,17 @@
 <span class="sd">        implements this for the selections it supports; for any other, this is an error.</span>
 <span class="sd">        """</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">.genes is not implemented for: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="GeneSelection.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.GeneSelection.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The part of the file name of a graph which names the selection (see</span>
+<span class="sd">        :py:meth:`~metacellswidgets.forms.GraphForm.file_name`). By default it is the name of the class in snake case</span>
+<span class="sd">        (e.g. ``skeleton_genes``). A selection may override this to include its arguments.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_snake_case</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span></div>
 </div>
 
 
@@ -268,6 +280,17 @@
 <span class="sd">        there, and nothing otherwise.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span> <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="EntryFilter.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.EntryFilter.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The part of the file name of a graph which names the filter (see</span>
+<span class="sd">        :py:meth:`~metacellswidgets.forms.GraphForm.file_name`). By default it is the name of the class in snake case.</span>
+<span class="sd">        A filter may override this to include its arguments (e.g. ``in_neighborhood_B12``).</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_snake_case</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span></div>
 </div>
 
 
@@ -281,6 +304,12 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">mg</span><span class="o">.</span><span class="n">TOP_MARKERS_COUNT_FOR_GRAPHS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">count</span> <span class="o">=</span> <span class="n">count</span>
+
+<div class="viewcode-block" id="TopMarkers.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.TopMarkers.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"top_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="si">}</span><span class="s2">_markers"</span></div>
+
 
 <div class="viewcode-block" id="TopMarkers.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.TopMarkers.editor">[docs]</a>
@@ -337,6 +366,12 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
 
+<div class="viewcode-block" id="GeneList.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.GeneList.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"listed_genes"</span></div>
+
+
 <div class="viewcode-block" id="GeneList.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.GeneList.editor">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -391,6 +426,15 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">types</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">types</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">types</span><span class="p">)</span>
 
+<div class="viewcode-block" id="OfTypes.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypes.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="c1"># Up to two types are named; more are counted.</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"of_"</span> <span class="o">+</span> <span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"of_</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span><span class="si">}</span><span class="s2">_types"</span></div>
+
+
 <div class="viewcode-block" id="OfTypes.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypes.editor">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -417,6 +461,12 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">block</span> <span class="o">=</span> <span class="n">block</span>
 
+<div class="viewcode-block" id="InNeighborhood.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.InNeighborhood.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"in_neighborhood_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">block</span><span class="si">}</span><span class="s2">"</span></div>
+
+
 <div class="viewcode-block" id="InNeighborhood.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.InNeighborhood.editor">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -440,6 +490,12 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">block</span> <span class="o">=</span> <span class="n">block</span>
+
+<div class="viewcode-block" id="InEnvironment.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.InEnvironment.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"in_environment_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">block</span><span class="si">}</span><span class="s2">"</span></div>
+
 
 <div class="viewcode-block" id="InEnvironment.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.InEnvironment.editor">[docs]</a>
