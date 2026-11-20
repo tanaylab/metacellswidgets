@@ -886,8 +886,9 @@ class Legends(Tweak):
 
 def _hide_legend(part: Any) -> None:
     # Hide the legend of a part of a graph, if it has one. This also clears the legend's width, height, column and order,
-    # which are only valid for a shown legend.
-    if isinstance(getattr(part, "legend", None), LegendConfiguration):
+    # which are only valid for a shown legend. A part has a legend if its class declares one; asking the part itself
+    # would make Julia raise and format an error for each part without one.
+    if "legend" in getattr(type(part), "__annotations__", {}):
         part.legend = LegendConfiguration()
 
 
