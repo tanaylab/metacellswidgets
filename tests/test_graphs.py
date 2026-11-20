@@ -115,7 +115,7 @@ def test_gene_gene_scale(tmp_path: Path) -> None:
         graph = source.gene_gene(x_gene="A", y_gene="B").graph()
         assert graph.configuration.same_scale
         assert graph.configuration.x_axis.scale.minimum == 0
-        assert graph.configuration.y_axis.scale.maximum == mg.MAXIMUM_GENE_FRACTION_FOR_GRAPHS
+        assert graph.configuration.y_axis.scale.maximum == np.float32(mg.MAXIMUM_GENE_FRACTION_FOR_GRAPHS)
         graph = source.gene_gene(x_gene="A", y_gene="B", same_scale=False, maximum_fraction=0.5).graph()
         assert not graph.configuration.same_scale
         assert graph.configuration.x_axis.scale.maximum == 0.5
