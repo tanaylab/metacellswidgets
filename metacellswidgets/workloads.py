@@ -7,14 +7,17 @@ and a session does not compile it again. It is not part of the API, so the packa
 
 import os
 from tempfile import TemporaryDirectory
+from typing import Dict
 
-import dafpy as dp
-import metacellsgraphspy as mg
 import numpy as np
 import pandas as pd
+import somegraphspy as sg
 from anndata import AnnData  # type: ignore
 
 from .anndata_widgets import AnnDataWidgets
+from .compile_cases import CASES
+from .compile_cases import entry_points
+from .compile_data import STORAGES
 from .daf_widgets import DafWidgets
 from .forms import GraphForm
 
@@ -23,12 +26,13 @@ __all__ = ["run_workload"]
 
 def run_workload() -> None:
     """
-    Make the calls of a typical session, showing each graph form of a small fixed ``daf`` chain and ``AnnData``, on
-    each of its axes, and its editor (for internal use).
+    Make the calls of a typical session: every compile case (see ``compile_cases``), and showing each graph form of a
+    small ``AnnData`` with its editor (for internal use).
     """
     with TemporaryDirectory() as directory:
         _run_daf_workload(directory)
         _run_anndata_workload(directory)
+    sg.jl.SomeGraphs.Common.stop_kaleido()
 
 
 def _show(form: GraphForm) -> None:
@@ -38,12 +42,17 @@ def _show(form: GraphForm) -> None:
 
 
 def _run_daf_workload(directory: str) -> None:
-    # The repositories of ``MetacellsGraphs``' own workload, opened as a notebook opens them.
-    mg.jl.MetacellsGraphs.Workloads.write_workload_daf(directory)
-    source = DafWidgets(dp.complete_daf(os.path.join(directory, "top")))
-    for axis in ("metacell", "block"):
-        _show(source.gene_gene(axis=axis, x_gene="A", y_gene="B"))
-        _show(source.genes_heatmap(axis=axis))
+    # Every entry point of every compile case, each on its storage variant of the data, opened as a notebook opens it.
+    source_of_storage: Dict[str, DafWidgets] = {}
+    for case in CASES:
+        source = source_of_storage.get(case.storage)
+        if source is None:
+            storage_directory = os.path.join(directory, case.storage)
+            os.makedirs(storage_directory)
+            source = DafWidgets(STORAGES[case.storage](storage_directory)())
+            source_of_storage[case.storage] = source
+        for _name, entry_point in entry_points(case.make_form(source)):
+            entry_point()
 
 
 def _run_anndata_workload(directory: str) -> None:

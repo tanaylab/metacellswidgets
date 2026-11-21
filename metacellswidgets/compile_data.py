@@ -1,7 +1,8 @@
 """
-The data the compile test runs its cases on (see ``compile_cases``). Its sizes don't matter, but its types do: each
+The data of the compile cases (for internal use; see ``compile_cases``). Its sizes don't matter, but its types do: each
 property is stored with the element type, dense or sparse layout, and sparse index type of a real metacells repository,
-since Julia compiles separately for each of these. Each storage variant is a function, by its name in ``STORAGES``.
+since Julia compiles separately for each of these. Each storage variant is a function, by its name in ``STORAGES``. It
+is not part of the API, so the package does not import it.
 """
 
 import os

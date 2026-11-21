@@ -27,6 +27,7 @@ dependencies = [
     "metacellsgraphspy",
     "numpy",
     "plotly",
+    "scipy",
     "somegraphspy",
     "traitlets",
 ]
