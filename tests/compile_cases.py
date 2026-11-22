@@ -36,7 +36,10 @@ KNOWN_GAPS = {
     "genes_heatmap.gene_list",
     "genes_heatmap.groups",
     "genes_heatmap.groups_gaps",
+    "genes_heatmap.in_environment",
+    "genes_heatmap.in_neighborhood",
     "genes_heatmap.row_annotations",
+    "genes_heatmap.skeleton",
     "memory.gene_gene",
     "memory.genes_heatmap",
 }

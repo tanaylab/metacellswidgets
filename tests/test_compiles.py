@@ -32,9 +32,10 @@ def test_compiles(tmp_path: Path) -> None:
     stdout_path = tmp_path / "stdout.txt"
     stderr_path = tmp_path / "stderr.txt"
     with open(stdout_path, "w", encoding="utf8") as stdout, open(stderr_path, "w", encoding="utf8") as stderr:
+        # Debug logging compiles code (e.g. progress bars) a user's session doesn't, so it is off, as for a user.
         result = subprocess.run(
             [sys.executable, "-m", "tests.compile_executor", str(data)],
-            env=dict(os.environ, METACELLS_TRACE_COMPILE=str(traces)),
+            env=dict(os.environ, METACELLS_TRACE_COMPILE=str(traces), JULIA_DEBUG=""),
             cwd=Path(__file__).parent.parent,
             check=False,
             stdout=stdout,
