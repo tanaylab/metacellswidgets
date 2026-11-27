@@ -51,6 +51,7 @@ from .properties import NCells
 from .properties import Property
 from .properties import Slot
 from .properties import Type
+from .properties import _DEFAULT_TYPE_AXIS
 from .selections import _box_of
 from .selections import _lasso_of
 from .selections import _selected_names
@@ -179,11 +180,11 @@ class GeneGene(GraphForm):  # pylint: disable=too-many-instance-attributes
 
     def default_colors(self, axis: str | DefaultValue = DEFAULT) -> Property | None:
         """
-        The colors of the points when ``colors`` is left out: the type of each entry, if the data has it. The entries
-        are of the ``axis`` (by default, the form's).
+        The colors of the points when ``colors`` is left out: the type of each entry, if the data has the ``type`` type
+        axis. The entries are of the ``axis`` (by default, the form's).
         """
         axis = self.shown_axis() if isinstance(axis, DefaultValue) else axis
-        return Type() if Type.exists(self.source, axis) else None
+        return Type() if _DEFAULT_TYPE_AXIS in self.source.type_axes(axis) else None
 
     def default_sizes(self, axis: str | DefaultValue = DEFAULT) -> Property | None:
         """
@@ -352,10 +353,10 @@ class GenesHeatmap(GraphForm):  # pylint: disable=too-many-instance-attributes
     def default_column_annotations(self, axis: str | DefaultValue = DEFAULT) -> List[Property]:
         """
         The annotations of the columns (the entries) when ``column_annotations`` is left out: the type of each entry,
-        if the data has it. The entries are of the ``axis`` (by default, the form's).
+        if the data has the ``type`` type axis. The entries are of the ``axis`` (by default, the form's).
         """
         axis = self.shown_axis() if isinstance(axis, DefaultValue) else axis
-        return [property_class() for property_class in (Type,) if property_class.exists(self.source, axis)]
+        return [Type()] if _DEFAULT_TYPE_AXIS in self.source.type_axes(axis) else []
 
     def shown_axis(self) -> str:
         """

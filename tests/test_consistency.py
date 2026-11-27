@@ -9,7 +9,7 @@ from typing import Type
 import pytest
 
 import metacellswidgets as mw
-from metacellswidgets.editors import _has_content_arguments
+from metacellswidgets.properties import _has_content_arguments
 
 _KINDS: List[Type[mw.SourceWidgets]] = [mw.DafWidgets, mw.AnnDataWidgets]
 
@@ -54,13 +54,14 @@ def _has_arguments(property_class: Type[mw.Property]) -> bool:
 @pytest.mark.parametrize("kind, axis, property_class", _registrations())
 def test_properties_are_implemented(kind: Type[mw.SourceWidgets], axis: str, property_class: Type[mw.Property]) -> None:
     """
-    A registered property has the implementations the kind needs.
+    A registered property has the implementations the kind needs. A property with arguments has an editor, unless the
+    kind says it has nothing to edit (e.g. the ``Type`` of an ``AnnData``, which has a single type axis).
     """
     assert axis
     assert _is_implemented(property_class, "exists", kind)
     assert _is_implemented(property_class, "fill", kind)
     if _has_arguments(property_class):
-        assert _is_implemented(property_class, "editor", kind)
+        assert _is_implemented(property_class, "editor", kind) or _is_implemented(property_class, "has_editor", kind)
 
 
 @pytest.mark.parametrize("kind, name, graph_class", _offerings())
@@ -88,6 +89,7 @@ def test_not_vacuous() -> None:
     The checks have something to check.
     """
     assert _has_arguments(mw.GeneExpression)
-    assert not _has_arguments(mw.Type)
+    assert not _has_arguments(mw.Block)
+    assert _has_arguments(mw.Type)
     assert mw.DafWidgets.offered_graphs() == {"gene_gene": mw.GeneGene, "genes_heatmap": mw.GenesHeatmap}
     assert mw.AnnDataWidgets.offered_graphs() == {"gene_gene": mw.GeneGene, "genes_heatmap": mw.GenesHeatmap}

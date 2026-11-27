@@ -6,11 +6,12 @@ says what kind of values it produces (its ``eltype``), and that decides which sl
 a property, and how to fill a graph from it, is implemented separately for each kind of data source.
 
 Some arguments change only how a property is shown, not its data: ``show_legend``, for a property shown on a log
-scale, ``log_base`` (``None`` for a linear scale), and for a fraction, ``percent``. They mirror the keywords of the
-property's data source in ``metacellsgraphspy``, and ``DEFAULT`` leaves the data source's default. They are the
-property's look arguments.
+scale, ``log_base`` (``None`` for a linear scale), for a fraction, ``percent``, and for the types focused on one group,
+``color_other_groups``. They mirror the keywords of the property's data source in ``metacellsgraphspy``, and
+``DEFAULT`` leaves the data source's default. They are the property's look arguments.
 """
 
+import inspect
 from enum import Enum
 from typing import TYPE_CHECKING
 from typing import Any
@@ -41,6 +42,7 @@ __all__: List[str] = [
     "BooleanMask",
     "Eltype",
     "FixedSize",
+    "FocusedType",
     "GeneExpression",
     "GlobalFlowOrder",
     "IsLateral",
@@ -57,6 +59,7 @@ __all__: List[str] = [
     "Slot",
     "TotalUMIs",
     "Type",
+    "TypeGroup",
     "UMAP",
     "boolean_property",
     "category_property",
@@ -167,7 +170,7 @@ class Property(Arguments):
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        _give_own_dispatchers(cls, Property, ("exists", "fill", "editor"))
+        _give_own_dispatchers(cls, Property, ("exists", "fill", "editor", "has_editor"))
 
     @classmethod
     def look_default(cls, name: str) -> Any:
@@ -233,6 +236,25 @@ class Property(Arguments):
         A property without arguments has no editor.
         """
         return None
+
+    @classmethod
+    def has_editor(cls, source: "SourceWidgets", axis: str) -> bool:  # pylint: disable=unused-argument
+        """
+        Whether the :py:meth:`editor` of the property for the ``axis`` of the ``source`` has anything to edit. By
+        default, this is whether the property takes arguments other than its look arguments. A kind of data source
+        implements this for a property whose editor depends on the data (e.g., a :py:class:`Type` has a choice of type
+        axes only if the data has several).
+        """
+        return _has_content_arguments(cls)
+
+
+# Whether the objects of the property class take arguments other than its look arguments.
+def _has_content_arguments(property_class: type) -> bool:
+    if property_class.__init__ is object.__init__:
+        return False
+    look_arguments: FrozenSet[str] = getattr(property_class, "_look_arguments", frozenset())
+    parameters = list(inspect.signature(property_class.__init__).parameters)[1:]
+    return any(name not in look_arguments for name in parameters)
 
 
 # The arguments of a property other than its look arguments.
@@ -353,12 +375,85 @@ def _factory_property(
     return type(class_name, (Property,), namespace)
 
 
-Type = category_property(
-    "Type",
-    property="type",
-    data_source=mg.fill_type,
-    doc="The type of each entry, such as the cell type of each metacell, shown in its color.",
-)
+# The type axis of a type property whose ``type_axis`` is ``DEFAULT``.
+_DEFAULT_TYPE_AXIS = "type"
+
+
+def _given_type_axis(type_axis: str | DefaultValue) -> str | DefaultValue:
+    # The ``type_axis`` as a type property keeps it: ``DEFAULT`` for the default type axis, so a property given it
+    # explicitly is the same as one left with the default.
+    return DEFAULT if type_axis == _DEFAULT_TYPE_AXIS else type_axis
+
+
+def _shown_type_axis(type_axis: str | DefaultValue) -> str:
+    # The name of the type axis of a type property's ``type_axis``.
+    return _DEFAULT_TYPE_AXIS if isinstance(type_axis, DefaultValue) else type_axis
+
+
+class Type(Property):
+    """
+    The type of each entry, such as the cell type of each metacell, shown in its color. The types are those of the
+    ``type_axis`` (see ``metacellsgraphspy.get_type_axes``), by default the ``type`` axis. It takes the look argument
+    ``show_legend``.
+    """
+
+    eltype = Eltype.CATEGORICAL
+    shape = Shape.VECTOR
+    data_source = staticmethod(mg.fill_category)
+    _look_arguments = frozenset(["show_legend"])
+
+    def __init__(self, type_axis: str | DefaultValue = DEFAULT, *, show_legend: bool | DefaultValue = DEFAULT) -> None:
+        self.type_axis = _given_type_axis(type_axis)
+        self.show_legend = show_legend
+
+
+class TypeGroup(Property):
+    """
+    The group of the type of each entry, such as the system of the cell type of each metacell, shown in its color. The
+    groups are those of the ``group_axis``, which groups the types of the ``type_axis`` (see
+    ``metacellsgraphspy.get_type_group_axes``). It takes the look argument ``show_legend``.
+    """
+
+    eltype = Eltype.CATEGORICAL
+    shape = Shape.VECTOR
+    data_source = staticmethod(mg.fill_category)
+    _look_arguments = frozenset(["show_legend"])
+
+    def __init__(
+        self, group_axis: str, type_axis: str | DefaultValue = DEFAULT, *, show_legend: bool | DefaultValue = DEFAULT
+    ) -> None:
+        self.group_axis = group_axis
+        self.type_axis = _given_type_axis(type_axis)
+        self.show_legend = show_legend
+
+
+class FocusedType(Property):
+    """
+    The type of each entry, focused on one ``group`` of the ``group_axis``, which groups the types of the ``type_axis``
+    (see ``metacellsgraphspy.fill_focused_type``). An entry whose type is in the ``group`` shows its type, in its color.
+    Any other entry shows its group, in grey, or with ``color_other_groups`` in the group's color. It takes the look
+    arguments ``color_other_groups`` and ``show_legend``.
+    """
+
+    eltype = Eltype.CATEGORICAL
+    shape = Shape.VECTOR
+    data_source = staticmethod(mg.fill_focused_type)
+    _look_arguments = frozenset(["color_other_groups", "show_legend"])
+
+    def __init__(
+        self,
+        group_axis: str,
+        group: str,
+        type_axis: str | DefaultValue = DEFAULT,
+        *,
+        color_other_groups: bool | DefaultValue = DEFAULT,
+        show_legend: bool | DefaultValue = DEFAULT,
+    ) -> None:
+        self.group_axis = group_axis
+        self.group = group
+        self.type_axis = _given_type_axis(type_axis)
+        self.color_other_groups = color_other_groups
+        self.show_legend = show_legend
 
 Block = category_property("Block", property="block", data_source=mg.fill_block, doc="The block each entry belongs to.")
 

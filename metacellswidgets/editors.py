@@ -302,6 +302,9 @@ _SHOW_LEGEND: Tuple[Tuple[str, bool], ...] = (("Show legend", True), ("Hide lege
 # The choices of showing fractions as percents, with their labels.
 _PERCENT: Tuple[Tuple[str, bool], ...] = (("Percent", True), ("Fraction", False))
 
+# The choices of coloring the groups other than the focused one, with their labels.
+_COLOR_OTHER_GROUPS: Tuple[Tuple[str, bool], ...] = (("Grey other groups", False), ("Color other groups", True))
+
 # The choices of the genes a gene picker offers, with their labels: the marker genes only, or all the genes.
 _GENE_FILTERS: Tuple[Tuple[str, str], ...] = (("Markers only", "markers"), ("All genes", "all"))
 
@@ -572,6 +575,99 @@ class PickerEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstr
         self.is_blank = change["new"] is None
 
 
+def _only_or(names: Sequence[str], current: str | None) -> str | None:
+    # The ``current`` name if it is one of the ``names``, else the only one of the ``names`` (if there is just one).
+    if current in names:
+        return current
+    if len(names) == 1:
+        return names[0]
+    return None
+
+
+class _GroupedTypesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
+    # Edit a property of the types and their groups: a type axis of the ``type_axes``, one of the ``group_axes_of`` it,
+    # and, given ``group_names_of``, one of the names of the group axis. Each starts with its current one (if any). A
+    # choice is shown only if it has several options, and a single option is picked. The ``build`` function makes the
+    # property from the picked type axis, group axis and group name (``None`` without ``group_names_of``).
+
+    def __init__(
+        self,
+        *,
+        type_axes: Sequence[str],
+        group_axes_of: Callable[[str], Sequence[str]],
+        group_names_of: Callable[[str], Sequence[str]] | None,
+        build: Callable[[str, str, str | None], Arguments],
+        type_axis: str | None,
+        group_axis: str | None,
+        group: str | None,
+    ) -> None:
+        super().__init__()
+        self._type_axes = type_axes
+        self._group_axes_of = group_axes_of
+        self._group_names_of = group_names_of
+        self._build = build
+        self._type_axis_picker = NamePicker(type_axes, _only_or(type_axes, type_axis))
+        self._type_axis_picker.observe(self._on_type_axis_change, names="value")
+        self._group_axes: Sequence[str] = ()
+        self._group_axis_picker: NamePicker | None = None
+        self._group_picker: ComboPicker | None = None
+        self._show_group_axes(group_axis, group)
+
+    def _show_group_axes(self, group_axis: str | None, group: str | None) -> None:
+        # Offer the group axes of the picked type axis, starting with the ``group_axis`` (if it is one of them).
+        if self._group_axis_picker is not None:
+            self._group_axis_picker.unobserve(self._on_group_axis_change, names="value")
+        type_axis = self._type_axis_picker.value
+        self._group_axes = () if type_axis is None else self._group_axes_of(type_axis)
+        self._group_axis_picker = NamePicker(self._group_axes, _only_or(self._group_axes, group_axis))
+        self._group_axis_picker.observe(self._on_group_axis_change, names="value")
+        self._show_groups(group)
+
+    def _show_groups(self, group: str | None) -> None:
+        # Offer the names of the picked group axis (if this edits a group), starting with the ``group`` (if it is one of
+        # them).
+        if self._group_picker is not None:
+            self._group_picker.unobserve(self._on_group_change, names="value")
+            self._group_picker = None
+        group_axis = None if self._group_axis_picker is None else self._group_axis_picker.value
+        if self._group_names_of is not None and group_axis is not None:
+            self._group_picker = ComboPicker(self._group_names_of(group_axis), group, placeholder=group_axis)
+            self._group_picker.observe(self._on_group_change, names="value")
+        self._update()
+
+    def _update(self) -> None:
+        # Show the choices which have several options, and make the property once everything is picked.
+        assert self._group_axis_picker is not None
+        children: List[Widget] = []
+        if len(self._type_axes) > 1:
+            children.append(self._type_axis_picker)
+        if len(self._group_axes) > 1:
+            children.append(self._group_axis_picker)
+        if self._group_picker is not None:
+            children.append(self._group_picker)
+        self.children = children
+        type_axis = self._type_axis_picker.value
+        group_axis = self._group_axis_picker.value
+        group = None if self._group_picker is None else self._group_picker.value
+        if type_axis is None or group_axis is None or (self._group_names_of is not None and group is None):
+            self.value = None
+        else:
+            self.value = self._build(type_axis, group_axis, group)
+        self.is_blank = self.value is None
+
+    def _on_type_axis_change(self, _change: Dict) -> None:
+        assert self._group_axis_picker is not None
+        group = None if self._group_picker is None else self._group_picker.value
+        self._show_group_axes(self._group_axis_picker.value, group)
+
+    def _on_group_axis_change(self, _change: Dict) -> None:
+        group = None if self._group_picker is None else self._group_picker.value
+        self._show_groups(group)
+
+    def _on_group_change(self, _change: Dict) -> None:
+        self._update()
+
+
 class AxisPicker(ChoicePicker):  # pylint: disable=too-many-ancestors,abstract-method
     """
     Pick one of the ``allowed`` axes which the ``source`` has, starting with the ``current`` one, marking the
@@ -604,15 +700,6 @@ class AxisPicker(ChoicePicker):  # pylint: disable=too-many-ancestors,abstract-m
 #: Decides which property a slot holds when the axis it follows changes, given the old axis, the new axis and the
 #: current property. Returning a property which doesn't exist for the new axis empties the slot.
 OnAxisChange = Callable[[str, str, Property | None], Property | None]
-
-
-# Whether the objects of the ``choice`` class take arguments other than look arguments (see ``Property``).
-def _has_content_arguments(choice: Type[Arguments]) -> bool:
-    if choice.__init__ is object.__init__:
-        return False
-    look_arguments: FrozenSet[str] = getattr(choice, "_look_arguments", frozenset())
-    parameters = list(inspect.signature(choice.__init__).parameters)[1:]
-    return any(name not in look_arguments for name in parameters)
 
 
 class ClassPicker(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
@@ -844,8 +931,9 @@ class PropertyPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstrac
     :py:class:`ClassPicker`), until that editor no longer shows it.
 
     In a colors or a sizes slot, the picker also edits the look arguments of the picked property: whether to show its
-    legend, for a property shown on a log scale, its log base, and for a fraction, whether it is shown as a percent (see
-    :py:class:`ChoicePicker`). While a look argument
+    legend, for a property shown on a log scale, its log base, for a fraction, whether it is shown as a percent, and for
+    the types focused on one group, whether the other groups have their own colors (see :py:class:`ChoicePicker`).
+    While a look argument
     is ``DEFAULT``, its widget
     shows the default of the property's data source (see :py:meth:`Property.look_default`). Changing a widget sets the
     argument.
@@ -894,6 +982,14 @@ class PropertyPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstrac
                 percent = ChoicePicker(_PERCENT, self._look.get("percent", DEFAULT), choice.look_default("percent"))
                 percent.observe(functools.partial(self._on_look_change, "percent"), names="value")
                 widgets.append(percent)
+            if "color_other_groups" in look_arguments:
+                color_other_groups = ChoicePicker(
+                    _COLOR_OTHER_GROUPS,
+                    self._look.get("color_other_groups", DEFAULT),
+                    choice.look_default("color_other_groups"),
+                )
+                color_other_groups.observe(functools.partial(self._on_look_change, "color_other_groups"), names="value")
+                widgets.append(color_other_groups)
         self._look_box.children = widgets
 
     def _on_look_change(self, name: str, change: Dict) -> None:
@@ -926,12 +1022,14 @@ class PropertyPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstrac
         if self._shown_properties is None:
             return choices
         # The picker's own value is one of the shown properties. Only this object is left out, so an equal property
-        # which another editor shows still covers it.
+        # which another editor shows still covers it. A property with nothing to edit has only one object, which is
+        # left out if the side shows it.
         covered = [shown for shown in self._shown_properties.properties() if shown is not self.value]
         return [
             choice
             for choice in choices
-            if _has_content_arguments(choice) or not any(shown.has_same_content(choice()) for shown in covered)
+            if choice.has_editor(self._source, self._axis)
+            or not any(shown.has_same_content(choice()) for shown in covered)
         ]
 
     def _on_shown_change(self, _change: Dict) -> None:

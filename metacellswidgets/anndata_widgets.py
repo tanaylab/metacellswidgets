@@ -18,6 +18,7 @@ from typing import Tuple
 import metacellsgraphspy as mg
 import numpy as np
 from anndata import AnnData  # type: ignore
+from dafpy.julia_import import DefaultValue
 from somegraphspy import HeatmapGraph
 from somegraphspy import PointsGraph
 from somegraphspy import VectorDataSinks
@@ -115,6 +116,13 @@ class AnnDataWidgets(SourceWidgets):
         """
         return sorted({str(name) for name in self.adata.obs[self.type_property].dropna()}, key=_name_order)
 
+    def type_axes(self, axis: str) -> List[str]:
+        """
+        The type axes of the entries of the ``axis``: only ``type`` (the ``type_property`` of the ``obs``), for the
+        metacells, if the ``obs`` has it.
+        """
+        return ["type"] if axis == "metacell" and self.type_property in self.adata.obs else []
+
     def _var_mask(self, column: str) -> np.ndarray:
         # The Boolean ``column`` of ``var``, or all false if there is no such column.
         if column not in self.adata.var:
@@ -172,8 +180,16 @@ def _has_type(_cls: type, source: AnnDataWidgets, axis: str) -> bool:
     return axis == "metacell" and source.type_property in source.adata.obs
 
 
+@implements(Type.has_editor, AnnDataWidgets)
+def _type_has_editor(_cls: type, _source: AnnDataWidgets, _axis: str) -> bool:
+    # The types are only those of the ``type_property``, so there is no type axis to pick.
+    return False
+
+
 @implements(Type.fill, AnnDataWidgets)
-def _fill_type(self: Property, source: AnnDataWidgets, sinks: VectorDataSinks, _axis: str) -> None:
+def _fill_type(self: Type, source: AnnDataWidgets, sinks: VectorDataSinks, _axis: str) -> None:
+    if not isinstance(self.type_axis, DefaultValue):
+        raise ValueError(f"an AnnData has no type axis: {self.type_axis} (only its type_property)")
     mg.ad_fill_type(
         sinks,
         source.adata,

@@ -76,6 +76,8 @@ def test_registered_properties() -> None:
     """
     assert set(mw.DafWidgets.registered_properties("metacell")) == {
         mw.Type,
+        mw.TypeGroup,
+        mw.FocusedType,
         mw.Block,
         mw.GeneExpression,
         mw.TotalUMIs,
@@ -172,6 +174,95 @@ def test_fill(prop: mw.Property, axis: str) -> None:
     assert len(graph.data.points.colors.vector) == len(daf.axis_np_vector(axis))
     assert graph.data.points.entities.names is not None
     assert list(graph.data.points.entities.names) == list(daf.axis_np_vector(axis))
+
+
+def _types_daf() -> dp.DafWriter:
+    """
+    The full repository, with a second type axis of the metacells (``manual``), and the types grouped by ``system``.
+    """
+    daf = _full_daf()
+    daf.add_axis("manual", ["P", "Q"])
+    daf.set_vector("manual", "color", np.array(["green", "purple"]))
+    daf.set_vector("metacell", "manual", np.array(["P", "Q", "Q"]))
+    daf.set_scalar("manual_is_type", True)
+    daf.add_axis("system", ["S2", "S1"])
+    daf.set_vector("system", "color", np.array(["black", "white"]))
+    daf.set_vector("type", "system", np.array(["S1", "S2"]))
+    daf.set_scalar("system_is_type_group", True)
+    return daf
+
+
+def test_type_axes() -> None:
+    """
+    The type axes of each axis, and the groups of the types. Only a choice of type axes needs an editor of the type.
+    """
+    source = mw.DafWidgets(_full_daf())
+    assert source.type_axes("metacell") == ["type"]
+    assert not mw.Type.has_editor(source, "metacell")
+    assert not mw.TypeGroup.exists(source, "metacell")
+    assert not mw.FocusedType.exists(source, "metacell")
+
+    source = mw.DafWidgets(_types_daf())
+    assert source.type_axes("metacell") == ["manual", "type"]
+    assert source.type_axes("block") == ["type"]
+    assert source.type_group_axes("type") == ["system"]
+    assert source.type_group_axes("manual") == []
+    assert source.type_group_names("system") == ["S1", "S2"]
+    assert mw.Type.has_editor(source, "metacell")
+    assert not mw.Type.has_editor(source, "block")
+    assert mw.TypeGroup.exists(source, "metacell")
+    assert mw.FocusedType.exists(source, "block")
+
+
+def test_type_editors() -> None:
+    """
+    A type editor starts with the default type axis. A single type axis or group axis is picked without a choice, but
+    the focused group must be picked.
+    """
+    source = mw.DafWidgets(_types_daf())
+    assert mw.Type("type") == mw.Type()
+    editor = mw.Type.editor(source, "metacell", None)
+    assert editor is not None
+    assert editor.value == mw.Type()
+    editor = mw.Type.editor(source, "metacell", mw.Type("manual"))
+    assert editor is not None
+    assert editor.value == mw.Type("manual")
+    assert mw.Type.editor(source, "block", None) is None
+
+    editor = mw.TypeGroup.editor(source, "metacell", None)
+    assert editor is not None
+    assert editor.value == mw.TypeGroup("system")
+
+    editor = mw.FocusedType.editor(source, "metacell", None)
+    assert editor is not None
+    assert editor.value is None
+    editor = mw.FocusedType.editor(source, "metacell", mw.FocusedType("system", "S1"))
+    assert editor is not None
+    assert editor.value == mw.FocusedType("system", "S1")
+
+    assert mw.FocusedType.look_default("color_other_groups") is False
+    focused = mw.FocusedType("system", "S1", color_other_groups=True)
+    assert focused.look_arguments() == {"color_other_groups": True}
+    assert focused.has_same_content(mw.FocusedType("system", "S1"))
+
+
+@pytest.mark.parametrize(
+    "prop, values",
+    [
+        (mw.Type("manual"), ["P", "Q", "Q"]),
+        (mw.TypeGroup("system"), ["S1", "S2", "S1"]),
+        (mw.FocusedType("system", "S1"), ["T1", "S2", "T1"]),
+    ],
+)
+def test_fill_types(prop: mw.Property, values: Any) -> None:
+    """
+    The type properties fill the types of a type axis, their groups, or the types focused on one group.
+    """
+    graph = sg.points_graph()
+    sinks: Any = graph.points_colors_vector_fields()
+    prop.fill(mw.DafWidgets(_types_daf()), sinks, "metacell")
+    assert graph.data.points.colors.vector is not None
+    assert list(graph.data.points.colors.vector) == values
 
 
 def test_gene_choices() -> None:

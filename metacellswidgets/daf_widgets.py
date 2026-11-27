@@ -11,6 +11,7 @@ from typing import Tuple
 import metacellsgraphspy as mg
 import numpy as np
 from dafpy import DafReader
+from dafpy.julia_import import DEFAULT
 from somegraphspy import HeatmapGraph
 from somegraphspy import PointsGraph
 from somegraphspy import VectorDataSinks
@@ -21,6 +22,7 @@ from .editors import FixedSizeEditor
 from .editors import GenePicker
 from .editors import NamePicker
 from .editors import PickerEditor
+from .editors import _GroupedTypesEditor
 from .entries import GeneList
 from .entries import InEnvironment
 from .entries import InNeighborhood
@@ -35,6 +37,7 @@ from .properties import UMAP
 from .properties import Block
 from .properties import BooleanMask
 from .properties import FixedSize
+from .properties import FocusedType
 from .properties import GeneExpression
 from .properties import GlobalFlowOrder
 from .properties import IsLateral
@@ -47,6 +50,9 @@ from .properties import NMetacells
 from .properties import Property
 from .properties import TotalUMIs
 from .properties import Type
+from .properties import TypeGroup
+from .properties import _DEFAULT_TYPE_AXIS
+from .properties import _shown_type_axis
 from .sources import SourceWidgets
 from .sources import graph_constructor
 
@@ -96,6 +102,8 @@ class DafWidgets(SourceWidgets):
         self.daf = daf
         self._gene_choices: Dict[bool, List[Tuple[str, str]]] = {}
         self._boolean_vectors: Dict[str, List[str]] = {}
+        self._type_axes_of_axis: Dict[str, List[str]] = {}
+        self._type_group_axes_of_type_axis: Dict[str, List[str]] = {}
 
     def has_axis(self, axis: str) -> bool:
         return self.daf.has_axis(axis)
@@ -190,6 +198,33 @@ class DafWidgets(SourceWidgets):
             return np.zeros(len(self.daf.axis_np_vector("gene")), dtype="bool")
         return np.asarray(self.daf.get_np_vector("gene", name), dtype="bool")
 
+    def type_axes(self, axis: str) -> List[str]:
+        """
+        The type axes of the entries of the ``axis``, sorted (see ``metacellsgraphspy.get_type_axes``), or none if the
+        data set doesn't have the ``axis``.
+        """
+        if axis not in self._type_axes_of_axis:
+            self._type_axes_of_axis[axis] = mg.get_type_axes(self.daf, axis=axis) if self.daf.has_axis(axis) else []
+        return self._type_axes_of_axis[axis]
+
+    def type_group_axes(self, type_axis: str) -> List[str]:
+        """
+        The axes which group the types of the ``type_axis``, sorted (see ``metacellsgraphspy.get_type_group_axes``).
+        """
+        if type_axis not in self._type_group_axes_of_type_axis:
+            self._type_group_axes_of_type_axis[type_axis] = mg.get_type_group_axes(self.daf, type_axis=type_axis)
+        return self._type_group_axes_of_type_axis[type_axis]
+
+    def type_group_names(self, type_group_axis: str) -> List[str]:
+        """
+        The names of the groups of types of the ``type_group_axis``, sorted ignoring case.
+        """
+        return sorted((str(name) for name in self.daf.axis_np_vector(type_group_axis)), key=_name_order)
+
+    def _grouped_type_axes(self, axis: str) -> List[str]:
+        # The type axes of the entries of the ``axis`` whose types have groups.
+        return [type_axis for type_axis in self.type_axes(axis) if self.type_group_axes(type_axis)]
+
     def _has_vectors(self, axis: str, *names: str) -> bool:
         # Whether the ``axis`` exists and has all the vectors with the ``names``.
         return self.daf.has_axis(axis) and all(self.daf.has_vector(axis, name) for name in names)
@@ -207,10 +242,7 @@ _SIZE_PROPERTIES: Sequence[_BucketLine] = (
 )
 
 # The properties which name a category.
-_CATEGORY_PROPERTIES: Sequence[_BucketLine] = (
-    (Type, mg.fill_type, ("metacell", "block")),
-    (Block, mg.fill_block, ("metacell",)),
-)
+_CATEGORY_PROPERTIES: Sequence[_BucketLine] = ((Block, mg.fill_block, ("metacell",)),)
 
 # The properties which are Boolean flags.
 _BOOLEAN_PROPERTIES: Sequence[_BucketLine] = (
@@ -221,6 +253,9 @@ _BOOLEAN_PROPERTIES: Sequence[_BucketLine] = (
 # The other properties, which are derived or take arguments, and the axes each is offered for. Each is implemented
 # below on its own.
 _OTHER_PROPERTIES: Sequence[Tuple[type[Property], Tuple[str, ...]]] = (
+    (Type, ("metacell", "block")),
+    (TypeGroup, ("metacell", "block")),
+    (FocusedType, ("metacell", "block")),
     (GeneExpression, ("metacell", "block")),
     (MeanCellsPerMetacell, ("block",)),
     (MeanTotalUMIsPerMetacell, ("block",)),
@@ -257,6 +292,93 @@ for _property_class, _fill, _axes in (*_SIZE_PROPERTIES, *_BOOLEAN_PROPERTIES):
 for _property_class, _fill, _axes in _CATEGORY_PROPERTIES:
     implements(_property_class.exists, DafWidgets)(_has_category)
     implements(_property_class.fill, DafWidgets)(_line_fill(_fill))
+
+
+@implements(Type.exists, DafWidgets)
+def _has_type(_cls: type, source: DafWidgets, axis: str) -> bool:
+    return len(source.type_axes(axis)) > 0
+
+
+@implements(Type.has_editor, DafWidgets)
+def _type_has_editor(_cls: type, source: DafWidgets, axis: str) -> bool:
+    # Only a data set whose only type axis is the default one has nothing to pick.
+    return source.type_axes(axis) != [_DEFAULT_TYPE_AXIS]
+
+
+@implements(Type.fill, DafWidgets)
+def _fill_type(self: Type, source: DafWidgets, sinks: VectorDataSinks, axis: str) -> None:
+    mg.fill_category(sinks, source.daf, axis=axis, property=_shown_type_axis(self.type_axis), **self.look_arguments())
+
+
+@implements(Type.editor, DafWidgets)
+def _type_editor(cls: type, source: DafWidgets, axis: str, current: Type | None) -> PickerEditor | None:
+    if not Type.has_editor(source, axis):
+        return None
+    type_axis = _shown_type_axis(DEFAULT if current is None else current.type_axis)
+    return PickerEditor(NamePicker(source.type_axes(axis), type_axis), cls)
+
+
+@implements(TypeGroup.exists, DafWidgets)
+def _has_type_group(_cls: type, source: DafWidgets, axis: str) -> bool:
+    return len(source._grouped_type_axes(axis)) > 0
+
+
+@implements(TypeGroup.fill, DafWidgets)
+def _fill_type_group(self: TypeGroup, source: DafWidgets, sinks: VectorDataSinks, axis: str) -> None:
+    mg.fill_category(
+        sinks,
+        source.daf,
+        axis=axis,
+        property=self.group_axis,
+        via=[_shown_type_axis(self.type_axis)],
+        **self.look_arguments(),
+    )
+
+
+@implements(TypeGroup.editor, DafWidgets)
+def _type_group_editor(_cls: type, source: DafWidgets, axis: str, current: TypeGroup | None) -> _GroupedTypesEditor:
+    return _GroupedTypesEditor(
+        type_axes=source._grouped_type_axes(axis),
+        group_axes_of=source.type_group_axes,
+        group_names_of=None,
+        build=lambda type_axis, group_axis, _group: TypeGroup(group_axis, type_axis),
+        type_axis=_shown_type_axis(DEFAULT if current is None else current.type_axis),
+        group_axis=None if current is None else current.group_axis,
+        group=None,
+    )
+
+
+@implements(FocusedType.exists, DafWidgets)
+def _has_focused_type(_cls: type, source: DafWidgets, axis: str) -> bool:
+    return len(source._grouped_type_axes(axis)) > 0
+
+
+@implements(FocusedType.fill, DafWidgets)
+def _fill_focused_type(self: FocusedType, source: DafWidgets, sinks: VectorDataSinks, axis: str) -> None:
+    mg.fill_focused_type(
+        sinks,
+        source.daf,
+        axis=axis,
+        type_axis=_shown_type_axis(self.type_axis),
+        group_axis=self.group_axis,
+        group=self.group,
+        **self.look_arguments(),
+    )
+
+
+@implements(FocusedType.editor, DafWidgets)
+def _focused_type_editor(
+    _cls: type, source: DafWidgets, axis: str, current: FocusedType | None
+) -> _GroupedTypesEditor:
+    return _GroupedTypesEditor(
+        type_axes=source._grouped_type_axes(axis),
+        group_axes_of=source.type_group_axes,
+        group_names_of=source.type_group_names,
+        build=lambda type_axis, group_axis, group: FocusedType(group_axis, str(group), type_axis),
+        type_axis=_shown_type_axis(DEFAULT if current is None else current.type_axis),
+        group_axis=None if current is None else current.group_axis,
+        group=None if current is None else current.group,
+    )
 
 
 @implements(GeneExpression.exists, DafWidgets)

@@ -168,6 +168,27 @@ class SourceWidgets:
         """
         return [axis for axis in self.registered_axes() if self.has_axis(axis)]
 
+    def type_axes(self, axis: str) -> List[str]:  # pylint: disable=unused-argument
+        """
+        The type axes of the entries of the ``axis``, sorted (see ``metacellsgraphspy.get_type_axes``). Each kind of
+        data source which has types implements this.
+        """
+        return []
+
+    def type_group_axes(self, type_axis: str) -> List[str]:  # pylint: disable=unused-argument
+        """
+        The axes which group the types of the ``type_axis``, sorted (see ``metacellsgraphspy.get_type_group_axes``).
+        Each kind of data source which has groups of types implements this.
+        """
+        return []
+
+    def type_group_names(self, type_group_axis: str) -> List[str]:  # pylint: disable=unused-argument
+        """
+        The names of the groups of types of the ``type_group_axis``, sorted ignoring case. Each kind of data source
+        which has groups of types implements this.
+        """
+        return []
+
     def properties(self, *, axis: str, slot: Slot) -> List[Type[Property]]:
         """
         The properties this data source can show in the ``slot`` for the entries of the ``axis``: those registered for
