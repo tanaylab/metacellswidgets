@@ -38,9 +38,13 @@ from .editors import ComboPicker
 from .editors import GeneChoices
 from .editors import GenePicker
 from .editors import ListEditor
+from .editors import NamePicker
 from .editors import PickerEditor
 from .editors import PickerRow
 from .editors import _mark_default
+from .editors import _only_or
+from .properties import _given_type_axis
+from .properties import _shown_type_axis
 from .sources import SourceWidgets
 
 __all__: List[str] = [
@@ -52,6 +56,7 @@ __all__: List[str] = [
     "GeneSelectionPicker",
     "InEnvironment",
     "InNeighborhood",
+    "OfTypeGroups",
     "OfTypes",
     "SkeletonGenes",
     "TopMarkers",
@@ -64,9 +69,9 @@ class TypeNames(Protocol):  # pylint: disable=too-few-public-methods
     A data source which can list the names of its types, for picking some of them.
     """
 
-    def type_names(self) -> List[str]:
+    def type_names(self, type_axis: str = "type") -> List[str]:
         """
-        The names of the types, sorted ignoring case.
+        The names of the types of the ``type_axis``, sorted ignoring case.
         """
 
 
@@ -145,11 +150,12 @@ class EntryFilter(Arguments):
 
     @classmethod
     def editor(
-        cls, source: SourceWidgets, current: "EntryFilter | None"  # pylint: disable=unused-argument
+        cls, source: SourceWidgets, axis: str, current: "EntryFilter | None"  # pylint: disable=unused-argument
     ) -> Widget | None:
         """
-        A widget for editing the filter's arguments, starting from the ``current`` filter (if any). Its ``value`` is the
-        filter, or ``None`` while the arguments are incomplete. A filter without arguments has no editor.
+        A widget for editing the filter's arguments for the entries of the ``axis`` of the ``source``, starting from the
+        ``current`` filter (if any). Its ``value`` is the filter, or ``None`` while the arguments are incomplete. A
+        filter without arguments has no editor.
         """
         return None
 
@@ -279,28 +285,165 @@ class _NamesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstr
 
 class OfTypes(EntryFilter):
     """
-    The entries whose type is one of the ``types``.
+    The entries whose type is one of the ``types`` of the ``type_axis`` (see ``metacellsgraphspy.get_type_axes``), by
+    default the ``type`` axis.
     """
 
-    def __init__(self, types: Sequence[str]) -> None:
+    def __init__(self, types: Sequence[str], type_axis: str | DefaultValue = DEFAULT) -> None:
         self.types = list(types)
+        self.type_axis = _given_type_axis(type_axis)
 
     def file_name_part(self) -> str:
-        # Up to two types are named; more are counted.
-        if len(self.types) <= 2:
-            return "of_" + "_".join(self.types)
-        return f"of_{len(self.types)}_types"
+        return _names_file_name_part(self.types, "types")
 
     @classmethod
-    def editor(cls, source: SourceWidgets, current: EntryFilter | None) -> Widget:
+    def editor(cls, source: SourceWidgets, axis: str, current: EntryFilter | None) -> Widget:
         assert current is None or isinstance(current, OfTypes)
-        type_names = cast(TypeNames, source).type_names()
-        return _NamesEditor(
-            lambda name: PickerRow(ComboPicker(type_names, name, placeholder="Type")),
-            None if current is None else current.types,
-            OfTypes,
+        type_names = cast(TypeNames, source).type_names
+        return _TypeNamesEditor(
+            type_axes=source.type_axes(axis),
+            group_axes_of=None,
+            names_of=type_names,
+            build=lambda type_axis, _group_axis, names: OfTypes(names, type_axis),
+            type_axis=_shown_type_axis(DEFAULT if current is None else current.type_axis),
+            group_axis=None,
+            names=None if current is None else current.types,
             title="Types",
         )
+
+
+class OfTypeGroups(EntryFilter):
+    """
+    The entries whose type is in one of the ``groups`` of the ``group_axis``, which groups the types of the
+    ``type_axis`` (see ``metacellsgraphspy.get_type_group_axes``), by default the ``type`` axis.
+    """
+
+    def __init__(self, groups: Sequence[str], group_axis: str, type_axis: str | DefaultValue = DEFAULT) -> None:
+        self.groups = list(groups)
+        self.group_axis = group_axis
+        self.type_axis = _given_type_axis(type_axis)
+
+    def file_name_part(self) -> str:
+        return _names_file_name_part(self.groups, self.group_axis)
+
+    @classmethod
+    def editor(cls, source: SourceWidgets, axis: str, current: EntryFilter | None) -> Widget:
+        assert current is None or isinstance(current, OfTypeGroups)
+        return _TypeNamesEditor(
+            type_axes=[type_axis for type_axis in source.type_axes(axis) if source.type_group_axes(type_axis)],
+            group_axes_of=source.type_group_axes,
+            names_of=source.type_group_names,
+            build=lambda type_axis, group_axis, names: OfTypeGroups(names, str(group_axis), type_axis),
+            type_axis=_shown_type_axis(DEFAULT if current is None else current.type_axis),
+            group_axis=None if current is None else current.group_axis,
+            names=None if current is None else current.groups,
+            title="Type groups",
+        )
+
+
+def _names_file_name_part(names: Sequence[str], counted: str) -> str:
+    # The part of a file name naming the filter of the entries by the ``names``: up to two are named; more are counted,
+    # as ``of_<count>_<counted>``.
+    if len(names) <= 2:
+        return "of_" + "_".join(names)
+    return f"of_{len(names)}_{counted}"
+
+
+class _TypeNamesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
+    # The editor of a filter of the entries by the names of their types, or of the groups of their types: a type axis of
+    # the ``type_axes``, given ``group_axes_of``, one of the group axes of it, and a list of the names of the group axis
+    # (or of the type axis). Each starts with its current one (if any). An axis is shown only if it has several options,
+    # and a single option is picked. Changing an axis keeps the picked names the new axis has. The ``build`` function
+    # makes the filter from the picked type axis, group axis (``None`` without ``group_axes_of``) and names. An empty
+    # list is incomplete.
+
+    def __init__(
+        self,
+        *,
+        type_axes: Sequence[str],
+        group_axes_of: Callable[[str], Sequence[str]] | None,
+        names_of: Callable[[str], Sequence[str]],
+        build: Callable[[str, str | None, List[str]], Arguments],
+        type_axis: str | None,
+        group_axis: str | None,
+        names: Sequence[str] | None,
+        title: str,
+    ) -> None:
+        super().__init__()
+        self._type_axes = type_axes
+        self._group_axes_of = group_axes_of
+        self._names_of = names_of
+        self._build = build
+        self._title = title
+        self._names = list(names or [])
+        self._type_axis_picker = NamePicker(type_axes, _only_or(type_axes, type_axis))
+        self._type_axis_picker.observe(self._on_type_axis_change, names="value")
+        self._group_axes: Sequence[str] = ()
+        self._group_axis_picker: NamePicker | None = None
+        self._names_editor: ListEditor | None = None
+        self._show_group_axes(group_axis)
+
+    def _show_group_axes(self, group_axis: str | None) -> None:
+        # Offer the group axes of the picked type axis (if this filters by groups), starting with the ``group_axis`` (if
+        # it is one of them).
+        if self._group_axis_picker is not None:
+            self._group_axis_picker.unobserve(self._on_group_axis_change, names="value")
+            self._group_axis_picker = None
+        type_axis = self._type_axis_picker.value
+        if self._group_axes_of is not None:
+            self._group_axes = () if type_axis is None else self._group_axes_of(type_axis)
+            self._group_axis_picker = NamePicker(self._group_axes, _only_or(self._group_axes, group_axis))
+            self._group_axis_picker.observe(self._on_group_axis_change, names="value")
+        self._show_names()
+
+    def _show_names(self) -> None:
+        # Offer the names of the picked axis, keeping the picked names it has.
+        if self._names_editor is not None:
+            self._names_editor.unobserve(self._on_names_change, names="value")
+            self._names_editor = None
+        names_axis = self._type_axis_picker.value
+        if self._group_axis_picker is not None:
+            names_axis = self._group_axis_picker.value
+        if names_axis is not None:
+            options = list(self._names_of(names_axis))
+            self._names = [name for name in self._names if name in options]
+            self._names_editor = ListEditor(
+                lambda name: PickerRow(ComboPicker(options, name, placeholder=names_axis)),
+                list(self._names),
+                title=self._title,
+            )
+            self._names_editor.observe(self._on_names_change, names="value")
+        self._update()
+
+    def _update(self) -> None:
+        # Show the axes which have several options and the list of names, and make the filter once a name is picked.
+        children: List[Widget] = []
+        if len(self._type_axes) > 1:
+            children.append(self._type_axis_picker)
+        if self._group_axis_picker is not None and len(self._group_axes) > 1:
+            children.append(self._group_axis_picker)
+        if self._names_editor is not None:
+            children.append(self._names_editor)
+        self.children = children
+        type_axis = self._type_axis_picker.value
+        group_axis = None if self._group_axis_picker is None else self._group_axis_picker.value
+        if type_axis is None or not self._names or (self._group_axes_of is not None and group_axis is None):
+            self.value = None
+        else:
+            self.value = self._build(type_axis, group_axis, list(self._names))
+        self.is_blank = False
+
+    def _on_type_axis_change(self, _change: Dict) -> None:
+        group_axis = None if self._group_axis_picker is None else self._group_axis_picker.value
+        self._show_group_axes(group_axis)
+
+    def _on_group_axis_change(self, _change: Dict) -> None:
+        self._show_names()
+
+    def _on_names_change(self, _change: Dict) -> None:
+        assert self._names_editor is not None
+        self._names = list(self._names_editor.value or [])
+        self._update()
 
 
 class InNeighborhood(EntryFilter):
@@ -315,7 +458,7 @@ class InNeighborhood(EntryFilter):
         return f"in_neighborhood_{self.block}"
 
     @classmethod
-    def editor(cls, source: SourceWidgets, current: EntryFilter | None) -> Widget:
+    def editor(cls, source: SourceWidgets, _axis: str, current: EntryFilter | None) -> Widget:
         assert current is None or isinstance(current, InNeighborhood)
         block_names = cast(BlockNames, source).block_names()
         return PickerEditor(
@@ -336,7 +479,7 @@ class InEnvironment(EntryFilter):
         return f"in_environment_{self.block}"
 
     @classmethod
-    def editor(cls, source: SourceWidgets, current: EntryFilter | None) -> Widget:
+    def editor(cls, source: SourceWidgets, _axis: str, current: EntryFilter | None) -> Widget:
         assert current is None or isinstance(current, InEnvironment)
         block_names = cast(BlockNames, source).block_names()
         return PickerEditor(
@@ -351,7 +494,7 @@ class InEnvironment(EntryFilter):
 
 # The selections of genes and the filters of entries, in the order they are offered.
 _GENE_SELECTIONS: Sequence[Type[GeneSelection]] = (GeneList, SkeletonGenes, TopMarkers)
-_ENTRY_FILTERS: Sequence[Type[EntryFilter]] = (InEnvironment, InNeighborhood, OfTypes)
+_ENTRY_FILTERS: Sequence[Type[EntryFilter]] = (InEnvironment, InNeighborhood, OfTypeGroups, OfTypes)
 
 
 class GeneSelectionPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstract-method
@@ -393,7 +536,8 @@ class EntryFilterPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abst
     def _editor_of(self, choice: Type[Arguments], current: Arguments | None) -> ArgumentsEditor | None:
         assert issubclass(choice, EntryFilter)
         assert current is None or isinstance(current, EntryFilter)
-        return choice.editor(self._source, current)
+        assert self._axis is not None
+        return choice.editor(self._source, self._axis, current)
 
     def _on_axis(  # pylint: disable=unused-argument
         self, old_axis: str, new_axis: str, current: Arguments | None

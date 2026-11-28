@@ -125,9 +125,59 @@ def test_entry_filter_editors() -> None:
     source = mw.DafWidgets(_daf())
     assert source.type_names() == ["T1", "T2"]
     assert source.block_names() == ["B1", "B2"]
-    assert mw.OfTypes.editor(source, mw.OfTypes(types=["T2"])).value == mw.OfTypes(types=["T2"])
-    assert mw.InNeighborhood.editor(source, mw.InNeighborhood(block="B2")).value == mw.InNeighborhood(block="B2")
-    assert mw.InEnvironment.editor(source, None).value is None
+    assert mw.OfTypes.editor(source, "metacell", mw.OfTypes(types=["T2"])).value == mw.OfTypes(types=["T2"])
+    assert mw.InNeighborhood.editor(source, "metacell", mw.InNeighborhood(block="B2")).value == mw.InNeighborhood(
+        block="B2"
+    )
+    assert mw.InEnvironment.editor(source, "metacell", None).value is None
+
+
+def test_type_filters() -> None:
+    """
+    The entries are filtered by the types of any type axis, or by the groups of their types. A filter's editor offers
+    the type axes (and group axes) only if there are several, keeping the picked names the newly picked axis has.
+    """
+    daf = _daf()
+    daf.add_axis("manual", ["P", "T1"])
+    daf.set_vector("metacell", "manual", np.array(["P", "T1", "T1"]))
+    daf.set_scalar("manual_is_type", True)
+    daf.add_axis("system", ["S1", "S2"])
+    daf.set_vector("type", "system", np.array(["S1", "S2"]))
+    daf.set_scalar("system_is_type_group", True)
+    source = mw.DafWidgets(daf)
+
+    assert list(mw.OfTypes(types=["T1"], type_axis="manual").mask(source, "metacell")) == [False, True, True]
+    assert list(mw.OfTypeGroups(groups=["S2"], group_axis="system").mask(source, "metacell")) == [False, True, False]
+    assert mw.OfTypeGroups.exists(source, "block")
+    assert not mw.OfTypeGroups.exists(mw.DafWidgets(_daf()), "metacell")
+    assert source.type_names("manual") == ["P", "T1"]
+
+    editor = mw.OfTypes.editor(source, "metacell", mw.OfTypes(types=["T1"]))
+    assert editor.value == mw.OfTypes(types=["T1"])
+    type_axis_picker = editor.children[0]
+    assert type_axis_picker.value == "type"
+    type_axis_picker._dropdown.value = "manual"
+    assert editor.value == mw.OfTypes(types=["T1"], type_axis="manual")
+    type_axis_picker._dropdown.value = "type"
+    assert editor.value == mw.OfTypes(types=["T1"])
+
+    editor = mw.OfTypeGroups.editor(source, "metacell", None)
+    assert editor.value is None
+    editor = mw.OfTypeGroups.editor(source, "metacell", mw.OfTypeGroups(groups=["S1"], group_axis="system"))
+    assert editor.value == mw.OfTypeGroups(groups=["S1"], group_axis="system")
+
+    assert mw.OfTypeGroups(groups=["S1", "S2", "S3"], group_axis="system").file_name_part() == "of_3_system"
+    assert mw.OfTypes(types=["T1", "T2", "T3"]).file_name_part() == "of_3_types"
+
+
+def test_global_flow_order_follows_the_type_axes() -> None:
+    """
+    The flow order is of the default type axis, so it doesn't exist if ``type`` isn't a type axis.
+    """
+    daf = _daf()
+    assert mw.GlobalFlowOrder.exists(mw.DafWidgets(daf), "metacell")
+    daf.set_scalar("type_is_type", False)
+    assert not mw.GlobalFlowOrder.exists(mw.DafWidgets(daf), "metacell")
 
 
 def test_anndata_entries(tmp_path: Path) -> None:

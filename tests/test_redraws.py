@@ -107,7 +107,7 @@ def test_genes_heatmap_arguments_redraw() -> None:
 
     entries: Any = bound["entries"]
     entries._blank_row._dropdown.value = mw.OfTypes
-    types: Any = entries._rows[0]._editor._names
+    types: Any = entries._rows[0]._editor._names_editor
     combobox = types._blank_row.children[0]._combobox
     assert _redraws(form, lambda: setattr(combobox, "value", combobox.options[0]))
 

@@ -26,6 +26,7 @@ from .editors import _GroupedTypesEditor
 from .entries import GeneList
 from .entries import InEnvironment
 from .entries import InNeighborhood
+from .entries import OfTypeGroups
 from .entries import OfTypes
 from .entries import SkeletonGenes
 from .entries import TopMarkers
@@ -176,11 +177,11 @@ class DafWidgets(SourceWidgets):
             )
         return self._boolean_vectors[axis]
 
-    def type_names(self) -> List[str]:
+    def type_names(self, type_axis: str = "type") -> List[str]:
         """
-        The names of the types, sorted ignoring case.
+        The names of the types of the ``type_axis``, sorted ignoring case.
         """
-        return sorted((str(name) for name in self.daf.axis_np_vector("type")), key=_name_order)
+        return sorted((str(name) for name in self.daf.axis_np_vector(type_axis)), key=_name_order)
 
     def block_names(self) -> List[str]:
         """
@@ -459,7 +460,8 @@ def _boolean_mask_editor(_cls: type, source: DafWidgets, axis: str, current: Boo
 
 @implements(GlobalFlowOrder.exists, DafWidgets)
 def _has_global_flow_order(_cls: type, source: DafWidgets, axis: str) -> bool:
-    return source._has_vectors(axis, "type") and source._has_vectors("type", "global_flow_order")
+    # The flow order is computed for the default type axis only.
+    return _DEFAULT_TYPE_AXIS in source.type_axes(axis) and source._has_vectors(_DEFAULT_TYPE_AXIS, "global_flow_order")
 
 
 @implements(GlobalFlowOrder.fill, DafWidgets)
@@ -549,12 +551,30 @@ def _gene_list_genes(self: GeneList, _source: DafWidgets) -> mg.Entries:
 
 @implements(OfTypes.exists, DafWidgets)
 def _has_of_types(_cls: type, source: DafWidgets, axis: str) -> bool:
-    return source._has_vectors(axis, "type") and source.daf.has_axis("type")
+    return len(source.type_axes(axis)) > 0
 
 
 @implements(OfTypes.mask, DafWidgets)
 def _of_types_mask(self: OfTypes, source: DafWidgets, axis: str) -> np.ndarray:
-    return mg.get_is_in_categories_vector(source.daf, axis=axis, property="type", categories=self.types)
+    return mg.get_is_in_categories_vector(
+        source.daf, axis=axis, property=_shown_type_axis(self.type_axis), categories=self.types
+    )
+
+
+@implements(OfTypeGroups.exists, DafWidgets)
+def _has_of_type_groups(_cls: type, source: DafWidgets, axis: str) -> bool:
+    return len(source._grouped_type_axes(axis)) > 0
+
+
+@implements(OfTypeGroups.mask, DafWidgets)
+def _of_type_groups_mask(self: OfTypeGroups, source: DafWidgets, axis: str) -> np.ndarray:
+    return mg.get_is_in_categories_vector(
+        source.daf,
+        axis=axis,
+        property=self.group_axis,
+        via=[_shown_type_axis(self.type_axis)],
+        categories=self.groups,
+    )
 
 
 @implements(InNeighborhood.exists, DafWidgets)

@@ -109,11 +109,13 @@ class AnnDataWidgets(SourceWidgets):
         """
         return []
 
-    def type_names(self) -> List[str]:
+    def type_names(self, type_axis: str = "type") -> List[str]:
         """
         The names of the types (the distinct values of the ``type_property`` of the ``obs``, without missing ones),
-        sorted ignoring case.
+        sorted ignoring case. The only ``type_axis`` is ``type``.
         """
+        if type_axis != "type":
+            raise ValueError(f"an AnnData has no type axis: {type_axis} (only its type_property)")
         return sorted({str(name) for name in self.adata.obs[self.type_property].dropna()}, key=_name_order)
 
     def type_axes(self, axis: str) -> List[str]:
@@ -292,6 +294,8 @@ def _has_of_types(_cls: type, source: AnnDataWidgets, axis: str) -> bool:
 
 @implements(OfTypes.mask, AnnDataWidgets)
 def _of_types_mask(self: OfTypes, source: AnnDataWidgets, _axis: str) -> np.ndarray:
+    if not isinstance(self.type_axis, DefaultValue):
+        raise ValueError(f"an AnnData has no type axis: {self.type_axis} (only its type_property)")
     return mg.ad_get_is_in_categories_vector(source.adata, property=source.type_property, categories=self.types)
 
 

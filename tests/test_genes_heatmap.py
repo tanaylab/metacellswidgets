@@ -155,6 +155,7 @@ def test_scripted_fig(monkeypatch: pytest.MonkeyPatch) -> None:
     assert form.fig.data[0].text is not None
 
     monkeypatch.setattr(forms, "_is_in_notebook", lambda: True)
+    monkeypatch.setattr(forms, "_IS_SPINNER_CLEANUP_REGISTERED", True)
     figure = form.fig
     assert figure.data[0].text is None
     assert "some_graphs_hovers" in figure.data[0].meta
