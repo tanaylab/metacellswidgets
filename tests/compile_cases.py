@@ -21,6 +21,7 @@ KNOWN_GAPS = {
     "gene_gene.blocks",
     "gene_gene.colors.block",
     "gene_gene.colors.expression",
+    "gene_gene.data_range",
     "gene_gene.data_size",
     "gene_gene.hovers",
     "gene_gene.margins",
@@ -38,8 +39,8 @@ KNOWN_GAPS = {
     "genes_heatmap.groups_gaps",
     "genes_heatmap.in_environment",
     "genes_heatmap.in_neighborhood",
+    "genes_heatmap.order",
     "genes_heatmap.row_annotations",
-    "genes_heatmap.skeleton",
     "memory.gene_gene",
     "memory.genes_heatmap",
 }

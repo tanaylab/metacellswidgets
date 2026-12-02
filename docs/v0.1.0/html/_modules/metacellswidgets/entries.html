@@ -111,9 +111,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneChoices</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenePicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListEditor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamePicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">PickerEditor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">PickerRow</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">_mark_default</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.editors</span><span class="w"> </span><span class="kn">import</span> <span class="n">_only_or</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">_given_type_axis</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">_shown_type_axis</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.sources</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceWidgets</span>
 
 <span class="n">__all__</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
@@ -125,6 +129,7 @@
     <span class="s2">"GeneSelectionPicker"</span><span class="p">,</span>
     <span class="s2">"InEnvironment"</span><span class="p">,</span>
     <span class="s2">"InNeighborhood"</span><span class="p">,</span>
+    <span class="s2">"OfTypeGroups"</span><span class="p">,</span>
     <span class="s2">"OfTypes"</span><span class="p">,</span>
     <span class="s2">"SkeletonGenes"</span><span class="p">,</span>
     <span class="s2">"TopMarkers"</span><span class="p">,</span>
@@ -141,9 +146,9 @@
 
 <div class="viewcode-block" id="TypeNames.type_names">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.TypeNames.type_names">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">type_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">type_names</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"type"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        The names of the types, sorted ignoring case.</span>
+<span class="sd">        The names of the types of the ``type_axis``, sorted ignoring case.</span>
 <span class="sd">        """</span></div>
 </div>
 
@@ -252,11 +257,12 @@
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.EntryFilter.editor">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span>
-        <span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="s2">"EntryFilter | None"</span>  <span class="c1"># pylint: disable=unused-argument</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="s2">"EntryFilter | None"</span>  <span class="c1"># pylint: disable=unused-argument</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        A widget for editing the filter's arguments, starting from the ``current`` filter (if any). Its ``value`` is the</span>
-<span class="sd">        filter, or ``None`` while the arguments are incomplete. A filter without arguments has no editor.</span>
+<span class="sd">        A widget for editing the filter's arguments for the entries of the ``axis`` of the ``source``, starting from the</span>
+<span class="sd">        ``current`` filter (if any). Its ``value`` is the filter, or ``None`` while the arguments are incomplete. A</span>
+<span class="sd">        filter without arguments has no editor.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="kc">None</span></div>
 
@@ -420,35 +426,183 @@
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypes">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">OfTypes</span><span class="p">(</span><span class="n">EntryFilter</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The entries whose type is one of the ``types``.</span>
+<span class="sd">    The entries whose type is one of the ``types`` of the ``type_axis`` (see ``metacellsgraphspy.get_type_axes``), by</span>
+<span class="sd">    default the ``type`` axis.</span>
 <span class="sd">    """</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">types</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">types</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">types</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">types</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">type_axis</span> <span class="o">=</span> <span class="n">_given_type_axis</span><span class="p">(</span><span class="n">type_axis</span><span class="p">)</span>
 
 <div class="viewcode-block" id="OfTypes.file_name_part">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypes.file_name_part">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="c1"># Up to two types are named; more are counted.</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">"of_"</span> <span class="o">+</span> <span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"of_</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span><span class="si">}</span><span class="s2">_types"</span></div>
+        <span class="k">return</span> <span class="n">_names_file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">,</span> <span class="s2">"types"</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="OfTypes.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypes.editor">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
         <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">OfTypes</span><span class="p">)</span>
-        <span class="n">type_names</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">TypeNames</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">type_names</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">_NamesEditor</span><span class="p">(</span>
-            <span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="n">PickerRow</span><span class="p">(</span><span class="n">ComboPicker</span><span class="p">(</span><span class="n">type_names</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">"Type"</span><span class="p">)),</span>
-            <span class="kc">None</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">types</span><span class="p">,</span>
-            <span class="n">OfTypes</span><span class="p">,</span>
+        <span class="n">type_names</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">TypeNames</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">type_names</span>
+        <span class="k">return</span> <span class="n">_TypeNamesEditor</span><span class="p">(</span>
+            <span class="n">type_axes</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">type_axes</span><span class="p">(</span><span class="n">axis</span><span class="p">),</span>
+            <span class="n">group_axes_of</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">names_of</span><span class="o">=</span><span class="n">type_names</span><span class="p">,</span>
+            <span class="n">build</span><span class="o">=</span><span class="k">lambda</span> <span class="n">type_axis</span><span class="p">,</span> <span class="n">_group_axis</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">OfTypes</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">),</span>
+            <span class="n">type_axis</span><span class="o">=</span><span class="n">_shown_type_axis</span><span class="p">(</span><span class="n">DEFAULT</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">type_axis</span><span class="p">),</span>
+            <span class="n">group_axis</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">names</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">types</span><span class="p">,</span>
             <span class="n">title</span><span class="o">=</span><span class="s2">"Types"</span><span class="p">,</span>
         <span class="p">)</span></div>
 </div>
 
+
+
+<div class="viewcode-block" id="OfTypeGroups">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypeGroups">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">OfTypeGroups</span><span class="p">(</span><span class="n">EntryFilter</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The entries whose type is in one of the ``groups`` of the ``group_axis``, which groups the types of the</span>
+<span class="sd">    ``type_axis`` (see ``metacellsgraphspy.get_type_group_axes``), by default the ``type`` axis.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">groups</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">group_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">groups</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">group_axis</span> <span class="o">=</span> <span class="n">group_axis</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">type_axis</span> <span class="o">=</span> <span class="n">_given_type_axis</span><span class="p">(</span><span class="n">type_axis</span><span class="p">)</span>
+
+<div class="viewcode-block" id="OfTypeGroups.file_name_part">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypeGroups.file_name_part">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_names_file_name_part</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">group_axis</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="OfTypeGroups.editor">
+<a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.OfTypeGroups.editor">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">OfTypeGroups</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_TypeNamesEditor</span><span class="p">(</span>
+            <span class="n">type_axes</span><span class="o">=</span><span class="p">[</span><span class="n">type_axis</span> <span class="k">for</span> <span class="n">type_axis</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">type_axes</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span> <span class="k">if</span> <span class="n">source</span><span class="o">.</span><span class="n">type_group_axes</span><span class="p">(</span><span class="n">type_axis</span><span class="p">)],</span>
+            <span class="n">group_axes_of</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">type_group_axes</span><span class="p">,</span>
+            <span class="n">names_of</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">type_group_names</span><span class="p">,</span>
+            <span class="n">build</span><span class="o">=</span><span class="k">lambda</span> <span class="n">type_axis</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">OfTypeGroups</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">group_axis</span><span class="p">),</span> <span class="n">type_axis</span><span class="p">),</span>
+            <span class="n">type_axis</span><span class="o">=</span><span class="n">_shown_type_axis</span><span class="p">(</span><span class="n">DEFAULT</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">type_axis</span><span class="p">),</span>
+            <span class="n">group_axis</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">group_axis</span><span class="p">,</span>
+            <span class="n">names</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">current</span><span class="o">.</span><span class="n">groups</span><span class="p">,</span>
+            <span class="n">title</span><span class="o">=</span><span class="s2">"Type groups"</span><span class="p">,</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_names_file_name_part</span><span class="p">(</span><span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">counted</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="c1"># The part of a file name naming the filter of the entries by the ``names``: up to two are named; more are counted,</span>
+    <span class="c1"># as ``of_&lt;count&gt;_&lt;counted&gt;``.</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"of_"</span> <span class="o">+</span> <span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"of_</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">counted</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_TypeNamesEditor</span><span class="p">(</span>
+    <span class="n">ArgumentsEditor</span>
+<span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes</span>
+    <span class="c1"># The editor of a filter of the entries by the names of their types, or of the groups of their types: a type axis of</span>
+    <span class="c1"># the ``type_axes``, given ``group_axes_of``, one of the group axes of it, and a list of the names of the group axis</span>
+    <span class="c1"># (or of the type axis). Each starts with its current one (if any). An axis is shown only if it has several options,</span>
+    <span class="c1"># and a single option is picked. Changing an axis keeps the picked names the new axis has. The ``build`` function</span>
+    <span class="c1"># makes the filter from the picked type axis, group axis (``None`` without ``group_axes_of``) and names. An empty</span>
+    <span class="c1"># list is incomplete.</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">type_axes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">group_axes_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">names_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
+        <span class="n">build</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="n">Arguments</span><span class="p">],</span>
+        <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">group_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_type_axes</span> <span class="o">=</span> <span class="n">type_axes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes_of</span> <span class="o">=</span> <span class="n">group_axes_of</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_names_of</span> <span class="o">=</span> <span class="n">names_of</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_build</span> <span class="o">=</span> <span class="n">build</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_title</span> <span class="o">=</span> <span class="n">title</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">names</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span> <span class="o">=</span> <span class="n">NamePicker</span><span class="p">(</span><span class="n">type_axes</span><span class="p">,</span> <span class="n">_only_or</span><span class="p">(</span><span class="n">type_axes</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_type_axis_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="p">:</span> <span class="n">NamePicker</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span><span class="p">:</span> <span class="n">ListEditor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_group_axes</span><span class="p">(</span><span class="n">group_axis</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_group_axes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Offer the group axes of the picked type axis (if this filters by groups), starting with the ``group_axis`` (if</span>
+        <span class="c1"># it is one of them).</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">unobserve</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_group_axis_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">type_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes_of</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span> <span class="o">=</span> <span class="p">()</span> <span class="k">if</span> <span class="n">type_axis</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes_of</span><span class="p">(</span><span class="n">type_axis</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="o">=</span> <span class="n">NamePicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">,</span> <span class="n">_only_or</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_group_axis_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_names</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Offer the names of the picked axis, keeping the picked names it has.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span><span class="o">.</span><span class="n">unobserve</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_names_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">names_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">names_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="n">names_axis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">options</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names_of</span><span class="p">(</span><span class="n">names_axis</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_names</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">options</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span> <span class="o">=</span> <span class="n">ListEditor</span><span class="p">(</span>
+                <span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="n">PickerRow</span><span class="p">(</span><span class="n">ComboPicker</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="n">names_axis</span><span class="p">)),</span>
+                <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names</span><span class="p">),</span>
+                <span class="n">title</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_title</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_names_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Show the axes which have several options and the list of names, and make the filter once a name is picked.</span>
+        <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_type_axes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="n">children</span>
+        <span class="n">type_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">group_axis</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="n">type_axis</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_names</span> <span class="ow">or</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes_of</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">group_axis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build</span><span class="p">(</span><span class="n">type_axis</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_blank</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_type_axis_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">group_axis</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_group_axes</span><span class="p">(</span><span class="n">group_axis</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_group_axis_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_names</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_names_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_names_editor</span><span class="o">.</span><span class="n">value</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="InNeighborhood">
@@ -470,7 +624,7 @@
 <div class="viewcode-block" id="InNeighborhood.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.InNeighborhood.editor">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
         <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">InNeighborhood</span><span class="p">)</span>
         <span class="n">block_names</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">BlockNames</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">block_names</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">PickerEditor</span><span class="p">(</span>
@@ -500,7 +654,7 @@
 <div class="viewcode-block" id="InEnvironment.editor">
 <a class="viewcode-back" href="../../entries.html#metacellswidgets.entries.InEnvironment.editor">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editor</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">SourceWidgets</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">EntryFilter</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Widget</span><span class="p">:</span>
         <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">InEnvironment</span><span class="p">)</span>
         <span class="n">block_names</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">BlockNames</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">block_names</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">PickerEditor</span><span class="p">(</span>
@@ -520,7 +674,7 @@
 
 <span class="c1"># The selections of genes and the filters of entries, in the order they are offered.</span>
 <span class="n">_GENE_SELECTIONS</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Type</span><span class="p">[</span><span class="n">GeneSelection</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">GeneList</span><span class="p">,</span> <span class="n">SkeletonGenes</span><span class="p">,</span> <span class="n">TopMarkers</span><span class="p">)</span>
-<span class="n">_ENTRY_FILTERS</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Type</span><span class="p">[</span><span class="n">EntryFilter</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">InEnvironment</span><span class="p">,</span> <span class="n">InNeighborhood</span><span class="p">,</span> <span class="n">OfTypes</span><span class="p">)</span>
+<span class="n">_ENTRY_FILTERS</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Type</span><span class="p">[</span><span class="n">EntryFilter</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">InEnvironment</span><span class="p">,</span> <span class="n">InNeighborhood</span><span class="p">,</span> <span class="n">OfTypeGroups</span><span class="p">,</span> <span class="n">OfTypes</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="GeneSelectionPicker">
@@ -567,7 +721,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_editor_of</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">choice</span><span class="p">:</span> <span class="n">Type</span><span class="p">[</span><span class="n">Arguments</span><span class="p">],</span> <span class="n">current</span><span class="p">:</span> <span class="n">Arguments</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ArgumentsEditor</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">assert</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">choice</span><span class="p">,</span> <span class="n">EntryFilter</span><span class="p">)</span>
         <span class="k">assert</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">EntryFilter</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">choice</span><span class="o">.</span><span class="n">editor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">choice</span><span class="o">.</span><span class="n">editor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axis</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_axis</span><span class="p">(</span>  <span class="c1"># pylint: disable=unused-argument</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">old_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">Arguments</span> <span class="o">|</span> <span class="kc">None</span>

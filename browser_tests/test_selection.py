@@ -33,18 +33,20 @@ def _drag(notebook: Page, points: List[Dict[str, float]]) -> None:
 def _select(notebook: Page, tool: str, arguments: str) -> None:
     # Open the editor of a gene-gene graph, pick the selection ``tool`` (``select`` or ``lasso``), drag around all the
     # plot, and finish. The cell then has the selection's ``arguments``, and all the points are selected. The form is
-    # made in the same cell, as an edited form must be.
+    # made in the same cell, as an edited form must be. The points are clamped to the plot's top-right corner, on its
+    # edges. A selection includes the points on an edge only if it is dragged past that edge, and a drag starts inside
+    # the plot. So the drag starts just inside the bottom-left corner and goes past the top and right edges.
     index = open_editor(notebook, "form = source.gene_gene(x_gene='A', y_gene='B')\nform.edit().fig")
     cell = notebook.locator(".jp-Cell").nth(index)
     cell.locator(".js-plotly-plot").hover()
     cell.locator(f".modebar-btn[data-attr='dragmode'][data-val='{tool}']").click()
     area = _plot_area(cell)
-    left, top = area["x"] + 2, area["y"] + 2
-    right, bottom = area["x"] + area["width"] - 2, area["y"] + area["height"] - 2
+    left, bottom = area["x"] + 2, area["y"] + area["height"] - 2
+    right, top = area["x"] + area["width"] + 20, area["y"] - 20
     if tool == "select":
-        _drag(notebook, [{"x": left, "y": top}, {"x": right, "y": bottom}])
+        _drag(notebook, [{"x": left, "y": bottom}, {"x": right, "y": top}])
     else:
-        corners = [(left, top), (right, top), (right, bottom), (left, bottom), (left, top + 1)]
+        corners = [(left, bottom), (right, bottom), (right, top), (left, top), (left, bottom - 1)]
         _drag(notebook, [{"x": x, "y": y} for x, y in corners])
     notebook.wait_for_timeout(1000)
     n_selected = int(

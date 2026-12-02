@@ -34,6 +34,7 @@ from .forms import Branch
 from .forms import graph_menu
 from .graphs import GeneGene
 from .graphs import GenesHeatmap
+from .properties import _DEFAULT_TYPE_AXIS
 from .properties import UMAP
 from .properties import Block
 from .properties import BooleanMask
@@ -52,7 +53,6 @@ from .properties import Property
 from .properties import TotalUMIs
 from .properties import Type
 from .properties import TypeGroup
-from .properties import _DEFAULT_TYPE_AXIS
 from .properties import _shown_type_axis
 from .sources import SourceWidgets
 from .sources import graph_constructor
@@ -368,9 +368,7 @@ def _fill_focused_type(self: FocusedType, source: DafWidgets, sinks: VectorDataS
 
 
 @implements(FocusedType.editor, DafWidgets)
-def _focused_type_editor(
-    _cls: type, source: DafWidgets, axis: str, current: FocusedType | None
-) -> _GroupedTypesEditor:
+def _focused_type_editor(_cls: type, source: DafWidgets, axis: str, current: FocusedType | None) -> _GroupedTypesEditor:
     return _GroupedTypesEditor(
         type_axes=source._grouped_type_axes(axis),
         group_axes_of=source.type_group_axes,

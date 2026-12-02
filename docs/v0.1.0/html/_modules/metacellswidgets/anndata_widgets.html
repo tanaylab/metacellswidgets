@@ -91,6 +91,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">metacellsgraphspy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mg</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">anndata</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnnData</span>  <span class="c1"># type: ignore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dafpy.julia_import</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultValue</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">HeatmapGraph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">PointsGraph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">somegraphspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorDataSinks</span>
@@ -197,12 +198,24 @@
 
 <div class="viewcode-block" id="AnnDataWidgets.type_names">
 <a class="viewcode-back" href="../../anndata_widgets.html#metacellswidgets.anndata_widgets.AnnDataWidgets.type_names">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">type_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">type_names</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"type"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The names of the types (the distinct values of the ``type_property`` of the ``obs``, without missing ones),</span>
-<span class="sd">        sorted ignoring case.</span>
+<span class="sd">        sorted ignoring case. The only ``type_axis`` is ``type``.</span>
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">type_axis</span> <span class="o">!=</span> <span class="s2">"type"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"an AnnData has no type axis: </span><span class="si">{</span><span class="n">type_axis</span><span class="si">}</span><span class="s2"> (only its type_property)"</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">sorted</span><span class="p">({</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">type_property</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">()},</span> <span class="n">key</span><span class="o">=</span><span class="n">_name_order</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="AnnDataWidgets.type_axes">
+<a class="viewcode-back" href="../../anndata_widgets.html#metacellswidgets.anndata_widgets.AnnDataWidgets.type_axes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">type_axes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The type axes of the entries of the ``axis``: only ``type`` (the ``type_property`` of the ``obs``), for the</span>
+<span class="sd">        metacells, if the ``obs`` has it.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="k">if</span> <span class="n">axis</span> <span class="o">==</span> <span class="s2">"metacell"</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">type_property</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">adata</span><span class="o">.</span><span class="n">obs</span> <span class="k">else</span> <span class="p">[]</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_var_mask</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">column</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -263,8 +276,16 @@
     <span class="k">return</span> <span class="n">axis</span> <span class="o">==</span> <span class="s2">"metacell"</span> <span class="ow">and</span> <span class="n">source</span><span class="o">.</span><span class="n">type_property</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">adata</span><span class="o">.</span><span class="n">obs</span>
 
 
+<span class="nd">@implements</span><span class="p">(</span><span class="n">Type</span><span class="o">.</span><span class="n">has_editor</span><span class="p">,</span> <span class="n">AnnDataWidgets</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_type_has_editor</span><span class="p">(</span><span class="n">_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">_source</span><span class="p">:</span> <span class="n">AnnDataWidgets</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="c1"># The types are only those of the ``type_property``, so there is no type axis to pick.</span>
+    <span class="k">return</span> <span class="kc">False</span>
+
+
 <span class="nd">@implements</span><span class="p">(</span><span class="n">Type</span><span class="o">.</span><span class="n">fill</span><span class="p">,</span> <span class="n">AnnDataWidgets</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_fill_type</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Property</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">AnnDataWidgets</span><span class="p">,</span> <span class="n">sinks</span><span class="p">:</span> <span class="n">VectorDataSinks</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fill_type</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">Type</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">AnnDataWidgets</span><span class="p">,</span> <span class="n">sinks</span><span class="p">:</span> <span class="n">VectorDataSinks</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">type_axis</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"an AnnData has no type axis: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">type_axis</span><span class="si">}</span><span class="s2"> (only its type_property)"</span><span class="p">)</span>
     <span class="n">mg</span><span class="o">.</span><span class="n">ad_fill_type</span><span class="p">(</span>
         <span class="n">sinks</span><span class="p">,</span>
         <span class="n">source</span><span class="o">.</span><span class="n">adata</span><span class="p">,</span>
@@ -367,6 +388,8 @@
 
 <span class="nd">@implements</span><span class="p">(</span><span class="n">OfTypes</span><span class="o">.</span><span class="n">mask</span><span class="p">,</span> <span class="n">AnnDataWidgets</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_of_types_mask</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">OfTypes</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">AnnDataWidgets</span><span class="p">,</span> <span class="n">_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">type_axis</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"an AnnData has no type axis: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">type_axis</span><span class="si">}</span><span class="s2"> (only its type_property)"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">mg</span><span class="o">.</span><span class="n">ad_get_is_in_categories_vector</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">adata</span><span class="p">,</span> <span class="nb">property</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">type_property</span><span class="p">,</span> <span class="n">categories</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">types</span><span class="p">)</span>
 
 

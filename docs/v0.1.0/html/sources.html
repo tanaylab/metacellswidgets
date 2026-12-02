@@ -181,6 +181,33 @@
 </li>
 
 <li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.sources.SourceWidgets.type_axes">
+<code class="docutils literal notranslate">
+<span class="pre">SourceWidgets.type_axes()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.sources.SourceWidgets.type_group_axes">
+<code class="docutils literal notranslate">
+<span class="pre">SourceWidgets.type_group_axes()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.sources.SourceWidgets.type_group_names">
+<code class="docutils literal notranslate">
+<span class="pre">SourceWidgets.type_group_names()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.sources.SourceWidgets.properties">
 <code class="docutils literal notranslate">
 <span class="pre">SourceWidgets.properties()
@@ -814,6 +841,233 @@ its base classes, by the names of the methods.
 </dt>
 
 <dd class="field-odd">
+<p>
+<em>List
+</em>[str]
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.sources.SourceWidgets.type_axes">
+
+<span class="sig-name descname">
+<span class="pre">type_axes
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">axis
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/sources.html#SourceWidgets.type_axes">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.sources.SourceWidgets.type_axes" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The type axes of the entries of the 
+<code class="docutils literal notranslate">
+<span class="pre">axis
+</span>
+</code>, sorted (see 
+<code class="docutils literal notranslate">
+<span class="pre">metacellsgraphspy.get_type_axes
+</span>
+</code>). Each kind of
+data source which has types implements this.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>axis
+</strong> (
+<em>str
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>
+<em>List
+</em>[str]
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.sources.SourceWidgets.type_group_axes">
+
+<span class="sig-name descname">
+<span class="pre">type_group_axes
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">type_axis
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/sources.html#SourceWidgets.type_group_axes">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.sources.SourceWidgets.type_group_axes" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The axes which group the types of the 
+<code class="docutils literal notranslate">
+<span class="pre">type_axis
+</span>
+</code>, sorted (see 
+<code class="docutils literal notranslate">
+<span class="pre">metacellsgraphspy.get_type_group_axes
+</span>
+</code>).
+Each kind of data source which has groups of types implements this.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>type_axis
+</strong> (
+<em>str
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>
+<em>List
+</em>[str]
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.sources.SourceWidgets.type_group_names">
+
+<span class="sig-name descname">
+<span class="pre">type_group_names
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">type_group_axis
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/sources.html#SourceWidgets.type_group_names">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.sources.SourceWidgets.type_group_names" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>The names of the groups of types of the 
+<code class="docutils literal notranslate">
+<span class="pre">type_group_axis
+</span>
+</code>, sorted ignoring case. Each kind of data source
+which has groups of types implements this.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<p>
+<strong>type_group_axis
+</strong> (
+<em>str
+</em>)
+</p>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
 <p>
 <em>List
 </em>[str]

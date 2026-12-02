@@ -83,12 +83,10 @@
 <span class="c1"># pylint: disable=too-many-lines</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">FrozenSet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Generic</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
@@ -408,6 +406,9 @@
 <span class="c1"># The choices of showing fractions as percents, with their labels.</span>
 <span class="n">_PERCENT</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"Percent"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Fraction"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
 
+<span class="c1"># The choices of coloring the groups other than the focused one, with their labels.</span>
+<span class="n">_COLOR_OTHER_GROUPS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"Grey other groups"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Color other groups"</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+
 <span class="c1"># The choices of the genes a gene picker offers, with their labels: the marker genes only, or all the genes.</span>
 <span class="n">_GENE_FILTERS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">((</span><span class="s2">"Markers only"</span><span class="p">,</span> <span class="s2">"markers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"All genes"</span><span class="p">,</span> <span class="s2">"all"</span><span class="p">))</span>
 
@@ -708,6 +709,101 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_only_or</span><span class="p">(</span><span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">current</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="c1"># The ``current`` name if it is one of the ``names``, else the only one of the ``names`` (if there is just one).</span>
+    <span class="k">if</span> <span class="n">current</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">current</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">names</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_GroupedTypesEditor</span><span class="p">(</span>
+    <span class="n">ArgumentsEditor</span>
+<span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes</span>
+    <span class="c1"># Edit a property of the types and their groups: a type axis of the ``type_axes``, one of the ``group_axes_of`` it,</span>
+    <span class="c1"># and, given ``group_names_of``, one of the names of the group axis. Each starts with its current one (if any). A</span>
+    <span class="c1"># choice is shown only if it has several options, and a single option is picked. The ``build`` function makes the</span>
+    <span class="c1"># property from the picked type axis, group axis and group name (``None`` without ``group_names_of``).</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">type_axes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">group_axes_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
+        <span class="n">group_names_of</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">build</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span> <span class="n">Arguments</span><span class="p">],</span>
+        <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">group_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_type_axes</span> <span class="o">=</span> <span class="n">type_axes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes_of</span> <span class="o">=</span> <span class="n">group_axes_of</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_names_of</span> <span class="o">=</span> <span class="n">group_names_of</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_build</span> <span class="o">=</span> <span class="n">build</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span> <span class="o">=</span> <span class="n">NamePicker</span><span class="p">(</span><span class="n">type_axes</span><span class="p">,</span> <span class="n">_only_or</span><span class="p">(</span><span class="n">type_axes</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_type_axis_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="p">:</span> <span class="n">NamePicker</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="p">:</span> <span class="n">ComboPicker</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_group_axes</span><span class="p">(</span><span class="n">group_axis</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_group_axes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Offer the group axes of the picked type axis, starting with the ``group_axis`` (if it is one of them).</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">unobserve</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_group_axis_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="n">type_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span> <span class="o">=</span> <span class="p">()</span> <span class="k">if</span> <span class="n">type_axis</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axes_of</span><span class="p">(</span><span class="n">type_axis</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="o">=</span> <span class="n">NamePicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">,</span> <span class="n">_only_or</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_group_axis_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_groups</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_groups</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Offer the names of the picked group axis (if this edits a group), starting with the ``group`` (if it is one of</span>
+        <span class="c1"># them).</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="o">.</span><span class="n">unobserve</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_group_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">group_axis</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_names_of</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">group_axis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="o">=</span> <span class="n">ComboPicker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_names_of</span><span class="p">(</span><span class="n">group_axis</span><span class="p">),</span> <span class="n">group</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="n">group_axis</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_group_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Show the choices which have several options, and make the property once everything is picked.</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">children</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_type_axes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="n">children</span>
+        <span class="n">type_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">group_axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="n">type_axis</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">group_axis</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_names_of</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">group</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build</span><span class="p">(</span><span class="n">type_axis</span><span class="p">,</span> <span class="n">group_axis</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_blank</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_type_axis_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_group_axes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_group_axis_picker</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_group_axis_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group_picker</span><span class="o">.</span><span class="n">value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_groups</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_group_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">()</span>
+
+
 <div class="viewcode-block" id="AxisPicker">
 <a class="viewcode-back" href="../../editors.html#metacellswidgets.editors.AxisPicker">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">AxisPicker</span><span class="p">(</span><span class="n">ChoicePicker</span><span class="p">):</span>  <span class="c1"># pylint: disable=too-many-ancestors,abstract-method</span>
@@ -743,15 +839,6 @@
 <span class="c1">#: Decides which property a slot holds when the axis it follows changes, given the old axis, the new axis and the</span>
 <span class="c1">#: current property. Returning a property which doesn't exist for the new axis empties the slot.</span>
 <span class="n">OnAxisChange</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
-
-
-<span class="c1"># Whether the objects of the ``choice`` class take arguments other than look arguments (see ``Property``).</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_has_content_arguments</span><span class="p">(</span><span class="n">choice</span><span class="p">:</span> <span class="n">Type</span><span class="p">[</span><span class="n">Arguments</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-    <span class="k">if</span> <span class="n">choice</span><span class="o">.</span><span class="fm">__init__</span> <span class="ow">is</span> <span class="nb">object</span><span class="o">.</span><span class="fm">__init__</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">False</span>
-    <span class="n">look_arguments</span><span class="p">:</span> <span class="n">FrozenSet</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">choice</span><span class="p">,</span> <span class="s2">"_look_arguments"</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">())</span>
-    <span class="n">parameters</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">choice</span><span class="o">.</span><span class="fm">__init__</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="p">)[</span><span class="mi">1</span><span class="p">:]</span>
-    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">look_arguments</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">parameters</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="ClassPicker">
@@ -997,8 +1084,9 @@
 <span class="sd">    :py:class:`ClassPicker`), until that editor no longer shows it.</span>
 
 <span class="sd">    In a colors or a sizes slot, the picker also edits the look arguments of the picked property: whether to show its</span>
-<span class="sd">    legend, for a property shown on a log scale, its log base, and for a fraction, whether it is shown as a percent (see</span>
-<span class="sd">    :py:class:`ChoicePicker`). While a look argument</span>
+<span class="sd">    legend, for a property shown on a log scale, its log base, for a fraction, whether it is shown as a percent, and for</span>
+<span class="sd">    the types focused on one group, whether the other groups have their own colors (see :py:class:`ChoicePicker`).</span>
+<span class="sd">    While a look argument</span>
 <span class="sd">    is ``DEFAULT``, its widget</span>
 <span class="sd">    shows the default of the property's data source (see :py:meth:`Property.look_default`). Changing a widget sets the</span>
 <span class="sd">    argument.</span>
@@ -1047,6 +1135,14 @@
                 <span class="n">percent</span> <span class="o">=</span> <span class="n">ChoicePicker</span><span class="p">(</span><span class="n">_PERCENT</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_look</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"percent"</span><span class="p">,</span> <span class="n">DEFAULT</span><span class="p">),</span> <span class="n">choice</span><span class="o">.</span><span class="n">look_default</span><span class="p">(</span><span class="s2">"percent"</span><span class="p">))</span>
                 <span class="n">percent</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_look_change</span><span class="p">,</span> <span class="s2">"percent"</span><span class="p">),</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
                 <span class="n">widgets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">percent</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s2">"color_other_groups"</span> <span class="ow">in</span> <span class="n">look_arguments</span><span class="p">:</span>
+                <span class="n">color_other_groups</span> <span class="o">=</span> <span class="n">ChoicePicker</span><span class="p">(</span>
+                    <span class="n">_COLOR_OTHER_GROUPS</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_look</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"color_other_groups"</span><span class="p">,</span> <span class="n">DEFAULT</span><span class="p">),</span>
+                    <span class="n">choice</span><span class="o">.</span><span class="n">look_default</span><span class="p">(</span><span class="s2">"color_other_groups"</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="n">color_other_groups</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">functools</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_look_change</span><span class="p">,</span> <span class="s2">"color_other_groups"</span><span class="p">),</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+                <span class="n">widgets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">color_other_groups</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_look_box</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="n">widgets</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_look_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1079,12 +1175,14 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_properties</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">choices</span>
         <span class="c1"># The picker's own value is one of the shown properties. Only this object is left out, so an equal property</span>
-        <span class="c1"># which another editor shows still covers it.</span>
+        <span class="c1"># which another editor shows still covers it. A property with nothing to edit has only one object, which is</span>
+        <span class="c1"># left out if the side shows it.</span>
         <span class="n">covered</span> <span class="o">=</span> <span class="p">[</span><span class="n">shown</span> <span class="k">for</span> <span class="n">shown</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_properties</span><span class="o">.</span><span class="n">properties</span><span class="p">()</span> <span class="k">if</span> <span class="n">shown</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">]</span>
         <span class="k">return</span> <span class="p">[</span>
             <span class="n">choice</span>
             <span class="k">for</span> <span class="n">choice</span> <span class="ow">in</span> <span class="n">choices</span>
-            <span class="k">if</span> <span class="n">_has_content_arguments</span><span class="p">(</span><span class="n">choice</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">shown</span><span class="o">.</span><span class="n">has_same_content</span><span class="p">(</span><span class="n">choice</span><span class="p">())</span> <span class="k">for</span> <span class="n">shown</span> <span class="ow">in</span> <span class="n">covered</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">choice</span><span class="o">.</span><span class="n">has_editor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_axis</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">shown</span><span class="o">.</span><span class="n">has_same_content</span><span class="p">(</span><span class="n">choice</span><span class="p">())</span> <span class="k">for</span> <span class="n">shown</span> <span class="ow">in</span> <span class="n">covered</span><span class="p">)</span>
         <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_shown_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_change</span><span class="p">:</span> <span class="n">Dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>

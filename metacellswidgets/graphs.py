@@ -46,12 +46,12 @@ from .entries import GeneSelection
 from .entries import GeneSelectionPicker
 from .entries import TopMarkers
 from .forms import GraphForm
+from .properties import _DEFAULT_TYPE_AXIS
 from .properties import IsLateral
 from .properties import NCells
 from .properties import Property
 from .properties import Slot
 from .properties import Type
-from .properties import _DEFAULT_TYPE_AXIS
 from .selections import _box_of
 from .selections import _lasso_of
 from .selections import _selected_names

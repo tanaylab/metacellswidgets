@@ -119,6 +119,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.entries</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneSelectionPicker</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.entries</span><span class="w"> </span><span class="kn">import</span> <span class="n">TopMarkers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.forms</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphForm</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">_DEFAULT_TYPE_AXIS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">IsLateral</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">NCells</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
@@ -259,11 +260,11 @@
 <a class="viewcode-back" href="../../graphs.html#metacellswidgets.graphs.GeneGene.default_colors">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">default_colors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Property</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        The colors of the points when ``colors`` is left out: the type of each entry, if the data has it. The entries</span>
-<span class="sd">        are of the ``axis`` (by default, the form's).</span>
+<span class="sd">        The colors of the points when ``colors`` is left out: the type of each entry, if the data has the ``type`` type</span>
+<span class="sd">        axis. The entries are of the ``axis`` (by default, the form's).</span>
 <span class="sd">        """</span>
         <span class="n">axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shown_axis</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">axis</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="n">axis</span>
-        <span class="k">return</span> <span class="n">Type</span><span class="p">()</span> <span class="k">if</span> <span class="n">Type</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
+        <span class="k">return</span> <span class="n">Type</span><span class="p">()</span> <span class="k">if</span> <span class="n">_DEFAULT_TYPE_AXIS</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">type_axes</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span></div>
 
 
 <div class="viewcode-block" id="GeneGene.default_sizes">
@@ -456,10 +457,10 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">default_column_annotations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">DefaultValue</span> <span class="o">=</span> <span class="n">DEFAULT</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Property</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The annotations of the columns (the entries) when ``column_annotations`` is left out: the type of each entry,</span>
-<span class="sd">        if the data has it. The entries are of the ``axis`` (by default, the form's).</span>
+<span class="sd">        if the data has the ``type`` type axis. The entries are of the ``axis`` (by default, the form's).</span>
 <span class="sd">        """</span>
         <span class="n">axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shown_axis</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">axis</span><span class="p">,</span> <span class="n">DefaultValue</span><span class="p">)</span> <span class="k">else</span> <span class="n">axis</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">property_class</span><span class="p">()</span> <span class="k">for</span> <span class="n">property_class</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Type</span><span class="p">,)</span> <span class="k">if</span> <span class="n">property_class</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">axis</span><span class="p">)]</span></div>
+        <span class="k">return</span> <span class="p">[</span><span class="n">Type</span><span class="p">()]</span> <span class="k">if</span> <span class="n">_DEFAULT_TYPE_AXIS</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">type_axes</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span> <span class="k">else</span> <span class="p">[]</span></div>
 
 
 <div class="viewcode-block" id="GenesHeatmap.shown_axis">

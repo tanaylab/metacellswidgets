@@ -249,7 +249,7 @@ class Property(Arguments):
 
 
 # Whether the objects of the property class take arguments other than its look arguments.
-def _has_content_arguments(property_class: type) -> bool:
+def _has_content_arguments(property_class: type[Arguments]) -> bool:
     if property_class.__init__ is object.__init__:
         return False
     look_arguments: FrozenSet[str] = getattr(property_class, "_look_arguments", frozenset())
@@ -454,6 +454,7 @@ class FocusedType(Property):
         self.type_axis = _given_type_axis(type_axis)
         self.color_other_groups = color_other_groups
         self.show_legend = show_legend
+
 
 Block = category_property("Block", property="block", data_source=mg.fill_block, doc="The block each entry belongs to.")
 

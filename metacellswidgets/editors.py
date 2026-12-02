@@ -10,12 +10,10 @@ incomplete), and the pickers' is the chosen string (or ``None`` while nothing is
 # pylint: disable=too-many-lines
 
 import functools
-import inspect
 from contextlib import contextmanager
 from typing import Any
 from typing import Callable
 from typing import Dict
-from typing import FrozenSet
 from typing import Generic
 from typing import Iterator
 from typing import List
@@ -584,7 +582,9 @@ def _only_or(names: Sequence[str], current: str | None) -> str | None:
     return None
 
 
-class _GroupedTypesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
+class _GroupedTypesEditor(
+    ArgumentsEditor
+):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
     # Edit a property of the types and their groups: a type axis of the ``type_axes``, one of the ``group_axes_of`` it,
     # and, given ``group_names_of``, one of the names of the group axis. Each starts with its current one (if any). A
     # choice is shown only if it has several options, and a single option is picked. The ``build`` function makes the

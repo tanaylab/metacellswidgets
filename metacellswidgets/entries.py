@@ -349,7 +349,9 @@ def _names_file_name_part(names: Sequence[str], counted: str) -> str:
     return f"of_{len(names)}_{counted}"
 
 
-class _TypeNamesEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
+class _TypeNamesEditor(
+    ArgumentsEditor
+):  # pylint: disable=too-many-ancestors,abstract-method,too-many-instance-attributes
     # The editor of a filter of the entries by the names of their types, or of the groups of their types: a type axis of
     # the ``type_axes``, given ``group_axes_of``, one of the group axes of it, and a list of the names of the group axis
     # (or of the type axis). Each starts with its current one (if any). An axis is shown only if it has several options,

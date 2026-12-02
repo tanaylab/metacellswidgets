@@ -264,6 +264,36 @@
         <span class="k">return</span> <span class="p">[</span><span class="n">axis</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">registered_axes</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_axis</span><span class="p">(</span><span class="n">axis</span><span class="p">)]</span></div>
 
 
+<div class="viewcode-block" id="SourceWidgets.type_axes">
+<a class="viewcode-back" href="../../sources.html#metacellswidgets.sources.SourceWidgets.type_axes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">type_axes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The type axes of the entries of the ``axis``, sorted (see ``metacellsgraphspy.get_type_axes``). Each kind of</span>
+<span class="sd">        data source which has types implements this.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[]</span></div>
+
+
+<div class="viewcode-block" id="SourceWidgets.type_group_axes">
+<a class="viewcode-back" href="../../sources.html#metacellswidgets.sources.SourceWidgets.type_group_axes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">type_group_axes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The axes which group the types of the ``type_axis``, sorted (see ``metacellsgraphspy.get_type_group_axes``).</span>
+<span class="sd">        Each kind of data source which has groups of types implements this.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[]</span></div>
+
+
+<div class="viewcode-block" id="SourceWidgets.type_group_names">
+<a class="viewcode-back" href="../../sources.html#metacellswidgets.sources.SourceWidgets.type_group_names">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">type_group_names</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_group_axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The names of the groups of types of the ``type_group_axis``, sorted ignoring case. Each kind of data source</span>
+<span class="sd">        which has groups of types implements this.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[]</span></div>
+
+
 <div class="viewcode-block" id="SourceWidgets.properties">
 <a class="viewcode-back" href="../../sources.html#metacellswidgets.sources.SourceWidgets.properties">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">properties</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">slot</span><span class="p">:</span> <span class="n">Slot</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Type</span><span class="p">[</span><span class="n">Property</span><span class="p">]]:</span>
