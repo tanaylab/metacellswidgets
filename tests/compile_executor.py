@@ -11,6 +11,7 @@ import sys
 from typing import Dict
 
 import dafpy as dp
+from dafpy.compile_tracing import wrapped
 
 import metacellswidgets as mw
 from metacellswidgets.compile_cases import CASES
@@ -30,6 +31,10 @@ def _run(case: CompileCase, source: mw.DafWidgets) -> None:
         print(f"RAISED {case.name} graph: {error}", flush=True)
         return
     for name, entry_point in named_entry_points:
+        if name == "editor":
+            # Tracing wraps only the public functions, and the editor's own steps (making its widgets, drawing the
+            # graph) are private, so what they compile would go unnoticed. This traces the whole entry point instead.
+            entry_point = wrapped(entry_point)
         try:
             entry_point()
         except RuntimeError as error:
