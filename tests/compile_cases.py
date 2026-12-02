@@ -20,7 +20,6 @@ KNOWN_GAPS = {
     "gene_gene",
     "gene_gene.blocks",
     "gene_gene.colors.expression",
-    "gene_gene.size",
     "genes_heatmap",
     "genes_heatmap.groups",
     "memory.gene_gene",
