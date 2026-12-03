@@ -156,11 +156,13 @@ class Tweak(Arguments):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,  # pylint: disable=unused-argument
         current: "Tweak | None",  # pylint: disable=unused-argument
     ) -> Widget | None:
         """
         A widget for editing the tweak's arguments for the ``source``, starting from the ``current`` tweak (if any). The
+        ``graph_type`` is the type of the form's graph (e.g. ``HeatmapGraph``), known even before a graph is shown. The
         ``graph`` is the form's graph as last shown, e.g. for starting a new tweak from its title, or ``None`` if no
         graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak's own defaults.
         When the shown graph changes, the editor's ``update_graph`` is called with the new one (see
@@ -279,7 +281,7 @@ class TweakPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstract-m
     def _editor_of(self, choice: Type[Arguments], current: Arguments | None) -> ArgumentsEditor | None:
         assert issubclass(choice, Tweak)
         assert current is None or isinstance(current, Tweak)
-        return choice.editor(self._source, self._graph, current)
+        return choice.editor(self._source, self._graph_type, self._graph, current)
 
 
 # Plotly's own default size of a figure, which a new ``Size`` starts from when there is no shown graph.
@@ -353,11 +355,12 @@ class Size(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],
         graph: Graph | None,
         current: Tweak | None,
     ) -> ArgumentsEditor:
         assert current is None or isinstance(current, Size)
-        return _SizeEditor(graph, current)
+        return _SizeEditor(graph_type, graph, current)
 
 
 class _OptionalNumber:
@@ -448,20 +451,21 @@ class _SizeDimension:  # pylint: disable=too-many-instance-attributes
     # hover gives the shown graph's data and figure sizes in the dimension. The dropdown picks the way the dimension is
     # given ("auto", "figure", "data", or "cell" in a heatmap). While it is given, the field is the number, which is a
     # fraction for a cell. Otherwise, the field is a disabled text marked as the default, which says "auto". Picking a
-    # way sets the number to the way's start, so the shown size doesn't change. A cell size is disabled while the shown
-    # graph isn't a heatmap, which leaves it out.
+    # way sets the number to the way's start, so the shown size doesn't change. A cell size is disabled in a graph of the
+    # ``graph_type`` which isn't a heatmap, which leaves it out.
 
-    def __init__(
+    def __init__(  # pylint: disable=too-many-positional-arguments
         self,
         dimension: str,
         size: int | DefaultValue,
         data_size: int | DefaultValue,
         cell_size: float | DefaultValue,
+        graph_type: Type[Graph],
         graph: Graph | None,
     ) -> None:
         self._dimension = dimension
         self._starts = _size_starts(graph, dimension)
-        self._is_cell_left_out = graph is not None and not isinstance(graph, HeatmapGraph)
+        self._is_cell_left_out = not issubclass(graph_type, HeatmapGraph)
         mode: str | DefaultValue = DEFAULT
         number = self._starts["figure"]
         cell_number = self._starts.get("cell", 0.0)
@@ -518,10 +522,9 @@ class _SizeDimension:  # pylint: disable=too-many-instance-attributes
             self.label.value = f'<span title="{hover}">{name}</span>'  # NOT F-STRING
 
     def update_graph(self, graph: Graph | None) -> None:  # pylint: disable=missing-function-docstring
-        # Follow the newly shown ``graph``: the numbers from which the ways start, the ways offered, whether a cell size
-        # is left out, and the label's hover.
+        # Follow the newly shown ``graph``: the numbers from which the ways start, the ways offered, and the label's
+        # hover.
         self._starts = _size_starts(graph, self._dimension)
-        self._is_cell_left_out = graph is not None and not isinstance(graph, HeatmapGraph)
         self.mode.set_choices(_size_modes(graph, self.mode.value), self.mode.value)
         self._show_field()
         self._show_label(graph)
@@ -539,12 +542,14 @@ class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
     # The editor of a ``Size``: for each of the width and the height, the way it is given and the number. A new ``Size``
     # leaves both "auto", as the graph is, until a dimension is given.
 
-    def __init__(self, graph: Graph | None, current: Size | None) -> None:
+    def __init__(self, graph_type: Type[Graph], graph: Graph | None, current: Size | None) -> None:
         super().__init__()
         if current is None:
             current = Size()
-        self._width = _SizeDimension("width", current.width, current.data_width, current.cell_width, graph)
-        self._height = _SizeDimension("height", current.height, current.data_height, current.cell_height, graph)
+        self._width = _SizeDimension("width", current.width, current.data_width, current.cell_width, graph_type, graph)
+        self._height = _SizeDimension(
+            "height", current.height, current.data_height, current.cell_height, graph_type, graph
+        )
         self.children = [
             self._width.label,
             self._width.mode,
@@ -607,6 +612,7 @@ class Margins(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,  # pylint: disable=unused-argument
         current: Tweak | None,
     ) -> ArgumentsEditor:
@@ -686,6 +692,7 @@ class TicksAngles(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,
         current: Tweak | None,
     ) -> ArgumentsEditor:
@@ -806,6 +813,7 @@ class GroupsGaps(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,
         current: Tweak | None,
     ) -> ArgumentsEditor:
@@ -863,6 +871,7 @@ class Dendograms(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,  # pylint: disable=unused-argument
         current: Tweak | None,
     ) -> ArgumentsEditor:
@@ -903,6 +912,7 @@ class Title(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,
         current: Tweak | None,
     ) -> ArgumentsEditor:
@@ -945,6 +955,7 @@ class Legends(Tweak):
     def editor(
         cls,
         source: "SourceWidgets",  # pylint: disable=unused-argument
+        graph_type: Type[Graph],  # pylint: disable=unused-argument
         graph: Graph | None,  # pylint: disable=unused-argument
         current: Tweak | None,
     ) -> ArgumentsEditor:

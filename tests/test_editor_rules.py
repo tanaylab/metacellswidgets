@@ -20,6 +20,7 @@ from ipywidgets import Button  # type: ignore
 from ipywidgets import Checkbox  # type: ignore
 from ipywidgets import Combobox  # type: ignore
 from ipywidgets import Dropdown  # type: ignore
+from ipywidgets import FloatText  # type: ignore
 from ipywidgets import IntText  # type: ignore
 from ipywidgets import Text  # type: ignore
 from ipywidgets import Widget  # type: ignore
@@ -50,14 +51,14 @@ def _check(widget: Widget, *, is_in_optional_numbers: bool = False) -> None:
         assert widget.description != "Reset to default"
     if isinstance(widget, Checkbox):
         assert is_in_optional_numbers, f"a checkbox outside an optional number: {widget}"
-    if isinstance(widget, (Dropdown, Text, IntText, BoundedIntText, BoundedFloatText)):
+    if isinstance(widget, (Dropdown, Text, IntText, BoundedIntText, FloatText, BoundedFloatText)):
         assert widget.layout.border in _BORDERS, f"a value field without the default's border: {widget}"
         assert not widget.description, f"a value field with its own label: {widget.description}"
     if isinstance(widget, Dropdown):
         assert widget.layout.width == "max-content", f"a dropdown not as wide as its options: {widget}"
     elif isinstance(widget, Combobox):
         assert widget.layout.width.endswith("ch"), f"a combobox not as wide as its options: {widget}"
-    elif isinstance(widget, (Text, IntText, BoundedIntText, BoundedFloatText)):
+    elif isinstance(widget, (Text, IntText, BoundedIntText, FloatText, BoundedFloatText)):
         assert widget.layout.width, f"a text or number field of the default width: {widget}"
     for child in getattr(widget, "children", ()):
         _check(child, is_in_optional_numbers=is_in_optional_numbers)
@@ -113,8 +114,8 @@ def test_tweaks_editors(tmp_path: Path) -> None:
     for source in _sources(tmp_path):
         for picker in _with_each_choice(mw.TweakPicker(source, sg.PointsGraph, None)):
             _check(picker)
-    for size in (mw.Size(width=640, data_height=300), mw.Size()):
-        _check(mw.Size.editor(mw.DafWidgets(_daf()), None, size))
+    for size in (mw.Size(width=640, data_height=300), mw.Size(cell_width=2.5), mw.Size()):
+        _check(mw.Size.editor(mw.DafWidgets(_daf()), sg.HeatmapGraph, None, size))
 
 
 def test_entries_editors(tmp_path: Path) -> None:
