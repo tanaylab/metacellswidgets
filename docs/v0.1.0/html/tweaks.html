@@ -152,6 +152,15 @@
 <ul>
 
 <li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.Dendograms.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">Dendograms.is_same_change()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.tweaks.Dendograms.editor">
 <code class="docutils literal notranslate">
 <span class="pre">Dendograms.editor()
@@ -181,6 +190,15 @@
 </code>
 </a>
 <ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.GroupsGaps.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">GroupsGaps.is_same_change()
+</span>
+</code>
+</a>
+</li>
 
 <li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.tweaks.GroupsGaps.is_offered">
@@ -232,6 +250,15 @@
 </li>
 
 <li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.Legends.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">Legends.is_same_change()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.tweaks.Legends.editor">
 <code class="docutils literal notranslate">
 <span class="pre">Legends.editor()
@@ -257,6 +284,15 @@
 <a class="reference internal" href="#metacellswidgets.tweaks.Margins.apply">
 <code class="docutils literal notranslate">
 <span class="pre">Margins.apply()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.Margins.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">Margins.is_same_change()
 </span>
 </code>
 </a>
@@ -294,6 +330,15 @@
 </li>
 
 <li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.Size.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">Size.is_same_change()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.tweaks.Size.editor">
 <code class="docutils literal notranslate">
 <span class="pre">Size.editor()
@@ -314,6 +359,15 @@
 </code>
 </a>
 <ul>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.TicksAngles.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">TicksAngles.is_same_change()
+</span>
+</code>
+</a>
+</li>
 
 <li class="toctree-l4">
 <a class="reference internal" href="#metacellswidgets.tweaks.TicksAngles.editor">
@@ -381,6 +435,15 @@
 <a class="reference internal" href="#metacellswidgets.tweaks.Tweak.apply">
 <code class="docutils literal notranslate">
 <span class="pre">Tweak.apply()
+</span>
+</code>
+</a>
+</li>
+
+<li class="toctree-l4">
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak.is_same_change">
+<code class="docutils literal notranslate">
+<span class="pre">Tweak.is_same_change()
 </span>
 </code>
 </a>
@@ -1229,6 +1292,115 @@ the graph has it.
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.Dendograms.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#Dendograms.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.Dendograms.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.Dendograms.editor">
 
 <span class="property">
@@ -1253,7 +1425,19 @@ the graph has it.
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -1287,6 +1471,15 @@ the graph has it.
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -1295,11 +1488,21 @@ the graph has it.
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -1349,9 +1552,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -1645,6 +1876,115 @@ they are subgrouped.
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.GroupsGaps.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#GroupsGaps.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.GroupsGaps.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.GroupsGaps.is_offered">
 
 <span class="property">
@@ -1758,7 +2098,19 @@ is hidden, and the form leaves it out; the row comes back when the tweak is offe
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -1792,6 +2144,15 @@ is hidden, and the form leaves it out; the row comes back when the tweak is offe
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -1800,11 +2161,21 @@ is hidden, and the form leaves it out; the row comes back when the tweak is offe
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -1854,9 +2225,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -2204,6 +2603,115 @@ it for each graph type it applies to; for any other graph type, this is an error
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.Legends.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#Legends.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.Legends.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.Legends.editor">
 
 <span class="property">
@@ -2228,7 +2736,19 @@ it for each graph type it applies to; for any other graph type, this is an error
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -2262,6 +2782,15 @@ it for each graph type it applies to; for any other graph type, this is an error
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -2270,11 +2799,21 @@ it for each graph type it applies to; for any other graph type, this is an error
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -2324,9 +2863,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -2646,6 +3213,115 @@ it for each graph type it applies to; for any other graph type, this is an error
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.Margins.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#Margins.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.Margins.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.Margins.editor">
 
 <span class="property">
@@ -2670,7 +3346,19 @@ it for each graph type it applies to; for any other graph type, this is an error
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -2704,6 +3392,15 @@ it for each graph type it applies to; for any other graph type, this is an error
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -2712,11 +3409,21 @@ it for each graph type it applies to; for any other graph type, this is an error
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -2766,9 +3473,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -3183,6 +3918,115 @@ it for each graph type it applies to; for any other graph type, this is an error
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.Size.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#Size.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.Size.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.Size.editor">
 
 <span class="property">
@@ -3207,7 +4051,19 @@ it for each graph type it applies to; for any other graph type, this is an error
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -3241,6 +4097,15 @@ it for each graph type it applies to; for any other graph type, this is an error
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -3249,11 +4114,21 @@ it for each graph type it applies to; for any other graph type, this is an error
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -3303,9 +4178,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -3483,6 +4386,115 @@ is left as the graph has it.
 
 <dl class="py method">
 
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.TicksAngles.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#TicksAngles.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.TicksAngles.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
 <dt class="sig sig-object py" id="metacellswidgets.tweaks.TicksAngles.editor">
 
 <span class="property">
@@ -3507,7 +4519,19 @@ is left as the graph has it.
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -3541,6 +4565,15 @@ is left as the graph has it.
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -3549,11 +4582,21 @@ is left as the graph has it.
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -3603,9 +4646,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -3997,7 +5068,19 @@ it for each graph type it applies to; for any other graph type, this is an error
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -4031,6 +5114,15 @@ it for each graph type it applies to; for any other graph type, this is an error
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -4039,11 +5131,21 @@ it for each graph type it applies to; for any other graph type, this is an error
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -4093,9 +5195,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -4277,6 +5407,115 @@ it for each graph type it applies to; for any other graph type, this is an error
 
 <dd class="field-even">
 <p>None
+</p>
+
+</dd>
+
+</dl>
+
+</dd>
+</dl>
+
+
+<dl class="py method">
+
+<dt class="sig sig-object py" id="metacellswidgets.tweaks.Tweak.is_same_change">
+
+<span class="sig-name descname">
+<span class="pre">is_same_change
+</span>
+</span>
+<span class="sig-paren">(
+</span>
+<em class="sig-param">
+<span class="n">
+<span class="pre">other
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">graph
+</span>
+</span>
+</em>
+<span class="sig-paren">)
+</span>
+<a class="reference internal" href="_modules/metacellswidgets/tweaks.html#Tweak.is_same_change">
+<span class="viewcode-link">
+<span class="pre">[source]
+</span>
+</span>
+</a>
+<a class="headerlink" href="#metacellswidgets.tweaks.Tweak.is_same_change" title="Link to this definition">
+</a>
+</dt>
+
+<dd>
+<p>Whether the tweak changes the 
+<code class="docutils literal notranslate">
+<span class="pre">graph
+</span>
+</code> (which the form last showed) exactly as the 
+<code class="docutils literal notranslate">
+<span class="pre">other
+</span>
+</code> tweak does, or (if
+it is 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code>) whether it doesn’t change it at all. The editor doesn’t redraw a graph whose tweaks only changed
+to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+defines this in its class.
+</p>
+
+<dl class="field-list simple">
+
+<dt class="field-odd">Parameters
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-odd">
+<ul class="simple">
+
+<li>
+<p>
+<strong>other
+</strong> (
+<a class="reference internal" href="#metacellswidgets.tweaks.Tweak" title="metacellswidgets.tweaks.Tweak">
+<em>Tweak
+</em>
+</a>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>graph
+</strong> (
+<em>Graph
+</em>)
+</p>
+</li>
+
+</ul>
+
+</dd>
+
+<dt class="field-even">Return type
+<span class="colon">:
+</span>
+</dt>
+
+<dd class="field-even">
+<p>bool
 </p>
 
 </dd>
@@ -4486,7 +5725,19 @@ is hidden, and the form leaves it out; the row comes back when the tweak is offe
 </em>, 
 <em class="sig-param">
 <span class="n">
+<span class="pre">graph_type
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
 <span class="pre">graph
+</span>
+</span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
 </span>
 </span>
 </em>, 
@@ -4520,6 +5771,15 @@ is hidden, and the form leaves it out; the row comes back when the tweak is offe
 </code> tweak (if any). The
 
 <code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code> is the type of the form’s graph (e.g. 
+<code class="docutils literal notranslate">
+<span class="pre">HeatmapGraph
+</span>
+</code>), known even before a graph is shown. The
+
+<code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
 </code> is the form’s graph as last shown, e.g. for starting a new tweak from its title, or 
@@ -4528,11 +5788,21 @@ is hidden, and the form leaves it out; the row comes back when the tweak is offe
 </span>
 </code> if no
 graph was shown yet (e.g. while the form is incomplete); the editor then starts from the tweak’s own defaults.
-When the shown graph changes, the editor’s 
+The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while the graph doesn’t give its width, or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when
+the shown width is the graph’s own. When the shown graph or its shown width changes, the editor’s
+
 <code class="docutils literal notranslate">
 <span class="pre">update_graph
 </span>
-</code> is called with the new one (see
+</code> is called with the new ones (see
 
 <a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
 <code class="xref py py-meth docutils literal notranslate">
@@ -4582,9 +5852,37 @@ source with
 
 <li>
 <p>
+<strong>graph_type
+</strong> (
+<em>Type
+</em>
+<em>[
+</em>
+<em>Graph
+</em>
+<em>]
+</em>)
+</p>
+</li>
+
+<li>
+<p>
 <strong>graph
 </strong> (
 <em>Graph
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
 </em>
 <em> | 
 </em>
@@ -4712,12 +6010,24 @@ if it showed none yet); or none. Picking a tweak with arguments shows its editor
 <code class="docutils literal notranslate">
 <span class="pre">source
 </span>
-</code> and the
+</code>, the
 
+<code class="docutils literal notranslate">
+<span class="pre">graph_type
+</span>
+</code>, the 
 <code class="docutils literal notranslate">
 <span class="pre">graph
 </span>
-</code>. While the picked tweak isn’t offered for the shown graph, the picker isn’t 
+</code> and the width the figure is shown at (see
+
+<a class="reference internal" href="editors.html#metacellswidgets.editors.ArgumentsEditor.update_graph" title="metacellswidgets.editors.ArgumentsEditor.update_graph">
+<code class="xref py py-meth docutils literal notranslate">
+<span class="pre">update_graph()
+</span>
+</code>
+</a>, which gives it). While the picked tweak isn’t
+offered for the shown graph, the picker isn’t 
 <code class="docutils literal notranslate">
 <span class="pre">is_valid
 </span>
@@ -4809,6 +6119,12 @@ if it showed none yet); or none. Picking a tweak with arguments shows its editor
 <span class="pre">graph
 </span>
 </span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
+</span>
+</span>
 </em>
 <span class="sig-paren">)
 </span>
@@ -4828,7 +6144,18 @@ if it showed none yet); or none. Picking a tweak with arguments shows its editor
 <span class="pre">graph
 </span>
 </code> the form shows, each time it is drawn, so an editor whose starting values come from
-the graph (e.g. a tweak’s size) can follow it. A value the user set is kept. By default, nothing changes.
+the graph (e.g. a tweak’s size) can follow it. The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while
+the graph doesn’t give its width (the editor shows the figure as wide as its box), or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when the shown
+width is the graph’s own. This is also called when only the shown width changes (e.g. the window was resized).
+A value the user set is kept. By default, nothing changes.
 </p>
 
 <dl class="field-list simple">
@@ -4839,12 +6166,31 @@ the graph (e.g. a tweak’s size) can follow it. A value the user set is kept. B
 </dt>
 
 <dd class="field-odd">
+<ul class="simple">
+
+<li>
 <p>
 <strong>graph
 </strong> (
 <em>Any
 </em>)
 </p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+</ul>
 
 </dd>
 

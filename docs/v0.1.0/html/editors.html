@@ -854,6 +854,12 @@ have); its
 <span class="pre">graph
 </span>
 </span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
+</span>
+</span>
 </em>
 <span class="sig-paren">)
 </span>
@@ -873,7 +879,18 @@ have); its
 <span class="pre">graph
 </span>
 </code> the form shows, each time it is drawn, so an editor whose starting values come from
-the graph (e.g. a tweak’s size) can follow it. A value the user set is kept. By default, nothing changes.
+the graph (e.g. a tweak’s size) can follow it. The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while
+the graph doesn’t give its width (the editor shows the figure as wide as its box), or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when the shown
+width is the graph’s own. This is also called when only the shown width changes (e.g. the window was resized).
+A value the user set is kept. By default, nothing changes.
 </p>
 
 <dl class="field-list simple">
@@ -884,12 +901,31 @@ the graph (e.g. a tweak’s size) can follow it. A value the user set is kept. B
 </dt>
 
 <dd class="field-odd">
+<ul class="simple">
+
+<li>
 <p>
 <strong>graph
 </strong> (
 <em>Any
 </em>)
 </p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+</ul>
 
 </dd>
 
@@ -3299,6 +3335,12 @@ shows the default of the new axis. A changed list keeps its rows, each following
 <span class="pre">graph
 </span>
 </span>
+</em>, 
+<em class="sig-param">
+<span class="n">
+<span class="pre">shown_width
+</span>
+</span>
 </em>
 <span class="sig-paren">)
 </span>
@@ -3318,7 +3360,18 @@ shows the default of the new axis. A changed list keeps its rows, each following
 <span class="pre">graph
 </span>
 </code> the form shows, each time it is drawn, so an editor whose starting values come from
-the graph (e.g. a tweak’s size) can follow it. A value the user set is kept. By default, nothing changes.
+the graph (e.g. a tweak’s size) can follow it. The 
+<code class="docutils literal notranslate">
+<span class="pre">shown_width
+</span>
+</code> is the width the figure is shown at, while
+the graph doesn’t give its width (the editor shows the figure as wide as its box), or 
+<code class="docutils literal notranslate">
+<span class="pre">None
+</span>
+</code> when the shown
+width is the graph’s own. This is also called when only the shown width changes (e.g. the window was resized).
+A value the user set is kept. By default, nothing changes.
 </p>
 
 <dl class="field-list simple">
@@ -3329,12 +3382,31 @@ the graph (e.g. a tweak’s size) can follow it. A value the user set is kept. B
 </dt>
 
 <dd class="field-odd">
+<ul class="simple">
+
+<li>
 <p>
 <strong>graph
 </strong> (
 <em>Any
 </em>)
 </p>
+</li>
+
+<li>
+<p>
+<strong>shown_width
+</strong> (
+<em>int
+</em>
+<em> | 
+</em>
+<em>None
+</em>)
+</p>
+</li>
+
+</ul>
 
 </dd>
 
