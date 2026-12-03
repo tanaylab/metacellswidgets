@@ -450,6 +450,31 @@ def test_drag_bars_keep_the_cell_size() -> None:
     assert graph.data_size(cell_size=MaybeFloatSize(width=size.cell_width)).width == sizes.data.width + 100
 
 
+def test_size_starts_at_the_shown_width() -> None:
+    """
+    A ``Size`` switched from "auto" starts from the width the figure is shown at (as wide as its box), not from the
+    width its graph was laid out at. It follows the box when it is resized, which builds no graph.
+    """
+    form = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B", tweaks=[mw.Size()])
+    session = _EditSession(form.source, form)
+    session._show_form()
+    session._width_watcher.width = 1200
+    form._poll_redraw(session._redraw)
+    graph = form._kept_graph
+    assert graph is not None
+    assert graph.sizes.figure.width != 1200
+    assert session._tweaks is not None
+    (row,) = session._tweaks._rows
+    width = row._editor._width
+    width.mode._dropdown.index = 1
+    assert width.number.value == 1200
+    width.mode._dropdown.index = 0
+    session._width_watcher.width = 1300
+    session._poll_width()
+    width.mode._dropdown.index = 1
+    assert width.number.value == 1300
+
+
 def test_advanced_sections() -> None:
     """
     The lists among the children of a form's editor, and the tweaks, are its sections, without their heads. The

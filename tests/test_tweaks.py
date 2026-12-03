@@ -36,6 +36,7 @@ class _Width(mw.Tweak):
         source: mw.SourceWidgets,
         graph_type: Type[sg.Graph],
         graph: sg.Graph | None,
+        shown_width: int | None,
         current: mw.Tweak | None,
     ) -> Widget | None:
         return Widget()
@@ -100,9 +101,9 @@ def test_tweak_base() -> None:
     The base tweak applies to no graph, and has no editor.
     """
     assert not mw.Tweak.applies_to(sg.PointsGraph)
-    assert mw.Tweak.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None) is None
-    assert _Heatmaps.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None) is None
-    assert isinstance(_Width.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None), Widget)
+    assert mw.Tweak.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None, None) is None
+    assert _Heatmaps.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None, None) is None
+    assert isinstance(_Width.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None, None), Widget)
 
 
 def test_tweak_derives_directly() -> None:
@@ -253,7 +254,7 @@ def test_size_editor() -> None:
     source = mw.DafWidgets(_full_daf())
     graph = _points_graph()
     sizes = graph.sizes
-    editor = mw.Size.editor(source, sg.PointsGraph, graph, None)
+    editor = mw.Size.editor(source, sg.PointsGraph, graph, None, None)
     assert editor.value == mw.Size()
     width_label, width_mode, width_field, height_label, height_mode, height_field = editor.children
     width_mode._dropdown.index = 1
@@ -265,7 +266,7 @@ def test_size_editor() -> None:
     assert height_label.value == (
         f'<span title="data height: {sizes.data.height}&#10;figure height: {sizes.figure.height}">Height</span>'  # NOT F-STRING
     )
-    assert mw.Size.editor(source, sg.PointsGraph, None, None).children[0].value == "<span>Width</span>"
+    assert mw.Size.editor(source, sg.PointsGraph, None, None, None).children[0].value == "<span>Width</span>"
     assert width_mode._dropdown.options == ("auto (default)", "figure", "data")
     width_number = width_field.children[0]
     assert width_number.layout.border == "1px solid black"
@@ -280,7 +281,8 @@ def test_size_editor() -> None:
     assert editor.value == mw.Size(height=300, data_width=sizes.data.width)
     width_mode._dropdown.index = 1
     assert editor.value == mw.Size(width=sizes.figure.width, height=300)
-    assert mw.Size.editor(source, sg.PointsGraph, graph, mw.Size(data_height=200)).value == mw.Size(data_height=200)
+    kept = mw.Size.editor(source, sg.PointsGraph, graph, None, mw.Size(data_height=200))
+    assert kept.value == mw.Size(data_height=200)
 
 
 def test_size_editor_of_cells() -> None:
@@ -292,7 +294,7 @@ def test_size_editor_of_cells() -> None:
     source = mw.DafWidgets(_full_daf())
     heatmap = _heatmap_graph()
     sizes = heatmap.sizes
-    editor = mw.Size.editor(source, sg.HeatmapGraph, heatmap, None)
+    editor = mw.Size.editor(source, sg.HeatmapGraph, heatmap, None, None)
     _width_label, width_mode, width_field, *_height = editor.children
     assert width_mode._dropdown.options == ("auto (default)", "figure", "data", "cell")
     width_mode._dropdown.index = 3
@@ -304,24 +306,54 @@ def test_size_editor_of_cells() -> None:
     assert editor.value == mw.Size(cell_width=50.5)
     assert not cell_number.disabled
 
-    kept = mw.Size.editor(source, sg.HeatmapGraph, None, mw.Size(cell_height=2.5))
+    kept = mw.Size.editor(source, sg.HeatmapGraph, None, None, mw.Size(cell_height=2.5))
     assert kept.value == mw.Size(cell_height=2.5)
     assert not kept._height.cell_number.disabled
 
     for graph in (None, _points_graph()):
-        points = mw.Size.editor(source, sg.PointsGraph, graph, mw.Size(cell_width=50.5))
+        points = mw.Size.editor(source, sg.PointsGraph, graph, None, mw.Size(cell_width=50.5))
         _width_label, width_mode, width_field, *_height = points.children
         assert width_mode._dropdown.options == ("auto (default)", "figure", "data", "cell")
         (cell_number,) = width_field.children
         assert cell_number.disabled
         assert points.value == mw.Size(cell_width=50.5)
         width_mode._dropdown.index = 1
-        points.update_graph(_points_graph())
+        points.update_graph(_points_graph(), None)
         assert width_mode._dropdown.options == ("auto (default)", "figure", "data")
 
     picker = mw.TweakPicker(source, sg.PointsGraph, None, mw.Size(cell_width=50.5))
     assert picker._editor is not None
     assert picker._editor._width.cell_number.disabled
+
+
+def test_size_editor_of_a_shown_width() -> None:
+    """
+    A size starts from the figure as it is shown. A figure shown wider than its graph's width has a data area wider by
+    the difference, and wider cells. The height is the graph's own.
+    """
+    source = mw.DafWidgets(_full_daf())
+    heatmap = _heatmap_graph()
+    sizes = heatmap.sizes
+    editor = mw.Size.editor(source, sg.HeatmapGraph, heatmap, 900, None)
+    width_label, width_mode, width_field, _height_label, height_mode, height_field = editor.children
+    data_width = sizes.data.width + 900 - sizes.figure.width
+    assert width_label.value == (
+        f'<span title="data width: {data_width}&#10;figure width: 900">Width</span>'  # NOT F-STRING
+    )
+    width_mode._dropdown.index = 1
+    assert width_field.children[0].value == 900
+    width_mode._dropdown.index = 2
+    assert width_field.children[0].value == data_width
+    width_mode._dropdown.index = 3
+    cell_width = heatmap.cell_size(data_size=sg.PixelSize(data_width, sizes.data.height)).width
+    assert width_field.children[0].value == cell_width
+    height_mode._dropdown.index = 1
+    assert height_field.children[0].value == sizes.figure.height
+
+    width_mode._dropdown.index = 0
+    editor.update_graph(heatmap, 1000)
+    width_mode._dropdown.index = 1
+    assert width_field.children[0].value == 1000
 
 
 def test_margins() -> None:
@@ -341,7 +373,7 @@ def test_margins_editor() -> None:
     another number is given; changed back to the default, it is the default again.
     """
     source = mw.DafWidgets(_full_daf())
-    editor = mw.Margins.editor(source, sg.PointsGraph, _points_graph(), None)
+    editor = mw.Margins.editor(source, sg.PointsGraph, _points_graph(), None, None)
     assert editor.value == mw.Margins()
     left_label, left_number, _bottom_label, _bottom_number, _right_label, _right_number, top_label, _top_number = (
         editor.children
@@ -354,7 +386,7 @@ def test_margins_editor() -> None:
     assert left_number.layout.border == "1px solid black"
     left_number.value = 10
     assert editor.value == mw.Margins()
-    kept = mw.Margins.editor(source, sg.PointsGraph, _points_graph(), mw.Margins(right=40))
+    kept = mw.Margins.editor(source, sg.PointsGraph, _points_graph(), None, mw.Margins(right=40))
     assert kept.value == mw.Margins(right=40)
 
 
@@ -381,7 +413,7 @@ def test_ticks_angles_editor() -> None:
     and 90.
     """
     source = mw.DafWidgets(_full_daf())
-    editor = mw.TicksAngles.editor(source, sg.PointsGraph, _points_graph(), None)
+    editor = mw.TicksAngles.editor(source, sg.PointsGraph, _points_graph(), None, None)
     assert editor.value == mw.TicksAngles()
     horizontal_checkbox, horizontal_label, horizontal_field, vertical_checkbox, vertical_label, vertical_field = (
         editor.children
@@ -397,7 +429,7 @@ def test_ticks_angles_editor() -> None:
     horizontal_field.children[0].value = 45
     assert editor.value == mw.TicksAngles(horizontal=45, vertical=90)
     angles = mw.TicksAngles(horizontal=-30)
-    assert mw.TicksAngles.editor(source, sg.PointsGraph, _points_graph(), angles).value == angles
+    assert mw.TicksAngles.editor(source, sg.PointsGraph, _points_graph(), None, angles).value == angles
 
 
 def test_groups_gaps() -> None:
@@ -425,7 +457,7 @@ def test_groups_gaps_editor() -> None:
     """
     source = mw.DafWidgets(_full_daf())
     heatmap = sg.heatmap_graph()
-    editor = mw.GroupsGaps.editor(source, sg.HeatmapGraph, heatmap, None)
+    editor = mw.GroupsGaps.editor(source, sg.HeatmapGraph, heatmap, None, None)
     assert editor.value == mw.GroupsGaps()
     groups_label, groups_number, subgroups_label, subgroups_number = editor.children
     assert groups_label.value == '<span title="default: 5">Groups</span>'
@@ -433,14 +465,14 @@ def test_groups_gaps_editor() -> None:
     assert subgroups_number.value == 0 and subgroups_number.layout.border == "1px dotted black"
     assert subgroups_label.layout.display == "none" and subgroups_number.layout.display == "none"
     heatmap.data.columns.arrangement.subgroups.vector = ["P", "Q"]
-    editor.update_graph(heatmap)
+    editor.update_graph(heatmap, None)
     assert subgroups_label.layout.display is None and subgroups_number.layout.display is None
     groups_number.value = 0
     assert editor.value == mw.GroupsGaps(groups=0)
     groups_number.value = 5
     assert editor.value == mw.GroupsGaps()
     gaps = mw.GroupsGaps(subgroups=2)
-    assert mw.GroupsGaps.editor(source, sg.HeatmapGraph, sg.heatmap_graph(), gaps).value == gaps
+    assert mw.GroupsGaps.editor(source, sg.HeatmapGraph, sg.heatmap_graph(), None, gaps).value == gaps
 
 
 def test_dendograms() -> None:
@@ -464,7 +496,7 @@ def test_dendograms_editor() -> None:
     """
     source = mw.DafWidgets(_full_daf())
     heatmap = sg.heatmap_graph()
-    editor = mw.Dendograms.editor(source, sg.HeatmapGraph, heatmap, None)
+    editor = mw.Dendograms.editor(source, sg.HeatmapGraph, heatmap, None, None)
     assert editor.value == mw.Dendograms()
     rows_label, rows_number, columns_label, columns_number = editor.children
     assert rows_label.value == '<span title="default: 0">Rows size</span>'
@@ -477,7 +509,7 @@ def test_dendograms_editor() -> None:
     rows_number.value = 0
     assert editor.value == mw.Dendograms()
     dendograms = mw.Dendograms(columns_size=50)
-    assert mw.Dendograms.editor(source, sg.HeatmapGraph, heatmap, dendograms).value == dendograms
+    assert mw.Dendograms.editor(source, sg.HeatmapGraph, heatmap, None, dendograms).value == dendograms
 
 
 def test_groups_gaps_offered() -> None:
@@ -495,15 +527,15 @@ def test_groups_gaps_offered() -> None:
 
     picker = mw.TweakPicker(source, sg.HeatmapGraph, ungrouped)
     assert mw.GroupsGaps not in [choice for _label, choice in picker.children[0].options]
-    picker.update_graph(grouped)
+    picker.update_graph(grouped, None)
     assert mw.GroupsGaps in [choice for _label, choice in picker.children[0].options]
 
     gaps = mw.GroupsGaps(groups=2)
     kept = mw.TweakPicker(source, sg.HeatmapGraph, grouped, gaps)
     assert kept.is_valid and kept.value == gaps
-    kept.update_graph(ungrouped)
+    kept.update_graph(ungrouped, None)
     assert not kept.is_valid and kept.value is None
-    kept.update_graph(grouped)
+    kept.update_graph(grouped, None)
     assert kept.is_valid and kept.value == gaps
 
 
@@ -525,7 +557,7 @@ def test_title_editor() -> None:
     """
     graph = _points_graph()
     graph.data.figure_title = "Default"
-    editor = mw.Title.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, graph, None)
+    editor = mw.Title.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, graph, None, None)
     assert editor.value == mw.Title(text="Default")
     editor.children[0].value = ""
     assert editor.value == mw.Title(text=None)
@@ -556,7 +588,7 @@ def test_legends_editor() -> None:
     """
     A new legends tweak shows the legends (the default), until "Hide legends" is picked.
     """
-    editor = mw.Legends.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None)
+    editor = mw.Legends.editor(mw.DafWidgets(_full_daf()), sg.PointsGraph, _points_graph(), None, None)
     assert editor.value == mw.Legends()
     assert repr(editor.value) == "Legends()"
     is_shown = editor.children[0]
@@ -600,7 +632,7 @@ def test_size_follows_the_graph() -> None:
     graph = _points_graph()
     graph.configuration.figure.size.width = 500
     graph.configuration.figure.size.height = 300
-    picker.update_graph(graph)
+    picker.update_graph(graph, None)
     editor = picker._editor  # pylint: disable=protected-access
     assert isinstance(editor, _SizeEditor)
     assert editor._width.number.value == 640  # pylint: disable=protected-access

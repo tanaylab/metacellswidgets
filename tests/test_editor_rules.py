@@ -115,7 +115,7 @@ def test_tweaks_editors(tmp_path: Path) -> None:
         for picker in _with_each_choice(mw.TweakPicker(source, sg.PointsGraph, None)):
             _check(picker)
     for size in (mw.Size(width=640, data_height=300), mw.Size(cell_width=2.5), mw.Size()):
-        _check(mw.Size.editor(mw.DafWidgets(_daf()), sg.HeatmapGraph, None, size))
+        _check(mw.Size.editor(mw.DafWidgets(_daf()), sg.HeatmapGraph, None, None, size))
 
 
 def test_entries_editors(tmp_path: Path) -> None:

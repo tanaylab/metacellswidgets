@@ -130,10 +130,13 @@ class ArgumentsEditor(HBox):  # pylint: disable=too-many-ancestors,abstract-meth
         """
         return self.value
 
-    def update_graph(self, graph: Any) -> None:  # pylint: disable=unused-argument
+    def update_graph(self, graph: Any, shown_width: int | None) -> None:  # pylint: disable=unused-argument
         """
         Called with the ``graph`` the form shows, each time it is drawn, so an editor whose starting values come from
-        the graph (e.g. a tweak's size) can follow it. A value the user set is kept. By default, nothing changes.
+        the graph (e.g. a tweak's size) can follow it. The ``shown_width`` is the width the figure is shown at, while
+        the graph doesn't give its width (the editor shows the figure as wide as its box), or ``None`` when the shown
+        width is the graph's own. This is also called when only the shown width changes (e.g. the window was resized).
+        A value the user set is kept. By default, nothing changes.
         """
 
 
@@ -1186,11 +1189,11 @@ class ListEditor(  # pylint: disable=too-many-ancestors,abstract-method,too-many
         # The objects of the shown rows which have one.
         return [row.value for row in self._rows if row.is_valid and row.value is not None]
 
-    def update_graph(self, graph: Any) -> None:
+    def update_graph(self, graph: Any, shown_width: int | None) -> None:
         for row in self._rows:
-            row.update_graph(graph)
+            row.update_graph(graph, shown_width)
         if self._blank_row is not None:
-            self._blank_row.update_graph(graph)
+            self._blank_row.update_graph(graph, shown_width)
 
     def _fill(self, items: Sequence[_Item] | None) -> None:
         # Show a row per object of the ``items``, and then a blank row, closing the rows they replace.
