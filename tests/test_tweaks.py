@@ -260,11 +260,15 @@ def test_size_editor() -> None:
     width_mode._dropdown.index = 1
     height_mode._dropdown.index = 1
     assert editor.value == mw.Size(width=sizes.figure.width, height=sizes.figure.height)
+    minimal_data_width = sizes.minimal.width - sizes.figure.width + sizes.data.width
+    minimal_data_height = sizes.minimal.height - sizes.figure.height + sizes.data.height
     assert width_label.value == (
-        f'<span title="data width: {sizes.data.width}&#10;figure width: {sizes.figure.width}">Width</span>'  # NOT F-STRING
+        f'<span title="data: {sizes.data.width} minimum: {minimal_data_width}&#10;'  # NOT F-STRING
+        f'figure: {sizes.figure.width} minimum: {sizes.minimal.width}">Width</span>'
     )
     assert height_label.value == (
-        f'<span title="data height: {sizes.data.height}&#10;figure height: {sizes.figure.height}">Height</span>'  # NOT F-STRING
+        f'<span title="data: {sizes.data.height} minimum: {minimal_data_height}&#10;'  # NOT F-STRING
+        f'figure: {sizes.figure.height} minimum: {sizes.minimal.height}">Height</span>'
     )
     assert mw.Size.editor(source, sg.PointsGraph, None, None, None).children[0].value == "<span>Width</span>"
     assert width_mode._dropdown.options == ("auto (default)", "figure", "data")
@@ -337,15 +341,23 @@ def test_size_editor_of_a_shown_width() -> None:
     editor = mw.Size.editor(source, sg.HeatmapGraph, heatmap, 900, None)
     width_label, width_mode, width_field, _height_label, height_mode, height_field = editor.children
     data_width = sizes.data.width + 900 - sizes.figure.width
+    cell_width = heatmap.cell_size(data_size=sg.PixelSize(data_width, sizes.data.height)).width
+    minimal_data_size = sg.PixelSize(
+        sizes.minimal.width - sizes.figure.width + sizes.data.width,
+        sizes.minimal.height - sizes.figure.height + sizes.data.height,
+    )
+    minimal_cell_width = heatmap.cell_size(data_size=minimal_data_size).width
+    assert minimal_cell_width < cell_width
     assert width_label.value == (
-        f'<span title="data width: {data_width}&#10;figure width: 900">Width</span>'  # NOT F-STRING
+        f'<span title="data: {data_width} minimum: {minimal_data_size.width}&#10;'  # NOT F-STRING
+        f"figure: 900 minimum: {sizes.minimal.width}&#10;"
+        f'cell: {cell_width:.3g} minimum: {minimal_cell_width:.3g}">Width</span>'
     )
     width_mode._dropdown.index = 1
     assert width_field.children[0].value == 900
     width_mode._dropdown.index = 2
     assert width_field.children[0].value == data_width
     width_mode._dropdown.index = 3
-    cell_width = heatmap.cell_size(data_size=sg.PixelSize(data_width, sizes.data.height)).width
     assert width_field.children[0].value == cell_width
     height_mode._dropdown.index = 1
     assert height_field.children[0].value == sizes.figure.height

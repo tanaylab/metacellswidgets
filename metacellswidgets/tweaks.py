@@ -573,14 +573,27 @@ class _SizeDimension:  # pylint: disable=too-many-instance-attributes
         self.cell_number.disabled = self._is_cell_left_out
 
     def _show_label(self, graph: Graph | None) -> None:
-        # The dimension's name. Its hover gives the data and figure sizes of the shown ``graph`` (if any), as shown.
+        # The dimension's name. Its hover gives the data and figure sizes of the shown ``graph`` (if any), as shown, each
+        # with its minimum, and (in a heatmap) the size of a cell, with the minimum which gives the minimal data area.
+        # The data area's minimum is the figure's less what the graph spends beside its data area, which doesn't depend
+        # on the figure's size.
         name = self._dimension.capitalize()
         if graph is None:
             self.label.value = f"<span>{name}</span>"
         else:
-            data_size = int(self._starts["data"])
-            figure_size = int(self._starts["figure"])
-            hover = f"data {self._dimension}: {data_size}&#10;figure {self._dimension}: {figure_size}"
+            sizes = graph.sizes
+            minimal_data_size = PixelSize(
+                sizes.minimal.width - sizes.figure.width + sizes.data.width,
+                sizes.minimal.height - sizes.figure.height + sizes.data.height,
+            )
+            lines = [
+                f"data: {int(self._starts['data'])} minimum: {getattr(minimal_data_size, self._dimension)}",
+                f"figure: {int(self._starts['figure'])} minimum: {getattr(sizes.minimal, self._dimension)}",
+            ]
+            if isinstance(graph, HeatmapGraph):
+                minimal_cell_size = getattr(graph.cell_size(data_size=minimal_data_size), self._dimension)
+                lines.append(f"cell: {self._starts['cell']:.3g} minimum: {minimal_cell_size:.3g}")
+            hover = "&#10;".join(lines)
             self.label.value = f'<span title="{hover}">{name}</span>'  # NOT F-STRING
 
     def update_graph(  # pylint: disable=missing-function-docstring
