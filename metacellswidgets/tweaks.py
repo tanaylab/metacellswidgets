@@ -72,6 +72,7 @@ from dafpy.julia_import import DefaultValue
 from ipywidgets import HTML  # type: ignore
 from ipywidgets import BoundedIntText  # type: ignore
 from ipywidgets import Checkbox  # type: ignore
+from ipywidgets import FloatText  # type: ignore
 from ipywidgets import HBox  # type: ignore
 from ipywidgets import IntText  # type: ignore
 from ipywidgets import Label  # type: ignore
@@ -83,6 +84,8 @@ from somegraphspy import HeatmapGraph
 from somegraphspy import HeatmapSideConfiguration
 from somegraphspy import LegendConfiguration
 from somegraphspy import MarginsConfiguration
+from somegraphspy import MaybeFloatSize
+from somegraphspy import PixelSize
 from somegraphspy import PointsGraph
 from somegraphspy import visit_graph_parts
 
@@ -291,39 +294,59 @@ _SIZE_DIMENSIONS = ("width", "height")
 class Size(Tweak):
     """
     Set the size of the figure, in pixels. Each dimension gives either the size of the whole figure (``width`` and
-    ``height``), or the size of its data area (``data_width`` and ``data_height``). The figure's size is then derived
+    ``height``), the size of its data area (``data_width`` and ``data_height``), or (in a heatmap) the size of each of
+    its cells (``cell_width`` and ``cell_height``, which may be fractions of a pixel). The figure's size is then derived
     from the data area's size. The data area includes the gaps between groups of entries or between sub-graphs. It
-    excludes the annotations and the dendograms beside it.
+    excludes the annotations and the dendograms beside it. A heatmap's data area is derived from the cell size each time
+    the graph is built, so the cells keep their size when the shown entries change.
 
-    A dimension can't be given both ways. A dimension given neither way (both ``DEFAULT``) is left as the graph has it.
-    A dimension given one way clears the other way, so a later ``Size`` overrides an earlier one.
+    A dimension can't be given more than one way. A dimension given no way (all ``DEFAULT``) is left as the graph has it.
+    A dimension given one way clears the other ways, so a later ``Size`` overrides an earlier one. A cell size is left out
+    in a graph which isn't a heatmap, and the form of such a graph doesn't accept it in its ``tweaks``.
     """
 
-    def __init__(
+    def __init__(  # pylint: disable=too-many-positional-arguments
         self,
         width: int | DefaultValue = DEFAULT,
         height: int | DefaultValue = DEFAULT,
         data_width: int | DefaultValue = DEFAULT,
         data_height: int | DefaultValue = DEFAULT,
+        cell_width: float | DefaultValue = DEFAULT,
+        cell_height: float | DefaultValue = DEFAULT,
     ) -> None:
-        for dimension, size, data_size in (("width", width, data_width), ("height", height, data_height)):
-            if not isinstance(size, DefaultValue) and not isinstance(data_size, DefaultValue):
-                raise ValueError(f"at most one of {dimension} and data_{dimension} may be given")
+        for dimension, ways in (
+            ("width", (width, data_width, cell_width)),
+            ("height", (height, data_height, cell_height)),
+        ):
+            if sum(not isinstance(way, DefaultValue) for way in ways) > 1:
+                raise ValueError(f"at most one of {dimension}, data_{dimension} and cell_{dimension} may be given")
         self.width = width
         self.height = height
         self.data_width = data_width
         self.data_height = data_height
+        self.cell_width = cell_width
+        self.cell_height = cell_height
 
     def apply(self, graph: Graph, source: "SourceWidgets") -> None:  # pylint: disable=unused-argument
         figure = graph.configuration.figure
+        cell_size_per_dimension: Dict[str, float] = {}
         for dimension in _SIZE_DIMENSIONS:
             size = getattr(self, dimension)
             data_size = getattr(self, f"data_{dimension}")
+            cell_size = getattr(self, f"cell_{dimension}")
             if not isinstance(size, DefaultValue):
                 setattr(figure.size, dimension, size)
                 setattr(figure.data_size, dimension, None)
             elif not isinstance(data_size, DefaultValue):
                 setattr(figure.data_size, dimension, data_size)
+                setattr(figure.size, dimension, None)
+            elif not isinstance(cell_size, DefaultValue) and isinstance(graph, HeatmapGraph):
+                cell_size_per_dimension[dimension] = cell_size
+        if cell_size_per_dimension:
+            assert isinstance(graph, HeatmapGraph)
+            cells_data_size = graph.data_size(cell_size=MaybeFloatSize(**cell_size_per_dimension))
+            for dimension in cell_size_per_dimension:
+                setattr(figure.data_size, dimension, getattr(cells_data_size, dimension))
                 setattr(figure.size, dimension, None)
 
     @classmethod
@@ -395,44 +418,66 @@ class _OptionalNumber:
 # data area.
 _SIZE_MODES = (("auto", "auto"), ("figure", "figure"), ("data", "data"))
 
+# The ways a dimension of the ``Size`` of a heatmap may be given: also as the size of each of its cells.
+_HEATMAP_SIZE_MODES = _SIZE_MODES + (("cell", "cell"),)
+
+
+# The ways the dimension of a ``Size`` may be given, while it is given the ``mode`` way and the editor shows the
+# ``graph``: a cell size is offered for a heatmap, and kept while it is given.
+def _size_modes(graph: Graph | None, mode: str | DefaultValue) -> Tuple[Tuple[str, str], ...]:
+    return _HEATMAP_SIZE_MODES if isinstance(graph, HeatmapGraph) or mode == "cell" else _SIZE_MODES
+
 
 # The numbers from which the ``dimension`` (``"width"`` or ``"height"``) of a ``Size`` starts, by the way it is given:
-# the sizes of the figure and of the data area of the shown ``graph``. Without a graph, both are Plotly's default size.
-def _size_starts(graph: Graph | None, dimension: str) -> Dict[str, int]:
+# the sizes of the figure, of the data area, and (in a heatmap) of each cell of the shown ``graph``. Without a graph,
+# the figure and the data area are Plotly's default size, and there is no cell size.
+def _size_starts(graph: Graph | None, dimension: str) -> Dict[str, float]:
     if graph is None:
         default_size = _DEFAULT_WIDTH if dimension == "width" else _DEFAULT_HEIGHT
         return {"figure": default_size, "data": default_size}
     sizes = graph.sizes
-    return {"figure": getattr(sizes.figure, dimension), "data": getattr(sizes.data, dimension)}
+    starts: Dict[str, float] = {"figure": getattr(sizes.figure, dimension), "data": getattr(sizes.data, dimension)}
+    if isinstance(graph, HeatmapGraph):
+        cell_size = graph.cell_size(data_size=PixelSize(sizes.data.width, sizes.data.height))
+        starts["cell"] = getattr(cell_size, dimension)
+    return starts
 
 
-class _SizeDimension:
+class _SizeDimension:  # pylint: disable=too-many-instance-attributes
     # The label, the dropdown and the field of the ``dimension`` (``"width"`` or ``"height"``) of a ``Size``. The label's
     # hover gives the shown graph's data and figure sizes in the dimension. The dropdown picks the way the dimension is
-    # given ("auto", "figure" or "data"). While it is given, the field is the number. Otherwise, the field is a disabled
-    # text marked as the default, which says "auto". Picking a way sets the number to the way's start.
+    # given ("auto", "figure", "data", or "cell" in a heatmap). While it is given, the field is the number, which is a
+    # fraction for a cell. Otherwise, the field is a disabled text marked as the default, which says "auto". Picking a
+    # way sets the number to the way's start, so the shown size doesn't change. A cell size is disabled while the shown
+    # graph isn't a heatmap, which leaves it out.
 
     def __init__(
         self,
         dimension: str,
         size: int | DefaultValue,
         data_size: int | DefaultValue,
+        cell_size: float | DefaultValue,
         graph: Graph | None,
     ) -> None:
         self._dimension = dimension
         self._starts = _size_starts(graph, dimension)
-        mode: str | DefaultValue
+        self._is_cell_left_out = graph is not None and not isinstance(graph, HeatmapGraph)
+        mode: str | DefaultValue = DEFAULT
+        number = self._starts["figure"]
+        cell_number = self._starts.get("cell", 0.0)
         if not isinstance(size, DefaultValue):
             mode, number = "figure", size
         elif not isinstance(data_size, DefaultValue):
             mode, number = "data", data_size
-        else:
-            mode, number = DEFAULT, self._starts["figure"]
+        elif not isinstance(cell_size, DefaultValue):
+            mode, cell_number = "cell", cell_size
         self.label = HTML()
         self._show_label(graph)
-        self.mode = ChoicePicker(_SIZE_MODES, mode, "auto")
+        self.mode = ChoicePicker(_size_modes(graph, mode), mode, "auto")
         self.number = IntText(value=number, layout=Layout(width="6em"))
         _mark_default(self.number, False)
+        self.cell_number = FloatText(value=cell_number, layout=Layout(width="6em"))
+        _mark_default(self.cell_number, False)
         self._auto = Text(placeholder="auto", disabled=True, layout=Layout(width="6em"))
         _mark_default(self._auto, True)
         self.field = HBox()
@@ -440,13 +485,25 @@ class _SizeDimension:
         self.mode.observe(self._on_mode_change, names="value")
 
     def _on_mode_change(self, _change: Dict) -> None:
-        if not isinstance(self.mode.value, DefaultValue):
-            self.number.value = self._starts[self.mode.value]
+        mode = self.mode.value
+        if mode == "cell":
+            if "cell" in self._starts:
+                self.cell_number.value = self._starts["cell"]
+        elif not isinstance(mode, DefaultValue):
+            self.number.value = self._starts[mode]
         self._show_field()
 
     def _show_field(self) -> None:
-        # Show the number while the dimension is given, and the "auto" text otherwise.
-        self.field.children = [self._auto if isinstance(self.mode.value, DefaultValue) else self.number]
+        # Show the number (or the cell's number) while the dimension is given, and the "auto" text otherwise.
+        mode = self.mode.value
+        if isinstance(mode, DefaultValue):
+            field = self._auto
+        elif mode == "cell":
+            field = self.cell_number
+        else:
+            field = self.number
+        self.field.children = [field]
+        self.cell_number.disabled = self._is_cell_left_out
 
     def _show_label(self, graph: Graph | None) -> None:
         # The dimension's name. Its hover gives the data and figure sizes of the shown ``graph`` (if any).
@@ -461,13 +518,21 @@ class _SizeDimension:
             self.label.value = f'<span title="{hover}">{name}</span>'  # NOT F-STRING
 
     def update_graph(self, graph: Graph | None) -> None:  # pylint: disable=missing-function-docstring
-        # Follow the newly shown ``graph``: the numbers from which the ways start, and the label's hover.
+        # Follow the newly shown ``graph``: the numbers from which the ways start, the ways offered, whether a cell size
+        # is left out, and the label's hover.
         self._starts = _size_starts(graph, self._dimension)
+        self._is_cell_left_out = graph is not None and not isinstance(graph, HeatmapGraph)
+        self.mode.set_choices(_size_modes(graph, self.mode.value), self.mode.value)
+        self._show_field()
         self._show_label(graph)
 
     def given_size(self, mode: str) -> int | DefaultValue:  # pylint: disable=missing-function-docstring
-        # The number if the dimension is given the ``mode`` way, and ``DEFAULT`` otherwise.
+        # The number if the dimension is given the ``mode`` way (``"figure"`` or ``"data"``), and ``DEFAULT`` otherwise.
         return int(self.number.value) if self.mode.value == mode else DEFAULT
+
+    def given_cell_size(self) -> float | DefaultValue:  # pylint: disable=missing-function-docstring
+        # The cell's number if the dimension is given as the size of a cell, and ``DEFAULT`` otherwise.
+        return float(self.cell_number.value) if self.mode.value == "cell" else DEFAULT
 
 
 class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstract-method
@@ -478,8 +543,8 @@ class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
         super().__init__()
         if current is None:
             current = Size()
-        self._width = _SizeDimension("width", current.width, current.data_width, graph)
-        self._height = _SizeDimension("height", current.height, current.data_height, graph)
+        self._width = _SizeDimension("width", current.width, current.data_width, current.cell_width, graph)
+        self._height = _SizeDimension("height", current.height, current.data_height, current.cell_height, graph)
         self.children = [
             self._width.label,
             self._width.mode,
@@ -492,6 +557,7 @@ class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
         for dimension in (self._width, self._height):
             dimension.mode.observe(self._on_change, names="value")
             dimension.number.observe(self._on_change, names="value")
+            dimension.cell_number.observe(self._on_change, names="value")
 
     def update_graph(self, graph: Any) -> None:
         self._width.update_graph(graph)
@@ -506,6 +572,8 @@ class _SizeEditor(ArgumentsEditor):  # pylint: disable=too-many-ancestors,abstra
             height=self._height.given_size("figure"),
             data_width=self._width.given_size("data"),
             data_height=self._height.given_size("data"),
+            cell_width=self._width.given_cell_size(),
+            cell_height=self._height.given_cell_size(),
         )
 
 

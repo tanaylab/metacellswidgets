@@ -63,7 +63,9 @@ from plotly.graph_objects import FigureWidget  # type: ignore
 from plotly.io import from_json  # type: ignore
 from somegraphspy import SOME_GRAPHS_SCRIPT
 from somegraphspy import Graph
+from somegraphspy import HeatmapGraph
 from somegraphspy import HtmlText
+from somegraphspy import PixelSize
 from somegraphspy import PngImage
 from somegraphspy import SvgImage
 
@@ -109,6 +111,18 @@ __all__: List[str] = [
 ]
 
 
+# Fail if one of the ``tweaks`` is a ``Size`` which gives a cell size, unless the ``graph_type`` is a heatmap. A graph
+# switched to in the editor keeps such a ``Size``, which then leaves the cell size out (see ``Size.apply``).
+def _check_cell_sizes(tweaks: Sequence[Tweak] | None, graph_type: Type[Graph]) -> None:
+    if issubclass(graph_type, HeatmapGraph):
+        return
+    for tweak in tweaks or []:
+        if isinstance(tweak, Size) and not (
+            isinstance(tweak.cell_width, DefaultValue) and isinstance(tweak.cell_height, DefaultValue)
+        ):
+            raise ValueError(f"the tweak {tweak!r} gives a cell size to a {graph_type.__name__}, which isn't a heatmap")
+
+
 class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
     """
     The base class of the forms of graphs. It holds the data ``source`` the graph is drawn from, and the values of the
@@ -142,6 +156,7 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
     def __init__(self, source: SourceWidgets, tweaks: Sequence[Tweak] | None = None) -> None:
         self.source = source
         self.tweaks = None if tweaks is None else list(tweaks)
+        _check_cell_sizes(self.tweaks, self.graph_type)
         self._bound: Dict[str, Widget] = {}
         self._is_dirty = False
         self._held_redraws = 0
@@ -1657,19 +1672,32 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
     def _set_dragged_size(self, dimension: str, size: int) -> None:
         # Set the ``dimension`` (``"width"`` or ``"height"``) of the last ``Size`` tweak to the dragged figure ``size``,
         # adding a ``Size`` if there is none. If that ``Size`` gives the data area's size in the ``dimension``, it keeps
-        # doing so, and gets the dragged size less what the shown figure spends beside its data area.
+        # doing so, and gets the dragged size less what the shown figure spends beside its data area. If it gives the
+        # size of a heatmap's cells, it keeps doing so, and gets the cell size which gives that data area's size.
         if self._tweaks is None:
             return
         graph = None if self._form is None else self._form._kept_graph  # pylint: disable=protected-access
         data_dimension = f"data_{dimension}"
+        cell_dimension = f"cell_{dimension}"
 
         def update(current: Tweak | None) -> Tweak:
             arguments = {} if current is None else current.arguments()
-            if graph is None or isinstance(arguments.get(data_dimension, DEFAULT), DefaultValue):
+            is_data_given = not isinstance(arguments.get(data_dimension, DEFAULT), DefaultValue)
+            is_cell_given = not isinstance(arguments.get(cell_dimension, DEFAULT), DefaultValue)
+            if graph is None or not (is_data_given or (is_cell_given and isinstance(graph, HeatmapGraph))):
                 arguments[dimension] = size
+                arguments[data_dimension] = DEFAULT
+                arguments[cell_dimension] = DEFAULT
             else:
                 sizes = graph.sizes
-                arguments[data_dimension] = size - getattr(sizes.figure, dimension) + getattr(sizes.data, dimension)
+                data_length = size - getattr(sizes.figure, dimension) + getattr(sizes.data, dimension)
+                if is_data_given:
+                    arguments[data_dimension] = data_length
+                else:
+                    assert isinstance(graph, HeatmapGraph)
+                    data_size = {"width": sizes.data.width, "height": sizes.data.height, dimension: data_length}
+                    cell_size = graph.cell_size(data_size=PixelSize(data_size["width"], data_size["height"]))
+                    arguments[cell_dimension] = getattr(cell_size, dimension)
             return Size(**arguments)
 
         self._tweaks.update_last(lambda tweak: isinstance(tweak, Size), update)

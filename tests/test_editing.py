@@ -13,6 +13,8 @@ import pytest
 from ipywidgets import Box  # type: ignore
 from plotly.graph_objects import Figure  # type: ignore
 from plotly.graph_objects import FigureWidget  # type: ignore
+from somegraphspy import HeatmapGraph
+from somegraphspy import MaybeFloatSize
 from somegraphspy import PngImage
 
 import metacellswidgets as mw
@@ -28,6 +30,7 @@ from metacellswidgets.forms import _replace_figure
 from metacellswidgets.forms import _show_with_buttons
 
 from .test_daf_widgets import _full_daf
+from .test_genes_heatmap import _daf as _heatmap_daf
 
 
 def test_figure_follows_its_width() -> None:
@@ -425,6 +428,26 @@ def test_drag_bars_keep_the_data_size() -> None:
     assert session._width_bar.start == sizes.figure.width
     session._width_bar.dragged = sizes.figure.width + 100
     assert form.tweaks == [mw.Size(data_width=500)]
+
+
+def test_drag_bars_keep_the_cell_size() -> None:
+    """
+    Dragging a bar of a dimension which a ``Size`` gives as the size of a heatmap's cells keeps giving it so. It gets the
+    cell size which gives the dragged data area's size.
+    """
+    form = mw.DafWidgets(_heatmap_daf()).genes_heatmap(tweaks=[mw.Size(cell_width=40.0)])
+    session = _EditSession(form.source, form)
+    session._show_form()
+    form._poll_redraw(session._redraw)
+    graph = form._kept_graph
+    assert isinstance(graph, HeatmapGraph)
+    sizes = graph.sizes
+    session._width_bar.dragged = sizes.figure.width + 100
+    assert form.tweaks is not None
+    (size,) = form.tweaks
+    assert isinstance(size, mw.Size)
+    assert isinstance(size.cell_width, float)
+    assert graph.data_size(cell_size=MaybeFloatSize(width=size.cell_width)).width == sizes.data.width + 100
 
 
 def test_advanced_sections() -> None:

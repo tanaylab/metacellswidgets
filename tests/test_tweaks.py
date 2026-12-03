@@ -5,6 +5,7 @@ Test the tweaks.
 from typing import Any
 from typing import List
 
+import numpy as np
 import pytest
 import somegraphspy as sg
 from ipywidgets import IntText  # type: ignore
@@ -59,6 +60,11 @@ def _points_graph() -> sg.PointsGraph:
     graph = mw.DafWidgets(_full_daf()).gene_gene(x_gene="A", y_gene="B").graph()
     assert isinstance(graph, sg.PointsGraph)
     return graph
+
+
+def _heatmap_graph() -> sg.HeatmapGraph:
+    # A heatmap of 3 rows and 4 columns, without gaps.
+    return sg.heatmap_graph(entries=sg.MatrixValuesData(matrix=np.zeros((3, 4))))
 
 
 def test_tweak_in_class() -> None:
@@ -202,8 +208,33 @@ def test_size() -> None:
     mw.Size(width=600).apply(graph, source)
     assert (figure.size.width, figure.data_size.width) == (600, None)
     assert mw.Size(data_height=300).code("mw.Size") == "mw.Size(data_height=300)"
-    with pytest.raises(ValueError, match="at most one of height and data_height may be given"):
+    with pytest.raises(ValueError, match="at most one of height, data_height and cell_height may be given"):
         mw.Size(height=480, data_height=300)
+
+
+def test_size_of_cells() -> None:
+    """
+    A cell size gives a heatmap's data area the size of its shown cells. It is left out in a graph which isn't a
+    heatmap, and a form of such a graph doesn't accept it.
+    """
+    source = mw.DafWidgets(_full_daf())
+    heatmap = _heatmap_graph()
+    figure = heatmap.configuration.figure
+    mw.Size(width=640, cell_height=40.5).apply(heatmap, source)
+    assert (figure.size.width, figure.size.height, figure.data_size.height) == (640, None, 122)
+    mw.Size(cell_width=50.0).apply(heatmap, source)
+    assert (figure.size.width, figure.data_size.width) == (None, 200)
+    assert heatmap.sizes.data.width == 200
+    assert mw.Size(cell_width=2.5).code("mw.Size") == "mw.Size(cell_width=2.5)"
+
+    points = _points_graph()
+    mw.Size(cell_width=50.0).apply(points, source)
+    assert (points.configuration.figure.size.width, points.configuration.figure.data_size.width) == (None, None)
+
+    with pytest.raises(ValueError, match="at most one of width, data_width and cell_width may be given"):
+        mw.Size(width=640, cell_width=2.5)
+    with pytest.raises(ValueError, match="gives a cell size to a PointsGraph, which isn't a heatmap"):
+        source.gene_gene(x_gene="A", y_gene="B", tweaks=[mw.Size(cell_width=2.5)])
 
 
 def test_size_editor() -> None:
@@ -243,6 +274,36 @@ def test_size_editor() -> None:
     width_mode._dropdown.index = 1
     assert editor.value == mw.Size(width=sizes.figure.width, height=300)
     assert mw.Size.editor(source, graph, mw.Size(data_height=200)).value == mw.Size(data_height=200)
+
+
+def test_size_editor_of_cells() -> None:
+    """
+    In a heatmap, a dimension may also be given as the size of a cell. Its number is a fraction, and starts from the
+    shown graph's cell size, so the shown size doesn't change. A cell size kept while the shown graph isn't a heatmap is
+    disabled, and keeps its value.
+    """
+    source = mw.DafWidgets(_full_daf())
+    heatmap = _heatmap_graph()
+    sizes = heatmap.sizes
+    editor = mw.Size.editor(source, heatmap, None)
+    _width_label, width_mode, width_field, *_height = editor.children
+    assert width_mode._dropdown.options == ("auto (default)", "figure", "data", "cell")
+    width_mode._dropdown.index = 3
+    (cell_number,) = width_field.children
+    cell_width = heatmap.cell_size(data_size=sg.PixelSize(sizes.data.width, sizes.data.height)).width
+    assert editor.value == mw.Size(cell_width=cell_width)
+    assert heatmap.data_size(cell_size=sg.MaybeFloatSize(width=cell_width)).width == sizes.data.width
+    cell_number.value = 50.5
+    assert editor.value == mw.Size(cell_width=50.5)
+
+    editor.update_graph(_points_graph())
+    assert width_mode._dropdown.options == ("auto (default)", "figure", "data", "cell")
+    assert cell_number.disabled
+    assert editor.value == mw.Size(cell_width=50.5)
+    width_mode._dropdown.index = 1
+    editor.update_graph(_points_graph())
+    assert width_mode._dropdown.options == ("auto (default)", "figure", "data")
+    assert mw.Size.editor(source, None, mw.Size(cell_height=2.5)).value == mw.Size(cell_height=2.5)
 
 
 def test_margins() -> None:
