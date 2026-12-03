@@ -356,6 +356,36 @@ def test_size_editor_of_a_shown_width() -> None:
     assert width_field.children[0].value == 1000
 
 
+def test_is_same_change() -> None:
+    """
+    A tweak is the same change as an equal one. A size is also the same change as a size of the figure, its data area or
+    its cells which gives the graph the same figure. An untouched built-in tweak (but a title) changes nothing.
+    """
+    heatmap = _heatmap_graph()
+    sizes = heatmap.sizes
+    cell_width = heatmap.cell_size(data_size=sg.PixelSize(sizes.data.width, sizes.data.height)).width
+    figure_width = mw.Size(width=sizes.figure.width)
+    assert figure_width.is_same_change(mw.Size(data_width=sizes.data.width), heatmap)
+    assert figure_width.is_same_change(mw.Size(cell_width=cell_width), heatmap)
+    assert not figure_width.is_same_change(mw.Size(width=sizes.figure.width + 1), heatmap)
+    assert not figure_width.is_same_change(mw.Size(height=sizes.figure.height), heatmap)
+    assert not figure_width.is_same_change(None, heatmap)
+    assert not figure_width.is_same_change(mw.Margins(), heatmap)
+    assert mw.Size().is_same_change(None, heatmap)
+    assert mw.Size(cell_width=2.5).is_same_change(None, _points_graph())
+
+    for untouched in (mw.Size(), mw.Margins(), mw.TicksAngles(), mw.GroupsGaps(), mw.Dendograms(), mw.Legends()):
+        assert untouched.is_same_change(None, heatmap)
+    assert not mw.Margins(left=20).is_same_change(None, heatmap)
+    assert mw.Margins(left=20).is_same_change(mw.Margins(left=20), heatmap)
+    assert not mw.Margins(left=20).is_same_change(mw.Margins(left=30), heatmap)
+    assert not mw.Legends(is_shown=False).is_same_change(None, heatmap)
+    assert not mw.Title(text="Genes").is_same_change(None, heatmap)
+    assert mw.Title(text="Genes").is_same_change(mw.Title(text="Genes"), heatmap)
+    assert not _Width().is_same_change(None, heatmap)
+    assert _Width().is_same_change(_Width(), heatmap)
+
+
 def test_margins() -> None:
     """
     Margins set the sides they give, and leave the others as the graph has them.

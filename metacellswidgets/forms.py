@@ -123,6 +123,16 @@ def _check_cell_sizes(tweaks: Sequence[Tweak] | None, graph_type: Type[Graph]) -
             raise ValueError(f"the tweak {tweak!r} gives a cell size to a {graph_type.__name__}, which isn't a heatmap")
 
 
+# Whether the ``tweaks`` change the ``graph`` (built with the ``kept_tweaks``) the same way as the ``kept_tweaks``, in
+# the same order, leaving out on both sides the tweaks which don't change it at all.
+def _are_same_changes(kept_tweaks: Sequence[Tweak] | None, tweaks: Sequence[Tweak] | None, graph: Graph) -> bool:
+    kept_changes = [tweak for tweak in kept_tweaks or [] if not tweak.is_same_change(None, graph)]
+    changes = [tweak for tweak in tweaks or [] if not tweak.is_same_change(None, graph)]
+    return len(kept_changes) == len(changes) and all(
+        change.is_same_change(kept_change, graph) for change, kept_change in zip(changes, kept_changes)
+    )
+
+
 class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
     """
     The base class of the forms of graphs. It holds the data ``source`` the graph is drawn from, and the values of the
@@ -411,12 +421,31 @@ class GraphForm(Arguments):  # pylint: disable=too-many-instance-attributes
         # Whether a redraw was requested, it isn't held, and the arguments are complete.
         return self._is_dirty and self._held_redraws == 0 and self.is_complete()
 
-    def _poll_redraw(self, redraw: Callable[[Graph], None]) -> None:
+    def _poll_redraw(self, redraw: Callable[[Graph], None], drawn_graph: Graph | None = None) -> None:
         # If a redraw is due, give the graph to ``redraw``. This runs on the main thread (which runs Julia), polled by
-        # the editor.
+        # the editor. If the ``drawn_graph`` (which the editor shows, if known) is the kept graph, and the arguments
+        # would build it again, nothing is redrawn.
         if self._is_redraw_due():
             self._is_dirty = False
-            redraw(self._shown_graph())
+            if drawn_graph is not None and drawn_graph is self._kept_graph and self._is_kept_graph_current():
+                self._kept_arguments = self._unselected_arguments()
+            else:
+                redraw(self._shown_graph())
+
+    def _is_kept_graph_current(self) -> bool:
+        # Whether the kept graph is what the arguments would build: the arguments other than the tweaks (and the
+        # selection) are those it was built from, and the tweaks change it the same way (e.g. a size of the figure
+        # switched to the same size of its data area, or a tweak added untouched).
+        graph = self._kept_graph
+        kept = self._kept_arguments
+        if graph is None or kept is None:
+            return False
+        arguments = self._unselected_arguments()
+        if {name: value for name, value in arguments.items() if name != "tweaks"} != {
+            name: value for name, value in kept.items() if name != "tweaks"
+        }:
+            return False
+        return _are_same_changes(kept.get("tweaks"), arguments.get("tweaks"), graph)
 
     def edit(self) -> "GraphForm | Paused":
         """
@@ -1460,6 +1489,8 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
         self._figure_box.add_class("mw-figure-box")
         # Whether a figure is shown (rather than hidden, or only the busy overlay before there is a figure to show).
         self._is_figure_shown = False
+        # The graph whose figure is shown, if any.
+        self._drawn_graph: Graph | None = None
         self._show_busy(form is not None)
         toolbar: List[Widget] = [
             self._cancel,
@@ -1527,7 +1558,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
             if form is not None and form._is_redraw_due():  # pylint: disable=protected-access
                 with self._showing_spinner():
                     try:
-                        form._poll_redraw(self._redraw)  # pylint: disable=protected-access
+                        form._poll_redraw(self._redraw, self._drawn_graph)  # pylint: disable=protected-access
                     except Exception:  # pylint: disable=broad-except
                         with self._errors:
                             traceback.print_exc()
@@ -1863,6 +1894,7 @@ class _EditSession:  # pylint: disable=too-many-instance-attributes
                 _replace_figure(self._figure, _scripted_figure(graph), graph.sizes.figure.height)
             self._figure.request_draw()
         self._is_figure_shown = graph is not None
+        self._drawn_graph = graph
         self._figure_box.layout.display = "none" if graph is None else None
         self._figure_stack.layout.min_height = None
         self._watch_selection()

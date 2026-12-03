@@ -135,6 +135,16 @@ class Tweak(Arguments):
         """
         raise TypeError(f"{type(self).__name__}.apply is not implemented for: {type(graph).__name__}")
 
+    def is_same_change(self, other: "Tweak | None", graph: Graph) -> bool:  # pylint: disable=unused-argument
+        """
+        Whether the tweak changes the ``graph`` (which the form last showed) exactly as the ``other`` tweak does, or (if
+        it is ``None``) whether it doesn't change it at all. The editor doesn't redraw a graph whose tweaks only changed
+        to the same changes. By default, the tweak is the same change only as an equal tweak. A tweak which can give the
+        same change in several ways (e.g. a size of the figure or of its data area), or which can be left untouched,
+        defines this in its class.
+        """
+        return self == other
+
     @classmethod
     def applies_to(cls, graph_type: Type[Graph]) -> bool:
         """
@@ -298,6 +308,13 @@ class TweakPicker(ClassPicker):  # pylint: disable=too-many-ancestors,abstract-m
 _DEFAULT_WIDTH = 700
 _DEFAULT_HEIGHT = 450
 
+
+# Whether all the arguments of the ``checked`` tweak are left to their defaults, which (for the tweaks which use this)
+# means it doesn't change the graph.
+def _is_untouched(checked: Tweak) -> bool:
+    return all(isinstance(value, DefaultValue) for value in checked.arguments().values())
+
+
 # The dimensions of a figure.
 _SIZE_DIMENSIONS = ("width", "height")
 
@@ -360,6 +377,32 @@ class Size(Tweak):
             for dimension in cell_size_per_dimension:
                 setattr(figure.data_size, dimension, getattr(cells_data_size, dimension))
                 setattr(figure.size, dimension, None)
+
+    def is_same_change(self, other: Tweak | None, graph: Graph) -> bool:
+        if other is None:
+            other = Size()
+        if not isinstance(other, Size):
+            return False
+        return all(
+            self._figure_length(dimension, graph) == other._figure_length(dimension, graph)
+            for dimension in _SIZE_DIMENSIONS
+        )
+
+    def _figure_length(self, dimension: str, graph: Graph) -> int | None:
+        # The length of the ``dimension`` of the figure which this gives the ``graph`` (which the form last showed), or
+        # ``None`` if it leaves the dimension as the graph has it. A size of the data area (given, or derived from a cell
+        # size) adds what the graph spends beside its data area, which doesn't depend on the figure's size.
+        size = getattr(self, dimension)
+        if not isinstance(size, DefaultValue):
+            return size
+        data_size = getattr(self, f"data_{dimension}")
+        cell_size = getattr(self, f"cell_{dimension}")
+        if isinstance(data_size, DefaultValue):
+            if isinstance(cell_size, DefaultValue) or not isinstance(graph, HeatmapGraph):
+                return None
+            data_size = getattr(graph.data_size(cell_size=MaybeFloatSize(**{dimension: cell_size})), dimension)
+        sizes = graph.sizes
+        return data_size + getattr(sizes.figure, dimension) - getattr(sizes.data, dimension)
 
     @classmethod
     def editor(
@@ -639,6 +682,9 @@ class Margins(Tweak):
             if not isinstance(value, DefaultValue):
                 setattr(margins, side, value)
 
+    def is_same_change(self, other: Tweak | None, graph: Graph) -> bool:
+        return _is_untouched(self) if other is None else self == other
+
     @classmethod
     def editor(
         cls,
@@ -719,6 +765,9 @@ class TicksAngles(Tweak):
     def __init__(self, horizontal: int | DefaultValue = DEFAULT, vertical: int | DefaultValue = DEFAULT) -> None:
         self.horizontal = horizontal
         self.vertical = vertical
+
+    def is_same_change(self, other: Tweak | None, graph: Graph) -> bool:
+        return _is_untouched(self) if other is None else self == other
 
     @classmethod
     def editor(
@@ -838,6 +887,9 @@ class GroupsGaps(Tweak):
         self.groups = groups
         self.subgroups = subgroups
 
+    def is_same_change(self, other: Tweak | None, graph: Graph) -> bool:
+        return _is_untouched(self) if other is None else self == other
+
     @classmethod
     def is_offered(cls, graph: Graph | None) -> bool:
         return not isinstance(graph, HeatmapGraph) or graph.data.columns.arrangement.groups.vector is not None
@@ -900,6 +952,9 @@ class Dendograms(Tweak):
     def __init__(self, rows_size: int | DefaultValue = DEFAULT, columns_size: int | DefaultValue = DEFAULT) -> None:
         self.rows_size = rows_size
         self.columns_size = columns_size
+
+    def is_same_change(self, other: Tweak | None, graph: Graph) -> bool:
+        return _is_untouched(self) if other is None else self == other
 
     @classmethod
     def editor(
@@ -986,6 +1041,9 @@ class Legends(Tweak):
     def apply(self, graph: Graph, source: "SourceWidgets") -> None:  # pylint: disable=unused-argument
         if self.is_shown is False:
             visit_graph_parts(_hide_legend, graph)
+
+    def is_same_change(self, other: Tweak | None, graph: Graph) -> bool:
+        return _is_untouched(self) if other is None else self == other
 
     @classmethod
     def editor(

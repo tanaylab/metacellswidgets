@@ -475,6 +475,48 @@ def test_size_starts_at_the_shown_width() -> None:
     assert width.number.value == 1300
 
 
+def test_same_changes_dont_redraw() -> None:
+    """
+    A change of the tweaks which changes the shown graph the same way (a size switched from the figure to its data
+    area, or a tweak added untouched) doesn't redraw it. Another change does. So does any change while the figure is
+    hidden.
+    """
+    form = mw.DafWidgets(_heatmap_daf()).genes_heatmap(tweaks=[mw.Size(width=900)])
+    session = _EditSession(form.source, form)
+    session._show_form()
+    form._poll_redraw(session._redraw, session._drawn_graph)
+    graph = form._kept_graph
+    assert graph is not None
+    assert session._drawn_graph is graph
+    sizes = graph.sizes
+    redrawn: List[Any] = []
+
+    def redraw(new_graph: Any) -> None:
+        redrawn.append(new_graph)
+        session._redraw(new_graph)
+
+    same_tweaks: List[List[mw.Tweak]] = [
+        [mw.Size(data_width=sizes.data.width)],
+        [mw.Size(data_width=sizes.data.width), mw.Margins()],
+    ]
+    for tweaks in same_tweaks:
+        form.tweaks = tweaks
+        form.request_redraw()
+        form._poll_redraw(redraw, session._drawn_graph)
+        assert not redrawn
+        assert form._kept_graph is graph
+
+    form.tweaks = [mw.Size(width=950)]
+    form.request_redraw()
+    form._poll_redraw(redraw, session._drawn_graph)
+    assert len(redrawn) == 1
+
+    session._draw(None)
+    form.request_redraw()
+    form._poll_redraw(redraw, session._drawn_graph)
+    assert len(redrawn) == 2
+
+
 def test_advanced_sections() -> None:
     """
     The lists among the children of a form's editor, and the tweaks, are its sections, without their heads. The
